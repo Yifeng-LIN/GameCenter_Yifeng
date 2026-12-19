@@ -3,8 +3,9 @@ import * as THREE from '../lib/three.module.js';
 import { mat, mesh, G, zones, isWater } from './world.js';
 import { makeNPC } from './npc.js';
 import { spawn } from './creatures.js';
+import { FOREST_BUILD, OCEAN_BUILD } from './stations2.js';
 
-const NPCS = [['cow', 0xffffff], ['rabbit', 0xf6e6ff], ['cat', 0xffc58a], ['bear', 0xa57a5a], ['goose', 0xffffff], ['fox', 0xff8a3d], ['goat', 0xf2efe6], ['squirrel', 0xc77a45], ['raccoon', 0x9aa0a8], ['seal', 0x8fa7bd], ['giraffe', 0xffcf6b], ['owl', 0xb08968], ['panda', 0xffffff], ['deer', 0xc8915c], ['elephant', 0xa9b4c2]];
+const NPCS = [['cow', 0xffffff], ['rabbit', 0xf6e6ff], ['cat', 0xffc58a], ['bear', 0xa57a5a], ['goose', 0xffffff], ['fox', 0xff8a3d], ['goat', 0xf2efe6], ['squirrel', 0xc77a45], ['raccoon', 0x9aa0a8], ['seal', 0x8fa7bd], ['giraffe', 0xffcf6b], ['owl', 0xb08968], ['panda', 0xffffff], ['deer', 0xc8915c], ['pig', 0xffb6c1], ['koala', 0x9e9e9e], ['beaver', 0x8d5b3a], ['penguin', 0x263238], ['lion', 0xf0b34a], ['hedgehog'], ['wolf'], ['bear2'], ['owl2'], ['deer2'], ['turtle'], ['octopus'], ['dolphin'], ['crab'], ['seal2'], ['elephant', 0xa9b4c2]];
 
 export function buildStations(scene, W, C = {}) {
   const list = [];
@@ -37,7 +38,7 @@ function addCol(W, S, lx, lz, r) {
   W.colliders.push({ x: v.x, z: v.z, r });
 }
 
-const BUILD = [
+const CITY_BUILD = [
   // 1 农场：谷仓、风车、机器狗
   (S, g, scene, W) => {
     const z = 'farm';
@@ -276,6 +277,155 @@ const BUILD = [
     bot.position.set(-2, 0, 8);
     S.update = (dt, t, solved) => { if (solved) { bot.position.set(Math.sin(t * 0.5) * 8, 0, 8); bot.rotation.y = Math.cos(t * 0.5) > 0 ? Math.PI / 2 : -Math.PI / 2; } else bot.rotation.y = Math.sin(t) * 0.6; };
   },
+  // 15 fête foraine : stand des billes + grande roue
+  (S, g, scene, W) => {
+    const z = 'fair';
+    const red = mat(0xff4f6d, z), wht = mat(0xffffff, z), gold = mat(0xffc400, z, { metal: 0.5, rough: 0.35 });
+    // chapiteau rayé
+    const tent = new THREE.Group(); tent.position.set(-7, 0, 2); g.add(tent);
+    for (let k = 0; k < 12; k++) { const p = mesh(G.box, k % 2 ? red : wht, Math.cos(k / 12 * Math.PI * 2) * 3.4, 1.6, Math.sin(k / 12 * Math.PI * 2) * 3.4, 1.85, 3.2, 0.15, tent); p.rotation.y = -k / 12 * Math.PI * 2 + Math.PI / 2; }
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 3, 12, 1), red); roof.position.y = 4.7; roof.castShadow = true; tent.add(roof);
+    mesh(G.sph, gold, 0, 6.4, 0, 0.3, 0.3, 0.3, tent);
+    mesh(G.rbox, mat(0xffe0a3, z), 0, 1, 3.6, 4, 0.3, 1.2, tent);
+    for (let k = 0; k < 3; k++) mesh(G.sph, mat([0xffc400, 0xb8bcc8, 0xffc400][k], z, { rough: 0.3 }), -1 + k, 1.35, 3.6, 0.25, 0.25, 0.25, tent);
+    addCol(W, S, -7, 2, 4.2);
+    // grande roue
+    const wheel = new THREE.Group(); wheel.position.set(8, 9, -3); g.add(wheel);
+    const rimM = mat(0x7a5cff, z, { metal: 0.4, rough: 0.4 });
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(7, 0.22, 10, 48), rimM); rim.castShadow = true; wheel.add(rim);
+    const rim2 = rim.clone(); rim2.position.z = 1.4; wheel.add(rim2);
+    for (let k = 0; k < 12; k++) { const sp = mesh(G.cyl, rimM, 0, 0, 0.7, 0.08, 14, 0.08, wheel); sp.rotation.z = k / 12 * Math.PI; }
+    const cabins = [];
+    for (let k = 0; k < 8; k++) { const c = new THREE.Group(); mesh(G.rbox, mat([0xff6b6b, 0xffd23f, 0x4d96ff, 0x5cc96b][k % 4], z), 0, -0.9, 0.7, 1.2, 1.1, 1.2, c); mesh(G.cyl, rimM, 0, -0.2, 0.7, 0.05, 0.6, 0.05, c); wheel.add(c); cabins.push(c); }
+    for (const sx of [-1, 1]) { const leg = mesh(G.cyl, mat(0x5d4bb5, z), sx * 2.6, -4.5, 0.7, 0.25, 10, 0.25, wheel); leg.rotation.z = sx * 0.28; }
+    addCol(W, S, 8, -3, 4);
+    // guirlande de fanions
+    for (let k = 0; k < 14; k++) { const f = mesh(G.cone4, mat([0xff6b6b, 0xffd23f, 0x4d96ff, 0x5cc96b][k % 4], z), -9 + k * 1.4, 6.6 - Math.sin(k / 13 * Math.PI) * 1.2, 7, 0.35, 0.6, 0.1, g); f.rotation.x = Math.PI; }
+    const bear = makeNPC('bear'); bear.scale.setScalar(0.45); bear.position.set(-5.5, 1.15, 5.6); bear.visible = false; g.add(bear);
+    S.solve = () => { bear.visible = true; };
+    S.update = (dt, t, solved) => {
+      wheel.rotation.z += dt * (solved ? 0.35 : 0.05);
+      cabins.forEach((c, k) => { const a = k / 8 * Math.PI * 2; c.position.set(Math.cos(a) * 7, Math.sin(a) * 7, 0); c.rotation.z = -wheel.rotation.z; });
+    };
+  },
+  // 16 dés du magicien
+  (S, g, scene, W) => {
+    const z = 'dice';
+    const dieM = [mat(0xff5d5d, z, { rough: 0.35 }), mat(0x4d96ff, z, { rough: 0.35 })], dot = mat(0xffffff, z);
+    const dice = [];
+    const PIPS = [[[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]]];
+    const FACES = [[0, 0, 1], [0, 0, -1], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]];
+    for (let d = 0; d < 2; d++) {
+      const die = new THREE.Group(); die.position.set(-5 + d * 9, 1.6, 0); g.add(die);
+      mesh(G.rbox, dieM[d], 0, 0, 0, 3, 3, 3, die);
+      FACES.forEach((n, fi) => PIPS[fi].forEach(([a, b]) => {
+        const p = new THREE.Vector3(...n).multiplyScalar(1.52); const u = n[0] ? [0, a, b] : n[1] ? [a, 0, b] : [a, b, 0];
+        mesh(G.sph, dot, p.x + u[0] * 0.75, p.y + u[1] * 0.75, p.z + u[2] * 0.75, 0.24, 0.24, 0.24, die).scale.setComponent(Math.abs(n[0]) ? 0 : Math.abs(n[1]) ? 1 : 2, 0.06);
+      }));
+      dice.push(die); addCol(W, S, -5 + d * 9, 0, 2.4);
+    }
+    // chapeau de magicien et baguette
+    const hat = new THREE.Group(); hat.position.set(2, 0, -6); g.add(hat);
+    mesh(G.cyl, mat(0x222244, z), 0, 0.1, 0, 1.8, 0.2, 1.8, hat); mesh(G.cyl, mat(0x222244, z), 0, 1.5, 0, 1.1, 2.8, 1.1, hat); mesh(G.cyl, mat(0xb388ff, z), 0, 0.6, 0, 1.12, 0.4, 1.12, hat);
+    const stars = []; for (let k = 0; k < 6; k++) { const st = mesh(G.sph, mat(0xffe066, z, { emissive: 0xffd23f, ei: 0.8 }), 0, 3, 0, 0.2, 0.2, 0.2, hat); st.castShadow = false; stars.push(st); }
+    addCol(W, S, 2, -6, 2);
+    S.update = (dt, t, solved) => {
+      dice.forEach((d, k) => { if (solved) { d.position.y = 1.6 + Math.abs(Math.sin(t * 2 + k)) * 2; d.rotation.x += dt * (1 + k); d.rotation.y += dt * 0.7; } else { d.rotation.y = Math.sin(t * 0.5 + k) * 0.3; } });
+      stars.forEach((s2, k) => { const a = t * 1.5 + k; s2.position.set(Math.cos(a) * 1.6, 3.2 + Math.sin(t * 3 + k) * 0.5, Math.sin(a) * 1.6); });
+    };
+  },
+  // 17 parc de jeux
+  (S, g, scene, W) => {
+    const z = 'playground';
+    const wood = mat(0xc28a55, z), metal = mat(0x90a4ae, z, { metal: 0.6, rough: 0.35 });
+    mesh(G.cyl, mat(0xffd8a8, z), 0, 0.05, 0, 11, 0.1, 11, g).receiveShadow = true; // sable
+    // toboggan
+    const sl = new THREE.Group(); sl.position.set(-5, 0, -3); g.add(sl);
+    for (const sx of [-1, 1]) mesh(G.cyl, metal, sx * 0.8, 1.6, -1.4, 0.1, 3.2, 0.1, sl);
+    mesh(G.box, wood, 0, 3.2, -1.4, 1.8, 0.2, 1.4, sl);
+    const ramp = mesh(G.rbox, mat(0xff7043, z, { rough: 0.3 }), 0, 1.7, 1.2, 1.4, 0.15, 4.2, sl); ramp.rotation.x = 0.72;
+    for (let k = 0; k < 5; k++) mesh(G.box, metal, 0, 0.6 + k * 0.55, -2.2, 1.2, 0.08, 0.08, sl);
+    addCol(W, S, -5, -3, 2.5);
+    // balançoire
+    const sw = new THREE.Group(); sw.position.set(5, 0, -2); g.add(sw);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const l = mesh(G.cyl, metal, sx * 2.4, 2, sz * 0.7, 0.1, 4.2, 0.1, sw); l.rotation.x = -sz * 0.3; }
+    mesh(G.cyl, metal, 0, 4, 0, 0.1, 4.9, 0.1, sw).rotation.z = Math.PI / 2;
+    const seats = []; for (const sx of [-1.1, 1.1]) { const s2 = new THREE.Group(); s2.position.set(sx, 4, 0); sw.add(s2); for (const cx of [-0.35, 0.35]) mesh(G.cyl, mat(0x8d6e63, z, { metal: 0.3 }), cx, -1.5, 0, 0.03, 3, 0.03, s2); mesh(G.rbox, mat(0x4d96ff, z), 0, -3, 0, 0.9, 0.12, 0.5, s2); seats.push(s2); }
+    addCol(W, S, 5, -2, 2.8);
+    // clôture avec un trou (réparé une fois résolu)
+    const posts = mat(0xffffff, z);
+    for (let k = 0; k < 11; k++) { if (k === 7 || k === 8) continue; mesh(G.box, posts, -10 + k * 2, 0.7, 7, 0.25, 1.4, 0.25, g); }
+    mesh(G.box, posts, -6.5, 1.1, 7, 7.2, 0.15, 0.1, g); mesh(G.box, posts, 8.5, 1.1, 7, 3.2, 0.15, 0.1, g);
+    const fix = new THREE.Group(); fix.visible = false; g.add(fix);
+    for (const k of [7, 8]) mesh(G.box, mat(0x66bb6a, z), -10 + k * 2, 0.7, 7, 0.25, 1.4, 0.25, fix);
+    mesh(G.box, mat(0x66bb6a, z), 5, 1.1, 7, 4, 0.15, 0.1, fix);
+    const ball = mesh(G.sph, mat(0xff5252, z, { rough: 0.4 }), 5, 0.35, 5, 0.35, 0.35, 0.35, g);
+    S.solve = () => { fix.visible = true; };
+    S.update = (dt, t, solved) => {
+      seats.forEach((s2, k) => (s2.rotation.x = Math.sin(t * 1.8 + k * 1.3) * (solved ? 0.6 : 0.2)));
+      ball.position.z = solved ? 3 + Math.sin(t * 1.2) * 2 : 5 + Math.sin(t * 0.8) * 1.6; ball.rotation.x += dt * 2;
+    };
+  },
+  // 18 station météo + pique-nique
+  (S, g, scene, W) => {
+    const z = 'weather';
+    const metal = mat(0xcfd8dc, z, { metal: 0.7, rough: 0.3 });
+    mesh(G.cyl, metal, 0, 4, -4, 0.12, 8, 0.12, g);
+    const cups = new THREE.Group(); cups.position.set(0, 8, -4); g.add(cups);
+    for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2; const arm = mesh(G.cyl, metal, Math.cos(a) * 0.6, 0, Math.sin(a) * 0.6, 0.04, 1.2, 0.04, cups); arm.rotation.set(0, -a, Math.PI / 2); mesh(G.sph, mat(0xff7043, z), Math.cos(a) * 1.2, 0, Math.sin(a) * 1.2, 0.25, 0.25, 0.25, cups); }
+    const vane = new THREE.Group(); vane.position.set(0, 7, -4); g.add(vane); mesh(G.box, mat(0x1e88e5, z), 0.8, 0, 0, 1.6, 0.5, 0.05, vane); mesh(G.cone, mat(0x1e88e5, z), -0.3, 0, 0, 0.18, 0.6, 0.18, vane).rotation.z = Math.PI / 2;
+    mesh(G.rbox, mat(0xffffff, z), 3, 1, -4, 1.6, 2, 1.2, g); mesh(G.box, mat(0x263238, z), 3, 1.4, -3.38, 1.1, 0.6, 0.02, g);
+    addCol(W, S, 1.5, -4, 2);
+    // tables de pique-nique
+    const wood = mat(0xb07a48, z);
+    for (const tx of [-6, 6]) { mesh(G.box, wood, tx, 1.2, 3, 3.6, 0.15, 1.4, g); for (const sz of [-1, 1]) mesh(G.box, wood, tx, 0.6, 3 + sz * 1.2, 3.6, 0.12, 0.5, g); for (const sx of [-1, 1]) mesh(G.box, wood, tx + sx * 1.4, 0.6, 3, 0.15, 1.2, 1.2, g); addCol(W, S, tx, 3, 2.2); }
+    // parasol + nuage de pluie (avant) / soleil (après)
+    const um = new THREE.Group(); um.position.set(0, 0, 3); g.add(um);
+    mesh(G.cyl, metal, 0, 1.8, 0, 0.06, 3.6, 0.06, um); const top = new THREE.Mesh(new THREE.ConeGeometry(2.4, 1, 16, 1, true), mat(0xff5d8f, z)); top.position.y = 3.6; top.castShadow = true; um.add(top);
+    const cloud = new THREE.Group(); cloud.position.set(0, 10, 2); g.add(cloud);
+    const cm = mat(0x90a4ae, z); for (let k = 0; k < 4; k++) mesh(G.sphLow, cm, k * 1.3 - 2, Math.sin(k) * 0.3, 0, 1.3, 0.9, 1.1, cloud);
+    const drops = []; for (let k = 0; k < 14; k++) { const d = mesh(G.sph, mat(0x64b5f6, z), 0, 0, 0, 0.06, 0.25, 0.06, g); d.castShadow = false; drops.push(d); }
+    const blanket = new THREE.Group(); blanket.visible = false; g.add(blanket);
+    mesh(G.box, mat(0xe53935, z), 0, 0.06, 8, 3, 0.05, 2.4, blanket); mesh(G.rbox, mat(0xc68642, z), 0.6, 0.45, 8, 0.9, 0.7, 0.6, blanket);
+    for (let k = 0; k < 3; k++) mesh(G.sph, mat([0xff5252, 0xffeb3b, 0x8bc34a][k], z), -0.8 + k * 0.45, 0.2, 7.7, 0.18, 0.18, 0.18, blanket);
+    S.solve = () => { blanket.visible = true; };
+    S.update = (dt, t, solved) => {
+      cups.rotation.y += dt * (solved ? 3 : 6); vane.rotation.y = Math.sin(t * 0.4) * 0.8;
+      cloud.visible = !solved; drops.forEach((d, k) => { d.visible = !solved; const p = (t * 1.2 + k / 14) % 1; d.position.set(-2.5 + (k % 7) * 0.8, 9.5 - p * 9, 2 + Math.floor(k / 7) * 0.8); });
+    };
+  },
+  // 19 chantier du pont : grue + pont en treillis + camion
+  (S, g, scene, W) => {
+    const z = 'bridge2';
+    const steel = mat(0xff8f00, z, { metal: 0.5, rough: 0.4 }), dark = mat(0x455a64, z, { metal: 0.4 });
+    // fossé
+    mesh(G.box, mat(0x8d6e63, z), 0, 0.02, 0, 3.6, 0.04, 16, g);
+    // pont en treillis
+    const br = new THREE.Group(); br.position.set(0, 0, 0); g.add(br);
+    mesh(G.box, dark, 0, 1.1, 0, 7, 0.3, 3.4, br);
+    for (const sz of [-1, 1]) {
+      mesh(G.box, steel, 0, 2.9, sz * 1.6, 7, 0.2, 0.2, br); mesh(G.box, steel, 0, 1.3, sz * 1.6, 7, 0.2, 0.2, br);
+      for (let k = 0; k < 6; k++) { const d = mesh(G.box, steel, -3 + k * 1.2 + 0.6, 2.1, sz * 1.6, 0.15, 1.9, 0.15, br); d.rotation.z = k % 2 ? 0.55 : -0.55; }
+    }
+    for (const sx of [-1, 1]) mesh(G.box, mat(0xbdbdbd, z), sx * 4.2, 0.55, 0, 1.6, 1.1, 3.8, br);
+    // grue
+    const crane = new THREE.Group(); crane.position.set(-8, 0, -7); g.add(crane);
+    for (let k = 0; k < 9; k++) mesh(G.box, mat(0xffd23f, z), 0, 0.6 + k * 1.2, 0, 1, 1.2, 1, crane).material.wireframe = false;
+    const jib = new THREE.Group(); jib.position.y = 11; crane.add(jib);
+    mesh(G.box, mat(0xffd23f, z), 4, 0, 0, 11, 0.6, 0.6, jib); mesh(G.box, mat(0x616161, z), -2, -0.4, 0, 2, 1.2, 1.2, jib);
+    const hook = mesh(G.cyl, mat(0x333333, z), 7, -3, 0, 0.03, 6, 0.03, jib); const beam = mesh(G.box, steel, 7, -6.2, 0, 2.4, 0.3, 0.3, jib);
+    addCol(W, S, -8, -7, 1.6);
+    // camion (traverse le pont une fois résolu)
+    const truck = new THREE.Group(); g.add(truck);
+    mesh(G.rbox, mat(0x1e88e5, z), 0, 1.2, 0, 2.2, 1.6, 1.8, truck); mesh(G.rbox, mat(0xeceff1, z), -2.4, 1.4, 0, 2.8, 2, 2, truck);
+    for (const wx of [-3.2, -1.6, 0.6]) for (const wz of [-1, 1]) { const w = mesh(G.cyl, mat(0x212121, z), wx, 0.45, wz, 0.45, 0.3, 0.45, truck); w.rotation.x = Math.PI / 2; }
+    truck.position.set(10, 0.4, 0);
+    S.update = (dt, t, solved) => {
+      jib.rotation.y = Math.sin(t * 0.25) * 0.9;
+      if (solved) { const p = (t * 0.12) % 1, x = 13 - p * 26; truck.position.set(x, Math.abs(x) < 5 ? 1.25 : 0.4, 0); truck.visible = true; } else truck.visible = false;
+    };
+    addCol(W, S, 4.2, 0, 1.5); addCol(W, S, -4.2, 0, 1.5);
+  },
   // 15 未来广场
   (S, g, scene, W) => {
     const z = 'plaza';
@@ -294,3 +444,4 @@ const BUILD = [
     };
   },
 ];
+const BUILD = [...CITY_BUILD.slice(0, -1), ...FOREST_BUILD, ...OCEAN_BUILD, CITY_BUILD[CITY_BUILD.length - 1]];

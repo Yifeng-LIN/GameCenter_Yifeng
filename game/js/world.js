@@ -3,6 +3,9 @@ import * as THREE from '../lib/three.module.js';
 import { RoundedBoxGeometry } from '../lib/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js';
 import { makeTextures } from './render.js';
+import { makeHouseBuilder } from './houses.js';
+import { buildForest, buildOcean, buildStationHub, WORLDS } from './worlds.js';
+export const CITY_HUB = { x: -46, z: -140, rot: Math.PI / 2 }, CITY_LIFT = { x: -24, z: -80 };
 
 export const riverX = (z) => 5 + 6 * Math.sin(z / 28);
 const R1 = riverX(62), R2 = riverX(-20);
@@ -13,10 +16,13 @@ const WP = [
   [-112, 132], [-104, 106, 's'], [-100, 80], [-96, 58, 's'], [-80, 38], [-62, 30, 's'], [-46, 40], [-38, 58, 's'], [-28, 63],
   [R1 - 14, 62, 's'], [R1, 62], [R1 + 14, 62], [30, 64, 's'], [44, 76], [60, 88, 's'], [80, 78], [92, 56, 's'], [95, 36], [86, 16, 's'],
   [74, -4], [62, -24], [48, -46, 's'], [34, -32], [24, -20, 's'], [R2 + 12, -20], [R2, -20], [R2 - 12, -20], [-26, -24, 's'],
-  [-44, -18], [-60, -14, 's'], [-80, -26], [-98, -46, 's'], [-94, -70], [-72, -86], [-46, -94, 's'],
+  [-44, -18], [-60, -14, 's'], [-80, -26], [-98, -46, 's'],
+  // Quartier de la fête foraine : hasard, probabilités et sécurité
+  [-108, -66], [-116, -90, 's'], [-120, -110], [-110, -128, 's'], [-96, -146], [-80, -152, 's'], [-64, -162],
+  [-50, -166, 's'], [-34, -162], [-24, -150, 's'], [-22, -130], [-30, -112], [-46, -94, 's'],
 ];
 // 每个问题地点：人物站在路的哪一边（1 / -1）
-const SIDE = [1, -1, 1, -1, 1, 1, -1, 1, 1, -1, 1, -1, 1, 1, 1];
+const SIDE = [1, -1, 1, -1, 1, 1, -1, 1, 1, -1, 1, -1, 1, 1, -1, 1, 1, -1, -1, 1];
 
 export function isWater(x, z) {
   if (z < -62 && x > -12) return true;
@@ -168,14 +174,15 @@ export function buildWorld(scene) {
       const p = samples[best], q = samples[Math.min(best + 3, samples.length - 1)], o = samples[Math.max(best - 3, 0)];
       const dir = new THREE.Vector3().subVectors(q, o).normalize();
       const nrm = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar(SIDE[k]);
-      stations.push({ idx: k, pos: p.clone(), dir, nrm, sampleIdx: best, t });
+      stations.push({ idx: k, pos: p.clone(), dir, nrm, sampleIdx: best, t, road: samples, world: 'city' });
       k++;
     });
   }
   W.stations = stations;
 
   const nearRoad = (x, z, r) => { for (let i = 0; i < samples.length; i += 3) { const p = samples[i]; if ((p.x - x) ** 2 + (p.z - z) ** 2 < r * r) return true; } return false; };
-  const nearStation = (x, z, r) => stations.some((s) => (s.pos.x - x) ** 2 + (s.pos.z - z) ** 2 < r * r || (s.pos.x + s.nrm.x * 18 - x) ** 2 + (s.pos.z + s.nrm.z * 18 - z) ** 2 < r * r);
+  const keep = [[CITY_HUB.x, CITY_HUB.z, 22], [CITY_LIFT.x, CITY_LIFT.z, 9]];
+  const nearStation = (x, z, r) => keep.some(([kx, kz, kr]) => (kx - x) ** 2 + (kz - z) ** 2 < (kr + r * 0.3) ** 2) || stations.some((s) => (s.pos.x - x) ** 2 + (s.pos.z - z) ** 2 < r * r || (s.pos.x + s.nrm.x * 18 - x) ** 2 + (s.pos.z + s.nrm.z * 18 - z) ** 2 < r * r);
   W.nearRoad = nearRoad;
 
   // 树（实例化，数量多也流畅）
@@ -193,7 +200,7 @@ export function buildWorld(scene) {
     let n = 0, np = 0, tries = 0;
     while (n < N && tries < 6000) {
       tries++;
-      const x = Math.random() * 300 - 150, z = Math.random() * 300 - 150;
+      const x = Math.random() * 300 - 150, z = Math.random() * 345 - 192;
       if (isWater(x, z) || Math.abs(x - riverX(z)) < 10 || nearRoad(x, z, 9) || nearStation(x, z, 26)) continue;
       if (x > -60 && x < 60 && z > -60 && z < 20 && Math.random() < 0.7) continue; // 市中心少一点树
       const s = 0.7 + Math.random() * 0.7;
@@ -234,7 +241,7 @@ export function buildWorld(scene) {
     let n = 0, nf = 0, tries = 0;
     while (n < N && tries < N * 3) {
       tries++;
-      const x = Math.random() * 296 - 148, z = Math.random() * 296 - 148;
+      const x = Math.random() * 296 - 148, z = Math.random() * 338 - 190;
       if (isWater(x, z) || Math.abs(x - riverX(z)) < 8.5) continue;
       if (nearRoad(x, z, 4.4) || nearStation(x, z, 15)) continue;
       const s2 = 0.6 + Math.random() * 0.9;
@@ -249,24 +256,9 @@ export function buildWorld(scene) {
   // 小房子（城里多一点）
   const houseCols = [0xffb3b3, 0xffe0a3, 0xb5e3ff, 0xc9f2c0, 0xe6ccff, 0xfff1c9];
   const roofCols = [0xe85d5d, 0x5d8de8, 0xf2a03d, 0x7a5cff, 0x3fae6a];
-  const house = (x, z, rot, s = 1, zn) => {
-    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; g.scale.setScalar(s);
-    const c = houseCols[Math.floor(Math.random() * houseCols.length)], rc = roofCols[Math.floor(Math.random() * roofCols.length)];
-    const h = 3 + Math.random() * 3;
-    mesh(G.rbox, mat(c, zn), 0, h / 2, 0, 6, h, 5, g);
-    mesh(G.rbox, mat(0xf3efe6, zn), 0, 0.25, 0, 6.3, 0.5, 5.3, g);
-    const roof = mesh(G.cone4, mat(rc, zn, { rough: 0.6 }), 0, h + 1.4, 0, 5.2, 2.8, 4.4, g); roof.rotation.y = Math.PI / 4;
-    mesh(G.rbox, mat(0xb58a6a, zn), 1.6, h + 1.6, -0.8, 0.8, 2.2, 0.8, g);
-    mesh(G.rbox, mat(0x8a5a3a, zn), 0, 1.05, 2.52, 1.3, 2.1, 0.14, g);
-    mesh(G.sph, mat(0xffd23f, zn, { metal: 0.8, rough: 0.3 }), 0.4, 1.05, 2.62, 0.07, 0.07, 0.07, g);
-    for (const wx of [-1.9, 1.9]) {
-      mesh(G.rbox, mat(0xffffff, zn), wx, h * 0.6, 2.52, 1.35, 1.35, 0.12, g);
-      mesh(G.box, new THREE.MeshPhysicalMaterial({ color: 0x9fd4f0, roughness: 0.05, metalness: 0.1, clearcoat: 1 }), wx, h * 0.6, 2.6, 1.05, 1.05, 0.04, g);
-      mesh(G.rbox, mat(0x7cc45a, zn), wx, h * 0.6 - 0.8, 2.75, 1.3, 0.3, 0.35, g);
-    }
-    scene.add(g); colliders.push({ x, z, r: 3.8 * s });
-    return g;
-  };
+  const hb = makeHouseBuilder(scene, colliders, mat);
+  W.houses = [];
+  const house = (...a) => { const g = hb(...a); W.houses.push(g); return g; };
   W.house = house;
   {
     let placed = 0, tries = 0;
@@ -305,7 +297,7 @@ export function buildWorld(scene) {
   {
     const mM = new THREE.MeshStandardMaterial({ color: 0x7fa37a, roughness: 1, flatShading: true });
     const sM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true });
-    const hills = [[-130, -40, 28, 34], [-140, -80, 34, 44], [-118, -110, 26, 30], [-150, -10, 22, 24], [-100, -130, 22, 26], [-150, 40, 22, 22], [-30, 160, 30, 26], [40, 165, 34, 30], [110, 150, 26, 26], [160, 60, 30, 30], [165, -10, 26, 24], [-150, 120, 26, 30], [-75, -128, 18, 20]];
+    const hills = [[-130, -40, 28, 34], [-178, -80, 34, 44], [-172, -132, 26, 30], [-150, -10, 22, 24], [-140, -188, 22, 26], [-150, 40, 22, 22], [-30, 160, 30, 26], [40, 165, 34, 30], [110, 150, 26, 26], [160, 60, 30, 30], [165, -10, 26, 24], [-150, 120, 26, 30], [-92, -196, 18, 20]];
     for (const [x, z, r, h] of hills) {
       mesh(new THREE.ConeGeometry(1, 1, 7), mM, x, h / 2, z, r, h, r, scene);
       if (h > 28) mesh(new THREE.ConeGeometry(1, 1, 7), sM, x, h * 0.86, z, r * 0.3, h * 0.3, r * 0.3, scene);
@@ -340,5 +332,39 @@ export function buildWorld(scene) {
 
   W.colliders = colliders;
   W.anim = anim;
+
+  // ---------- les deux autres mondes + les moyens de transport ----------
+  W.cityHub = buildStationHub(scene, CITY_HUB.x, CITY_HUB.z, CITY_HUB.rot, 'Gare → La Forêt', colliders, 0xd84343);
+  {
+    // bulle-ascenseur qui descend au fond de la mer
+    const lift = new THREE.Group(); lift.position.set(CITY_LIFT.x, 0, CITY_LIFT.z); scene.add(lift);
+    const glassM = new THREE.MeshPhysicalMaterial({ color: 0xcff6ff, roughness: 0.05, transmission: 0.7, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
+    mesh(G.cyl, new THREE.MeshStandardMaterial({ color: 0x546e7a, metalness: 0.7, roughness: 0.3 }), 0, 0.3, 0, 4.5, 0.6, 4.5, lift);
+    const cab = mesh(G.sph, glassM, 0, 2.8, 0, 3, 2.6, 3, lift); cab.castShadow = false;
+    mesh(G.tor, new THREE.MeshStandardMaterial({ color: 0xffca28, metalness: 0.5, roughness: 0.4 }), 0, 2.8, 0, 3, 3, 3, lift).rotation.x = Math.PI / 2;
+    const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x2 = c.getContext('2d');
+    x2.fillStyle = '#01579b'; x2.fillRect(0, 0, 512, 128); x2.fillStyle = '#fff'; x2.font = 'bold 50px sans-serif'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.fillText('Ascenseur → la Mer', 256, 66);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.25), new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.35, side: THREE.DoubleSide }));
+    sign.position.set(0, 6.6, 0); lift.add(sign); mesh(G.cyl, new THREE.MeshStandardMaterial({ color: 0xeeeeee }), 0, 5.8, 0, 0.1, 1.2, 0.1, lift);
+    anim.push(() => { sign.rotation.y = performance.now() / 3000; });
+    colliders.push({ x: CITY_LIFT.x, z: CITY_LIFT.z, r: 3.2 });
+    W.cityLift = { spot: new THREE.Vector3(CITY_LIFT.x + 5, 0, CITY_LIFT.z + 1), face: Math.atan2(5, 1) };
+  }
+  const F = buildForest(scene, W, TX);
+  const O = buildOcean(scene, W, TX);
+  W.forest = F; W.ocean = O; W.WORLDS = WORLDS;
+  // ordre des problèmes : ville (19) → forêt (5) → mer (5) → grande finale sur la place de la ville
+  W.stations = [...stations.slice(0, -1), ...F.stations, ...O.stations, stations[stations.length - 1]];
+  // les « portes » entre les mondes : [où, vers quel monde, arrivée, direction, texte, débloqué à partir du problème n°]
+  const nf = stations.length - 1, no = nf + F.stations.length, ne = no + O.stations.length;
+  W.portals = [
+    { world: 'city', pos: W.cityHub.spot, to: 'forest', dest: F.hub.spot, face: F.hub.face, unlock: nf, label: '🚂 Prendre le train pour la Grande Forêt' },
+    { world: 'forest', pos: F.hub.spot, to: 'city', dest: W.cityHub.spot, face: W.cityHub.face, unlock: nf, label: '🚂 Reprendre le train pour la ville' },
+    { world: 'forest', pos: F.subDock, to: 'ocean', dest: O.subArrive, face: O.subFace, unlock: no, label: '🚤 Monter dans le sous-marin vers la mer' },
+    { world: 'ocean', pos: O.subArrive, to: 'forest', dest: F.subDock, face: F.subFace, unlock: no, label: '🚤 Reprendre le sous-marin vers la forêt' },
+    { world: 'ocean', pos: O.lift, to: 'city', dest: W.cityLift.spot, face: W.cityLift.face, unlock: ne, label: '🫧 Remonter en ville avec la bulle-ascenseur' },
+    { world: 'city', pos: W.cityLift.spot, to: 'ocean', dest: O.lift, face: O.liftFace, unlock: ne, label: '🫧 Descendre au fond de la mer' },
+  ];
   return W;
 }

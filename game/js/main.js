@@ -4,12 +4,14 @@ import { pollInput, players, padCount, initKeyLabels, keyLabel } from './input.j
 import { sfx, say, stopSay, settings, saveSettings, unlockAudio } from './audio.js';
 import { Panel } from './panel.js';
 import { ENCOUNTERS } from './encounters.js';
+const NE = ENCOUNTERS.length;
 import { buildWorld, updateZones, zones, isWater } from './world.js';
 import { buildStations } from './stations.js';
 import { Duck } from './duck.js';
 import { createPadGuide } from './padguide.js';
 import { loadCreatures, addWildlife } from './creatures.js';
 import { Renderer } from './render.js';
+import { WORLDS, worldAt } from './worlds.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -57,13 +59,76 @@ function loadSave() { try { return JSON.parse(localStorage.getItem('duckcity.sav
 function writeSave() { try { localStorage.setItem('duckcity.save', JSON.stringify({ solved: game.solved, twoP: game.twoP })); } catch (e) { /* ignore */ } }
 
 function placeDucksAt(i) {
-  // i = 下一个问题的序号；站到上一个地点附近（第一个从起点开始）
-  const p = i === 0 ? W.roadPts[2] : W.roadPts[Math.min(W.roadPts.length - 1, S[i - 1].st.sampleIdx + 12)];
-  const q = W.roadPts[Math.min(W.roadPts.length - 1, (i === 0 ? 2 : S[i - 1].st.sampleIdx + 12) + 3)];
+  // i = 下一个问题的序号；站到上一个地点附近（第一个从起点开始）。换了世界就从车站/潜水艇出发
+  let p, q;
+  const cur = S[Math.min(i, NE - 1)].st, prev = i > 0 ? S[i - 1].st : null;
+  if (!prev) { p = W.roadPts[2]; q = W.roadPts[5]; }
+  else if (prev.world !== cur.world) {
+    const portal = W.portals.find((o) => o.world === prev.world && o.to === cur.world) || W.portals.find((o) => o.to === cur.world);
+    const fw = new THREE.Vector3(Math.sin(portal.face), 0, Math.cos(portal.face));
+    p = portal.dest.clone().addScaledVector(fw, 8); q = p.clone().add(fw);
+  } else {
+    const R = prev.road, k = Math.min(R.length - 4, prev.sampleIdx + 12);
+    p = R[k]; q = R[k + 3];
+  }
   const dir = new THREE.Vector3().subVectors(q, p).normalize();
   ducks[0].pos.set(p.x - dir.z * 1.6, 0, p.z + dir.x * 1.6);
   ducks[1].pos.set(p.x + dir.z * 1.6 - dir.x * 2, 0, p.z - dir.x * 1.6 - dir.z * 2);
   ducks.forEach((d) => { d.facing = Math.atan2(dir.x, dir.z); d.vel.set(0, 0, 0); });
+  setEnv(worldAt(ducks[0].pos.x), true);
+}
+
+// ---------- 三个世界的光线和雾 ----------
+const ENV = {
+  city: { fog: 0xc9dbe6, near: 140, far: 520, sky: true, hemi: [0xdff3ff, 0x6f9a52, 0.45], sun: [0xfff0d8, 3.1], exp: 0.78 },
+  forest: { fog: 0xa7bf98, near: 70, far: 330, sky: true, hemi: [0xe0f2d8, 0x3d5c2a, 0.55], sun: [0xffeec0, 2.5], exp: 0.85 },
+  ocean: { fog: 0x0b4f78, near: 2, far: 80, sky: false, hemi: [0x8fe0ff, 0x123a4a, 0.9], sun: [0xa8ecff, 1.0], exp: 0.72, bg: 0x0b4f78 },
+};
+game.world = 'city';
+function setEnv(w, instant) {
+  if (game.world === w && !instant) return;
+  game.world = w; const e = ENV[w];
+  scene.fog.color.set(e.fog); scene.fog.near = e.near; scene.fog.far = e.far;
+  R.sky.visible = e.sky; scene.background = e.bg ? new THREE.Color(e.bg) : null;
+  hemi.color.set(e.hemi[0]); hemi.groundColor.set(e.hemi[1]); hemi.intensity = e.hemi[2];
+  sun.color.set(e.sun[0]); sun.intensity = e.sun[1]; renderer.toneMappingExposure = e.exp;
+  ducks.forEach((d) => d.setUnderwater && d.setUnderwater(w === 'ocean'));
+}
+
+// ---------- 坐火车 / 潜水艇 / 气泡电梯 去别的世界 ----------
+let travelling = false;
+function travel(portal) {
+  if (travelling) return;
+  travelling = true; game.state = 'travel';
+  const f = $('fade'); f.querySelector('.ft').textContent = { forest: '🚂 Tchou-tchou ! En route pour la Grande Forêt…', ocean: portal.world === 'forest' ? '🚤 Plongée ! Le sous-marin descend vers la mer…' : '🫧 La bulle-ascenseur descend au fond de la mer…', city: portal.world === 'forest' ? '🚂 Retour en ville…' : '🫧 La bulle remonte vers la ville…' }[portal.to];
+  f.classList.add('show'); sfx.open();
+  setTimeout(() => {
+    const fx = Math.sin(portal.face), fz = Math.cos(portal.face);
+    const p = portal.dest.clone(); p.x += fx * 8; p.z += fz * 8; // un peu à l’écart, pour ne pas repartir tout de suite
+    ducks[0].pos.set(p.x + fz * 1.6, 0, p.z - fx * 1.6); ducks[1].pos.set(p.x - fz * 1.6 - fx * 2, 0, p.z + fx * 1.6 - fz * 2);
+    ducks.forEach((d) => { d.facing = portal.face; d.vel.set(0, 0, 0); d.vy = 0; d.y = 0; });
+    setEnv(portal.to, true); updateCamera(0, true);
+  }, 900);
+  setTimeout(() => {
+    f.classList.remove('show'); travelling = false; game.state = 'play';
+    toast(`Bienvenue dans ${WORLDS[portal.to].name} !`, 3500);
+    say(`Bienvenue dans ${WORLDS[portal.to].name} ! Suivez la flèche jaune.`);
+  }, 2300);
+}
+game.travel = travel;
+function nearestPortal(duck) {
+  let best = null, bd = 1e9;
+  for (const o of W.portals) { if (o.world !== game.world) continue; const d = Math.hypot(duck.pos.x - o.pos.x, duck.pos.z - o.pos.z); if (d < bd) { bd = d; best = o; } }
+  return [best, bd];
+}
+// 下一个目标在别的世界时，箭头指向哪一个车站
+function guideTarget(next) {
+  if (next >= NE) return null;
+  const tw = S[next].st.world;
+  if (tw === game.world) return S[next].anchor;
+  const ok = W.portals.filter((o) => o.world === game.world && game.solved >= o.unlock);
+  const o = ok.find((x) => x.to === tw) || ok[0];
+  return o ? o.pos : S[next].anchor;
 }
 
 function applySolvedVisuals(n, instant) {
@@ -75,8 +140,9 @@ function applySolvedVisuals(n, instant) {
 
 // ---------- 碰撞 ----------
 function blocked(x, z) {
-  if (Math.abs(x) > 148 || Math.abs(z) > 148) return true;
-  if (isWater(x, z)) return true;
+  const wn = worldAt(x), w = WORLDS[wn];
+  if (Math.abs(x - w.cx) > w.half || Math.abs(z - w.cz) > w.half) return true;
+  if (wn === 'city' && isWater(x, z)) return true;
   for (const c of W.colliders) { const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz < (c.r + 0.8) ** 2) return true; }
   return false;
 }
@@ -180,9 +246,9 @@ panel.onClose = (won) => {
     if (S[i].solve && !S[i].solvedApplied) S[i].solve();
     S[i].solvedApplied = true;
     burst(S[i].anchor);
-    toast(`⭐ Énergie de la ville +1 ! (${game.solved}/15)  ${game.solved < 15 ? 'Va aider le prochain habitant !' : ''}`);
+    toast(`⭐ Énergie de la ville +1 ! (${game.solved}/${NE})  ${game.solved < NE ? 'Va aider le prochain habitant !' : ''}`);
     updateHUD();
-    if (game.solved >= 15) setTimeout(startEnding, 800);
+    if (game.solved >= NE) setTimeout(startEnding, 800);
     else setTimeout(() => say('La ville est encore plus belle ! Suivez la flèche jaune jusqu’au prochain endroit !'), 400);
   }
 };
@@ -193,8 +259,8 @@ function toast(text, ms = 3200) {
 }
 
 function updateHUD() {
-  $('stars').textContent = `⭐ ${game.solved} / 15`;
-  $('pbar').style.width = (game.solved / 15 * 100) + '%';
+  $('stars').textContent = `⭐ ${game.solved} / ${NE}`;
+  $('pbar').style.width = (game.solved / NE * 100) + '%';
   const next = ENCOUNTERS[game.solved];
   $('quest').title = next ? next.tech : '';
   $('quest').innerHTML = next ? `<span class="qi">${next.icon}</span> Prochaine étape : <b>${esc(next.title)}</b>` : '🎉 Vous avez sauvé toute la ville !';
@@ -219,7 +285,7 @@ function closeBook() { $('book').classList.remove('show'); game.state = game.pre
 const save = loadSave();
 function menuItems() {
   const items = [['1p', '🐤 Jouer seul'], ['2p', '🐤🐤 Jouer à deux'], ['pads', '🎮 Connecter / tester une manette Bluetooth']];
-  if (save && save.solved > 0 && save.solved < 15) items.unshift(['cont', `▶ Continuer l’aventure (${save.solved}/15 terminés)`]);
+  if (save && save.solved > 0 && save.solved < NE) items.unshift(['cont', `▶ Continuer l’aventure (${save.solved}/${NE} terminés)`]);
   return items;
 }
 function renderMenu() {
@@ -235,7 +301,7 @@ function chooseMenu(id) {
   if (id === 'cont') { game.twoP = !!save.twoP; game.solved = save.solved; }
   else { game.twoP = id === '2p'; game.solved = 0; }
   const qs = new URLSearchParams(location.search); // 测试用：?stage=5 直接从第5个问题开始
-  if (qs.has('stage')) game.solved = Math.max(0, Math.min(14, +qs.get('stage') - 1));
+  if (qs.has('stage')) game.solved = Math.max(0, Math.min(NE - 1, +qs.get('stage') - 1));
   writeSave();
   applySolvedVisuals(game.solved, true);
   placeDucksAt(game.solved);
@@ -278,7 +344,7 @@ let fireworkT = 0;
 function startEnding() {
   game.state = 'ending';
   $('ending').classList.add('show');
-  say('Bravo ! Grâce à l’intelligence artificielle et aux biotechnologies, Bleuet et Citron ont aidé tous les habitants. La Cité des Canetons est devenue la plus belle ville du monde !');
+  say('Bravo ! Grâce à l’intelligence artificielle et aux biotechnologies, Bleuet et Citron ont aidé tous les habitants. La ville, la grande forêt et le monde sous-marin sont sauvés !');
   fireworkT = 12;
 }
 
@@ -325,7 +391,7 @@ function frame() {
   S.forEach((s, i) => { if (s.update) s.update(dt, t, i < game.solved); });
   updateZones(dt);
   // 城市越有活力，画面越鲜艳、天空越清澈
-  const prog = game.solved / 15;
+  const prog = game.solved / NE;
   R.saturation += ((0.82 + prog * 0.33) - R.saturation) * Math.min(1, dt);
   const turb = 6 - prog * 4;
   const su = R.sky.material.uniforms;
@@ -390,6 +456,7 @@ function frame() {
       d.update(dt, mx, mz, t, tryMove);
     }
 
+    if (st === 'play') setEnv(worldAt(ducks[0].pos.x));
     // 互动
     const next = game.solved;
     let prompt = null;
@@ -405,10 +472,29 @@ function frame() {
           }
         }
       }
+      // 车站 / 潜水艇 / 电梯
+      if (!prompt) for (let i = 0; i < (game.twoP ? 2 : 1); i++) {
+        const [o, dist] = nearestPortal(ducks[i]);
+        if (o && dist < 6) {
+          prompt = { portal: o, i };
+          const pressed = players[i].pressed.confirm || (!game.twoP && players[1].pressed.confirm);
+          if (pressed) {
+            if (game.solved >= o.unlock) { travel(o); prompt = null; }
+            else { sfx.bad(); toast(o.to === 'forest' ? 'Le train partira quand tu auras aidé tous les habitants de la ville !' : o.to === 'ocean' ? 'Le sous-marin attend : aide d’abord tous les habitants de la forêt !' : 'La bulle-ascenseur s’ouvrira quand tu auras aidé tous les habitants de la mer !'); }
+          }
+          break;
+        }
+      }
       if (players.some((p) => p.pressed.book)) openBook();
     }
     const pe = $('prompt');
-    if (prompt) {
+    if (prompt && prompt.portal) {
+      const o = prompt.portal; v3.copy(o.pos); v3.y = 4; v3.project(camera);
+      const key = players[prompt.i].usingPad ? 'Ⓐ' : (prompt.i === 0 ? 'E' : 'Enter');
+      pe.style.left = ((v3.x + 1) / 2 * innerWidth) + 'px'; pe.style.top = ((1 - v3.y) / 2 * innerHeight) + 'px';
+      pe.innerHTML = game.solved >= o.unlock ? `${esc(o.label)}<br><small>Appuie sur <kbd>${key}</kbd> pour partir</small>` : `${esc(o.label)}<br><small>🔒 Pas encore : aide d’abord les habitants d’ici</small>`;
+      pe.classList.add('show');
+    } else if (prompt) {
       const s = S[prompt.si], e = ENCOUNTERS[prompt.si];
       v3.copy(s.anchor); v3.y = 4.5; v3.project(camera);
       pe.style.left = ((v3.x + 1) / 2 * innerWidth) + 'px'; pe.style.top = ((1 - v3.y) / 2 * innerHeight) + 'px';
@@ -418,18 +504,21 @@ function frame() {
     } else pe.classList.remove('show');
 
     // 标记
+    const nearDuck = (a) => (!game.twoP || ducks[0].pos.distanceToSquared(a) < ducks[1].pos.distanceToSquared(a) ? ducks[0].pos : ducks[1].pos);
     S.forEach((s, i) => {
       s.marker.visible = i <= next;
       s.marker.material.map = i < next ? texDone : texBang;
       s.marker.position.set(s.anchor.x, 5.6 + Math.sin(t * 3 + i) * 0.3, s.anchor.z);
-      if (s.npc.userData.tick) s.npc.userData.tick(dt, t + i, i === next);
+      if (s.npc.userData.tick) s.npc.userData.tick(dt, t + i, i === next, { duck: nearDuck(s.anchor), solved: i < next && t % 20 < 4 + (i % 3) });
     });
-    if (next < 15) {
-      const a = S[next].anchor;
+    const gt = guideTarget(next);
+    if (gt) {
+      const a = gt;
       beam.visible = true; beam.position.set(a.x, 30, a.z); beam.material.opacity = 0.13 + Math.sin(t * 3) * 0.06;
       const ref = game.twoP ? { x: (ducks[0].pos.x + ducks[1].pos.x) / 2, z: (ducks[0].pos.z + ducks[1].pos.z) / 2 } : ducks[0].pos;
       const dx = a.x - ref.x, dz = a.z - ref.z, dist = Math.hypot(dx, dz);
       arrow.visible = dist > 12 && st === 'play';
+      beam.visible = true;
       arrow.position.set(ref.x + dx / dist * 4, 0, ref.z + dz / dist * 4);
       arrow.rotation.y = Math.atan2(dx, dz);
       arrow.children[0].material.opacity = 0.6 + Math.sin(t * 5) * 0.3;
@@ -445,7 +534,7 @@ function frame() {
 
     if (st === 'ending' || fireworkT > 0) {
       fireworkT -= dt;
-      if (Math.random() < dt * 3) { const p = S[14].anchor.clone(); p.x += (Math.random() - 0.5) * 30; p.z += (Math.random() - 0.5) * 20; p.y = 10 + Math.random() * 10; burst(p, 60, 10); if (Math.random() < 0.5) sfx.good(); }
+      if (Math.random() < dt * 3) { const p = S[NE - 1].anchor.clone(); p.x += (Math.random() - 0.5) * 30; p.z += (Math.random() - 0.5) * 20; p.y = 10 + Math.random() * 10; burst(p, 60, 10); if (Math.random() < 0.5) sfx.good(); }
     }
     // 走路的小脚步声
     ducks.forEach((d, i) => { if (d.speed > 3 && d.onGround && Math.sin(d.walk) * Math.sin(d.walk - dt * 8) < 0) sfx.step(); });
@@ -459,22 +548,30 @@ function frame() {
 // ---------- 小地图 ----------
 const mm = $('minimap'), mctx = mm.getContext('2d');
 function drawMinimap() {
-  const w = mm.width, h = mm.height, s = w / 310;
-  const X = (x) => (x + 155) * s, Y = (z) => (z + 155) * s;
+  const wn = game.world, Wd = WORLDS[wn];
+  const w = mm.width, h = mm.height, s = w / (Wd.half * 2 - 25);
+  const X = (x) => (x - Wd.cx + Wd.half - 15) * s, Y = (z) => (z - Wd.cz + Wd.half - 5) * s;
   mctx.clearRect(0, 0, w, h);
-  mctx.fillStyle = '#9fd77ccc'; mctx.beginPath(); mctx.roundRect(0, 0, w, h, 14); mctx.fill();
-  mctx.fillStyle = '#4fb8ee'; mctx.fillRect(X(-12), Y(-155), X(155) - X(-12), Y(-62) - Y(-155));
-  mctx.strokeStyle = '#4fb8ee'; mctx.lineWidth = 12 * s; mctx.beginPath();
-  for (let z = 150; z >= -64; z -= 4) { const x = 5 + 6 * Math.sin(z / 28); z === 150 ? mctx.moveTo(X(x), Y(z)) : mctx.lineTo(X(x), Y(z)); } mctx.stroke();
+  mctx.fillStyle = { city: '#9fd77ccc', forest: '#5f9e4acc', ocean: '#3a8fc0cc' }[wn]; mctx.beginPath(); mctx.roundRect(0, 0, w, h, 14); mctx.fill();
+  if (wn === 'city') {
+    mctx.fillStyle = '#4fb8ee'; mctx.fillRect(X(-12), Y(-180), X(175) - X(-12), Y(-62) - Y(-180));
+    mctx.strokeStyle = '#4fb8ee'; mctx.lineWidth = 12 * s; mctx.beginPath();
+    for (let z = 150; z >= -64; z -= 4) { const x = 5 + 6 * Math.sin(z / 28); z === 150 ? mctx.moveTo(X(x), Y(z)) : mctx.lineTo(X(x), Y(z)); } mctx.stroke();
+  } else if (wn === 'forest') { mctx.fillStyle = '#4fb8ee'; mctx.beginPath(); mctx.arc(X(Wd.cx + 80), Y(Wd.cz - 96), 19 * s, 0, 7); mctx.fill(); }
+  const road = wn === 'city' ? W.roadPts : W[wn].samples;
   mctx.strokeStyle = '#fff3d6'; mctx.lineWidth = 3; mctx.beginPath();
-  W.roadPts.forEach((p, i) => (i ? mctx.lineTo(X(p.x), Y(p.z)) : mctx.moveTo(X(p.x), Y(p.z)))); mctx.stroke();
+  road.forEach((p, i) => (i ? mctx.lineTo(X(p.x), Y(p.z)) : mctx.moveTo(X(p.x), Y(p.z)))); mctx.stroke();
   S.forEach((st, i) => {
+    if (st.st.world !== wn) return;
     const x = X(st.anchor.x), y = Y(st.anchor.z);
     mctx.beginPath(); mctx.arc(x, y, i === game.solved ? 5 + Math.sin(game.t * 6) * 1.5 : 3.5, 0, Math.PI * 2);
     mctx.fillStyle = i < game.solved ? '#36b37e' : i === game.solved ? '#ff6b3d' : '#8a8a8a'; mctx.fill();
     mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5; mctx.stroke();
   });
+  mctx.font = '13px sans-serif'; mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
+  W.portals.forEach((o) => { if (o.world === wn) mctx.fillText({ forest: '🚂', city: o.world === 'forest' ? '🚂' : '🫧', ocean: o.world === 'forest' ? '🚤' : '🫧' }[o.to], X(o.pos.x), Y(o.pos.z)); });
   ducks.forEach((d, i) => { mctx.beginPath(); mctx.arc(X(d.pos.x), Y(d.pos.z), 4.5, 0, Math.PI * 2); mctx.fillStyle = i ? '#ffd23f' : '#2f8cff'; mctx.fill(); mctx.strokeStyle = '#223'; mctx.lineWidth = 1.5; mctx.stroke(); });
+  mctx.fillStyle = '#fff'; mctx.font = 'bold 11px sans-serif'; mctx.fillText(Wd.name, w / 2, h - 9);
 }
 
 // 开始

@@ -4,6 +4,8 @@
 // 技术从“Hello World”开始，每项技术出现 2~3 次，一次比一次难。
 
 // ---------- 画图小工具 ----------
+import { NEW_ENCOUNTERS } from './encounters2.js';
+import { FOREST_ENCOUNTERS, OCEAN_ENCOUNTERS } from './encounters3.js';
 const FONT = '"Nunito","Segoe UI","Helvetica Neue",Arial,sans-serif';
 function bg(ctx, w, h, c1, c2) {
   const g = ctx.createLinearGradient(0, 0, 0, h);
@@ -124,7 +126,8 @@ function drawArrows(ctx, res, grid, ox, oy, cs) {
   }
 }
 
-// ---------- 15 个问题 ----------
+// ---------- 问题列表 ----------
+export const H = { bg, txt, rr, circle, line, bar, rng, gauss, emoji, plotter, baseTile };
 export const ENCOUNTERS = [
   // 1 ─ 强化学习①
   {
@@ -214,13 +217,21 @@ export const ENCOUNTERS = [
       const P = plotter({ x: 60, y: 20, w: 470, h: 280 }, 0, 6, 0, 14);
       const check = () => {
         const err = pts.map(([x, y]) => Math.abs(k * x + b - y));
-        if (!solved && err.every((e) => e < 0.26)) { solved = true; api.status('Parfait ! Les deux points sont sur la droite !', 'ok'); setTimeout(() => api.win('Le 5e jour, environ ' + Math.round(k * 5 + b) + ' paniers !'), 500); }
-        else if (!solved) api.status(err.every((e) => e < 1) ? 'Presque ! Encore un petit réglage !' : 'Les pointillés rouges sont les « erreurs » : rends-les plus courts !', '');
+        if (solved) return;
+        if (err.every((e) => e < 0.26)) api.status('On dirait que la droite touche les deux pommes ! Appuie sur « ✅ Vérifier » pour confirmer.', '');
+        else api.status(err.every((e) => e < 1) ? 'Presque ! Encore un petit réglage !' : 'Les pointillés rouges sont les « erreurs » : rends-les plus courts !', '');
+      };
+      const verify = () => {
+        if (solved) return;
+        const err = pts.map(([x, y]) => Math.abs(k * x + b - y));
+        if (err.every((e) => e < 0.26)) { solved = true; api.sfx.good(); api.status('Parfait ! Les deux points sont sur la droite !', 'ok'); setTimeout(() => api.win('Le 5e jour, environ ' + Math.round(k * 5 + b) + ' paniers !'), 500); }
+        else { api.sfx.bad(); api.status('Pas encore : regarde les pointillés rouges. Quand ils disparaissent, la droite passe pile sur la pomme.', 'warn'); }
       };
       return {
         controls: [
           { type: 'slider', label: 'Pente (paniers en plus par jour)', min: 0, max: 4, step: 0.1, get: () => k, set: (v) => { k = v; check(); }, fmt: (v) => v.toFixed(1) },
           { type: 'slider', label: 'Départ (jour 0)', min: -4, max: 6, step: 0.5, get: () => b, set: (v) => { b = v; check(); }, fmt: (v) => v.toFixed(1) },
+          { type: 'button', primary: true, label: '✅ Vérifier ma droite', press: verify },
         ],
         draw(ctx, w, h, t) {
           bg(ctx, w, h, '#fff6e6', '#ffe9d1');
@@ -241,7 +252,7 @@ export const ENCOUNTERS = [
 
   // 3 ─ DNA①
   {
-    id: 'dna1', icon: '🌸', title: 'Le code couleur des fleurs', tech: 'DNA', level: 1, zone: 'flower',
+    id: 'dna1', icon: '🌸', title: 'Le code couleur des fleurs', tech: 'ADN', level: 1, zone: 'flower',
     npc: 'Mlle Chat la fleuriste', intro: 'La couleur des fleurs est écrite dans l’ADN ! Ce morceau d’ADN a perdu une moitié : aide-moi à reconstituer l’autre brin !',
     goal: 'Retiens la règle : A avec T, C avec G. Trouve l’ami de chaque lettre.',
     note: { title: 'ADN = le mode d’emploi du vivant', text: 'L’ADN est écrit avec quatre « lettres » A, T, C, G. Deux brins s’assemblent comme une fermeture éclair : A avec T, C avec G.', real: 'Les scientifiques lisent l’ADN pour comprendre le vivant, par exemple pourquoi une fleur est rouge ou pourquoi les yeux ont des couleurs différentes.' },
@@ -360,9 +371,14 @@ export const ENCOUNTERS = [
       const P = plotter({ x: 60, y: 20, w: 470, h: 270 }, 0, 16, 0, 12);
       const goodEnough = () => mse(k, b) < best * 1.35 + 0.03;
       const check = () => {
+        if (solved || auto) return;
+        api.status(goodEnough() ? 'L’erreur a l’air toute petite ! Appuie sur « ✅ Vérifier » pour confirmer.' : 'Bouge la droite pour que les traits orange (les erreurs) deviennent les plus courts possible.', '');
+      };
+      const verify = () => {
         if (solved) return;
-        if (goodEnough() && !auto) {
-          solved = true;
+        if (!goodEnough()) { api.sfx.bad(); api.status('L’erreur est encore trop grande (voyant pas vert). Continue à régler, ou laisse l’ordinateur apprendre.', 'warn'); return; }
+        {
+          solved = true; auto = false;
           const day = (9 - b) / k;
           api.status('L’erreur est toute petite !', 'ok');
           setTimeout(() => api.win(`Prévision : la rivière dépassera 9 mètres vers le jour ${Math.ceil(day)}. Tout le monde déménage à temps et la digue est rehaussée !`), 600);
@@ -373,6 +389,7 @@ export const ENCOUNTERS = [
           { type: 'slider', label: 'Pente', min: 0, max: 2, step: 0.02, get: () => k, set: (v) => { k = v; auto = false; check(); }, fmt: (v) => v.toFixed(2) },
           { type: 'slider', label: 'Point de départ', min: -2, max: 6, step: 0.1, get: () => b, set: (v) => { b = v; auto = false; check(); }, fmt: (v) => v.toFixed(1) },
           { type: 'button', label: () => auto ? '⏸ L’ordinateur apprend…' : '🤖 Laisser l’ordinateur apprendre (descente de gradient)', press: () => { auto = !auto; } },
+          { type: 'button', primary: true, label: '✅ Vérifier ma prévision', press: verify },
         ],
         update(dt) {
           if (auto) {
@@ -382,7 +399,7 @@ export const ENCOUNTERS = [
               k -= 0.004 * gk; b -= 0.06 * gb;
             }
             k = Math.max(0, Math.min(2, k)); b = Math.max(-2, Math.min(6, b));
-            if (goodEnough()) { auto = false; k = +k.toFixed(2); b = +b.toFixed(1); if (!goodEnough()) { k = +kb.toFixed(2); b = +bb0.toFixed(1); } api.status('L’ordinateur a réduit l’erreur pas à pas !', 'ok'); check(); }
+            if (goodEnough()) { auto = false; k = +k.toFixed(2); b = +b.toFixed(1); if (!goodEnough()) { k = +kb.toFixed(2); b = +bb0.toFixed(1); } api.status('L’ordinateur a réduit l’erreur pas à pas ! Appuie sur « ✅ Vérifier » pour confirmer.', 'ok'); }
           }
         },
         draw(ctx, w, h, t) {
@@ -540,13 +557,19 @@ export const ENCOUNTERS = [
       const check = () => {
         if (solved) return;
         const ok = leaves.filter(([x, y]) => (out(x) > 0.5 ? 1 : 0) === y).length;
-        if (ok === 6) { solved = true; api.status('Les 6 feuilles sont bien jugées !', 'ok'); setTimeout(() => api.win('Les arbres malades sont trouvés et soignés à temps : le parc redevient vert !'), 600); }
-        else api.status(`${ok} / 6 bonnes réponses. Une feuille jaune = « malade », une feuille verte = « en bonne santé ».`, '');
+        api.status(ok === 6 ? '6 / 6 ! On dirait que c’est bon : appuie sur « ✅ Vérifier ».' : `${ok} / 6 bonnes réponses. Une feuille jaune = « malade », une feuille verte = « en bonne santé ».`, '');
+      };
+      const verify = () => {
+        if (solved) return;
+        const ok = leaves.filter(([x, y]) => (out(x) > 0.5 ? 1 : 0) === y).length;
+        if (ok === 6) { solved = true; api.sfx.good(); api.status('Les 6 feuilles sont bien jugées !', 'ok'); setTimeout(() => api.win('Les arbres malades sont trouvés et soignés à temps : le parc redevient vert !'), 600); }
+        else { api.sfx.bad(); api.status(`Seulement ${ok} / 6. Astuce : un grand poids rend le neurone sensible au jaune, le biais déplace la limite.`, 'warn'); }
       };
       return {
         controls: [
           { type: 'slider', label: 'Poids (importance du jaune)', min: -10, max: 15, step: 0.5, get: () => wgt, set: (v) => { wgt = v; check(); } },
           { type: 'slider', label: 'Biais (seuil)', min: -12, max: 6, step: 0.5, get: () => bias, set: (v) => { bias = v; check(); } },
+          { type: 'button', primary: true, label: '✅ Vérifier mon neurone', press: verify },
         ],
         draw(ctx, w, h, t) {
           bg(ctx, w, h, '#effbea', '#dff3d8');
@@ -959,6 +982,9 @@ export const ENCOUNTERS = [
   },
 
   // 15 ─ 最终挑战：综合
+  ...NEW_ENCOUNTERS,
+  ...FOREST_ENCOUNTERS,
+  ...OCEAN_ENCOUNTERS,
   {
     id: 'final', icon: '🌍', title: 'Vaincre le nouveau virus', tech: 'IA + biologie numérique + biologie synthétique', level: 3, zone: 'plaza',
     npc: 'Papi Éléphant le maire', intro: 'Catastrophe ! Un nouveau virus est apparu en ville. Utilisons tout ce que nous avons appris : l’IA prévoit la contagion, l’ordinateur conçoit le vaccin, et une usine de cellules le fabrique en grande quantité !',

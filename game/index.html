@@ -57,15 +57,19 @@ kbd{background:var(--yel);border-radius:6px;padding:0 6px;font-family:inherit;fo
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #leash{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#ff6b3dee;color:#fff;padding:8px 18px;border-radius:999px;font-weight:800;z-index:12;display:none}
 #leash.show{display:block}
+#fade{position:fixed;inset:0;z-index:40;background:radial-gradient(circle at 50% 45%,#1e4a6e,#05121f);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .8s}
+#fade.show{opacity:1;pointer-events:auto}
+#fade .ft{color:#fff;font-size:30px;font-weight:900;text-align:center;padding:20px;text-shadow:0 3px 12px #000a;animation:ftb 1.2s ease-in-out infinite alternate}
+@keyframes ftb{from{transform:translateY(-4px)}to{transform:translateY(4px)}}
 /* 问题面板 */
-#panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%) scale(.96);width:min(1000px,96vw);background:#fffdf7f2;border-radius:28px;border:5px solid #fff;box-shadow:0 24px 70px #0006;z-index:20;padding:16px 20px 14px;display:none;opacity:0;transition:opacity .25s,transform .25s}
+#panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%) scale(.96);width:min(1000px,96vw);background:#fffdf7;border-radius:28px;border:5px solid #fff;box-shadow:0 24px 70px #0006;z-index:20;padding:16px 20px 14px;display:none;opacity:0;transition:opacity .25s,transform .25s}
 #panel.show{display:block;opacity:1;transform:translate(-50%,-50%) scale(1)}
 .ph{display:flex;align-items:center;gap:12px}
 #picon{font-size:38px}
 #ptitle{font-size:26px;font-weight:900}
 #ptech{background:#7a5cff;color:#fff;border-radius:999px;padding:4px 12px;font-weight:800;font-size:14px}
 .ph .sp{flex:1}
-.pbtn{white-space:nowrap;border:0;border-radius:12px;padding:8px 12px;background:#eef;font-weight:800}
+.pbtn{white-space:nowrap;border:0;border-radius:12px;padding:8px 12px;background:#eef;font-weight:800;margin-left:8px}
 #pnpc{margin:10px 0 6px;background:#fff3c4;border-radius:16px;padding:10px 14px;font-size:16px;line-height:1.55}
 #pgoal{font-size:15px;font-weight:700;color:#5a3fd1;margin-bottom:8px}
 .pbody{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:start}
@@ -91,6 +95,18 @@ kbd{background:var(--yel);border-radius:6px;padding:0 6px;font-family:inherit;fo
 #pstatus.ok{background:#dcf7e3;color:#1d7a35}
 #pstatus.warn{background:#ffe7dc;color:#b4441b}
 .phint{font-size:12px;color:#778;margin-top:6px;text-align:center}
+#pexp{position:absolute;inset:0;border-radius:24px;background:linear-gradient(#fffdf7f9,#fff6dcf9);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:26px 40px;z-index:2}
+#pexp.show{display:flex}
+#pexp .exk{font-weight:900;color:#7a5cff;font-size:17px}
+#pexp .exe{font-size:72px;margin:10px 0 6px;animation:pop .35s}
+#pexp .ext{font-size:24px;line-height:1.5;max-width:760px;font-weight:700;color:#1f2a44;animation:pop .35s}
+#pexp .exd{margin:16px 0 4px;display:flex;gap:8px}
+#pexp .exd i{width:12px;height:12px;border-radius:50%;background:#d9d2ff;display:block}
+#pexp .exd i.on{background:#7a5cff}
+#pexp .exb{display:flex;gap:14px}
+#pexp .go{font-size:20px}
+#pexp .go.alt{background:#e7ebf3;box-shadow:0 6px 0 #b9c0cf;color:#333}
+#pexp .exh{margin-top:12px;color:#888;font-size:13px}
 #pwin{position:absolute;inset:0;border-radius:24px;background:#fffdf7f7;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
 #pwin.show{display:flex;animation:pop .4s}
 @keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
@@ -187,6 +203,7 @@ body.inmenu #helpTab{top:auto;bottom:90px;transform:none}
 <div class="tag" id="tag1" style="display:none">Bleuet</div><div class="tag" id="tag2" style="display:none">Citron</div>
 <div id="prompt"></div>
 <div id="toast"></div>
+<div id="fade"><div class="ft"></div></div>
 <div id="leash">Les deux canetons ne doivent pas trop s’éloigner !</div>
 
 <div class="ov" id="menu">
@@ -202,14 +219,14 @@ body.inmenu #helpTab{top:auto;bottom:90px;transform:none}
 <div class="ov" id="intro">
   <div class="card">
     <h2>🐤 L’histoire de la Cité des Canetons</h2>
-    <div class="big" id="introText">Bleuet le bleu et Citron le jaune sont deux petits canards robots Microduck qui adorent la science. Les habitants de la ville ont plein de problèmes : un chien-robot qui ne sait pas marcher, une rivière qui monte, du plastique dans la mer, des malades… Suivez le chemin, trouvez les habitants avec un « ! » au-dessus de la tête, et aidez-les avec l’intelligence artificielle et les biotechnologies ! À chaque problème résolu, la ville devient plus belle.</div>
+    <div class="big" id="introText">Bleuet le bleu et Citron le jaune sont deux petits canards robots Microduck qui adorent la science. Les habitants de la ville ont plein de problèmes : un chien-robot qui ne sait pas marcher, une rivière qui monte, du plastique dans la mer, des malades… Suivez le chemin, trouvez les habitants avec un « ! » au-dessus de la tête, et aidez-les avec l’intelligence artificielle et les biotechnologies ! À chaque problème résolu, la ville devient plus belle. Ensuite, le train vous emmènera dans la Grande Forêt, puis un sous-marin vous fera découvrir le Monde sous-marin !</div>
     <button class="go" id="introGo">C’est parti ! (A / Espace)</button>
   </div>
 </div>
 
 <div id="panel">
   <div class="ph"><span id="picon"></span><span id="ptitle"></span><span id="ptech"></span><span class="sp"></span>
-    <button class="pbtn" id="psay">🗣 Réécouter</button><button class="pbtn" id="pclose">✕ Partir (B / Échap)</button></div>
+    <button class="pbtn" id="pexpBtn">📖 Comprendre</button><button class="pbtn" id="psay">🗣 Réécouter</button><button class="pbtn" id="pclose">✕ Partir (B / Échap)</button></div>
   <div id="pnpc"></div>
   <div id="pgoal"></div>
   <div class="pbody">
@@ -218,6 +235,9 @@ body.inmenu #helpTab{top:auto;bottom:90px;transform:none}
   </div>
   <div id="pstatus"></div>
   <div class="phint">↑↓ choisir · ←→ régler · A / Espace / Entrée valider · la souris marche aussi · on peut jouer à deux en même temps (cadre bleu = Bleuet, cadre jaune = Citron)</div>
+  <div id="pexp"><div class="exk">📖 Comprendre · <span id="pexpN"></span></div><div class="exe" id="pexpE"></div><div class="ext" id="pexpT"></div><div class="exd" id="pexpD"></div>
+    <div class="exb"><button class="go alt" id="pexpPrev">◀ Retour</button><button class="go" id="pexpNext">Suivant ▶ (A)</button></div>
+    <div class="exh">←→ pour naviguer · A / Espace / Entrée pour continuer · B pour passer</div></div>
   <div id="pwin"><h3>🎉 Réussi !</h3><div id="pwintext"></div><div id="pwinnote"></div><button class="go" id="pwinbtn">Continuer l’aventure (A / Espace)</button></div>
 </div>
 
@@ -304,8 +324,8 @@ body.inmenu #helpTab{top:auto;bottom:90px;transform:none}
 </div></div>
 
 <div class="ov" id="ending"><div class="card" style="text-align:center">
-  <h2>🎉 Bravo ! La ville est sauvée !</h2>
-  <div class="big">Bleuet et Citron ont appris <b>l’apprentissage par renforcement, la régression linéaire, les arbres de décision et les réseaux de neurones</b>, mais aussi <b>l’ADN, le génie génétique, la biologie synthétique et la biologie numérique</b>.<br>La science rend le monde meilleur. Vous êtes les petits héros de la Cité des Canetons !</div>
+  <h2>🎉 Bravo ! La ville, la forêt et la mer sont sauvées !</h2>
+  <div class="big">Bleuet et Citron ont appris <b>l’apprentissage par renforcement, la régression linéaire, les arbres de décision et les réseaux de neurones</b>, mais aussi <b>l’ADN, le génie génétique, la biologie synthétique et la biologie numérique</b>, et même <b>les probabilités et le calcul des risques</b>.<br>La science rend le monde meilleur. Vous êtes les petits héros de la Cité des Canetons !</div>
   <button class="go" id="endGo">Continuer à se promener en ville</button>
 </div></div>
 
