@@ -40,8 +40,8 @@ addWildlife(scene, W, CR);
 
 // ---------- 主角 ----------
 const ducks = [
-  new Duck({ shell: 0x7cc8f2, beak: 0xff6a1a, eye: 0xffa51f, feet: 0xff7a1a, name: 'Bleuet' }),
-  new Duck({ shell: 0xffd23f, beak: 0xff7a1a, eye: 0x8e7cff, feet: 0x9b8cff, name: 'Citron' }),
+  new Duck({ shell: 0x7cc8f2, beak: 0xf2a000, eye: 0xff7a10, feet: 0xf2b000, sole: 0x2f62d6, name: 'Bleuet' }),
+  new Duck({ shell: 0xffd23f, beak: 0xe84a00, eye: 0x7d6bff, feet: 0xf0a800, sole: 0x9b8cff, name: 'Citron' }),
 ];
 ducks.forEach((d) => scene.add(d.root));
 

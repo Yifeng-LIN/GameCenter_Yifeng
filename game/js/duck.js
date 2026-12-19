@@ -1,5 +1,5 @@
 // 主角：两只 Microduck 风格的机器人小鸭（参考 Pollen Robotics 的 Microduck 两足机器人外形，自己用代码建模）
-// 圆壳脑袋 + 侧面大眼睛圈（摄像头）+ 扁扁的鸭嘴 + 舵机关节的两条腿 + 彩色大脚
+// 长头盔壳 + 正面一只摄像头大眼 + 两片薄扁嘴 + 叠舵机脖子 + 舵机腿 + 双色大脚（对照官方照片）
 import * as THREE from '../lib/three.module.js';
 import { RoundedBoxGeometry } from '../lib/addons/geometries/RoundedBoxGeometry.js';
 
@@ -26,80 +26,106 @@ function servo(parent, x, y, z, w, h, d, M, horn = 'x') {
 }
 
 export class Duck {
-  constructor({ shell, beak, eye, feet, name }) {
+  constructor({ shell, beak, eye, feet, sole, name }) {
     this.name = name;
     this.root = new THREE.Group();
     this.model = new THREE.Group(); this.root.add(this.model);
     const M = {
-      shell: plastic(shell), beak: plastic(beak, { r: 0.35 }), eye: plastic(eye, { r: 0.3, cc: 0.8 }), feet: plastic(feet, { r: 0.5 }),
+      shell: plastic(shell), beak: plastic(beak, { r: 0.55, cc: 0.05 }), eye: plastic(eye, { r: 0.3, cc: 0.8 }), feet: plastic(feet, { r: 0.6, cc: 0.1 }),
       face: plastic(0xd9dde2, { r: 0.6, cc: 0.1 }), servo: new THREE.MeshStandardMaterial({ color: 0x24272c, roughness: 0.55, metalness: 0.15 }),
       metal: new THREE.MeshStandardMaterial({ color: 0xd8dde3, roughness: 0.28, metalness: 1 }), screw: new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.3, metalness: 1 }),
       lens: new THREE.MeshPhysicalMaterial({ color: 0x050608, roughness: 0.05, clearcoat: 1, metalness: 0.2 }),
-      glint: new THREE.MeshBasicMaterial({ color: 0xffffff }), sole: new THREE.MeshStandardMaterial({ color: 0x2b2b2e, roughness: 0.9 }),
+      glint: new THREE.MeshBasicMaterial({ color: 0xffffff }), sole: plastic(sole ?? 0x2b2b2e, { r: 0.55, cc: 0.15 }), seam: new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.7 }),
+      lensRim: new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.4, metalness: 0.4 }),
     };
     this.M = M;
     const md = this.model;
 
-    // 身体（彩色外壳 + 黑色舵机）
-    this.torso = new THREE.Group(); this.torso.position.set(0, 1.92, 0); md.add(this.torso);
-    part(geo.rb(1.05, 0.62, 0.95, 0.2), M.shell, 0, 0.05, -0.05, this.torso);
-    servo(this.torso, 0, -0.38, 0, 0.9, 0.32, 0.55, M);
-    for (const s of [-1, 1]) { part(geo.cyl, M.screw, s * 0.32, 0.1, 0.43, this.torso, 0.05, 0.03, 0.05).rotation.x = Math.PI / 2; }
+    // 身体：彩色圆角盒子（和真 Microduck 一样，壳色），下面是一排黑色髋舵机
+    this.torso = new THREE.Group(); this.torso.position.set(0, 1.7, 0); md.add(this.torso);
+    part(geo.rb(1.12, 0.6, 0.86, 0.2), M.shell, 0, 0.08, -0.02, this.torso);
+    part(geo.rb(0.06, 0.5, 0.7, 0.03), M.seam, 0, 0.08, -0.02, this.torso);
+    servo(this.torso, 0, -0.36, 0, 1.0, 0.3, 0.6, M);
+    for (const s of [-1, 1]) { part(geo.cyl, M.screw, s * 0.34, 0.12, 0.41, this.torso, 0.045, 0.03, 0.045).rotation.x = Math.PI / 2; }
 
-    // 两条腿：髋 → 大腿 → 膝 → 小腿 → 踝 → 脚
+    // 两条腿：髋舵机（金属舵盘朝外）→ 大块彩色梯形护板 → 膝 → 金属连杆 → 踝 → 双色大脚
     this.legs = [-1, 1].map((s) => {
-      const hip = new THREE.Group(); hip.position.set(s * 0.45, -0.42, 0); this.torso.add(hip);
-      servo(hip, s * 0.06, -0.05, 0, 0.34, 0.34, 0.42, M);
-      const cover = new THREE.Shape(); cover.moveTo(-0.26, 0.12); cover.lineTo(0.22, 0.12); cover.quadraticCurveTo(0.3, 0.1, 0.18, -0.48); cover.lineTo(-0.05, -0.55); cover.quadraticCurveTo(-0.3, -0.2, -0.26, 0.12);
-      const cg = new THREE.ExtrudeGeometry(cover, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 4 });
-      cg.rotateY(Math.PI / 2); cg.translate(s * 0.27, -0.1, 0);
+      const hip = new THREE.Group(); hip.position.set(s * 0.56, -0.44, 0); this.torso.add(hip);
+      servo(hip, s * 0.05, -0.06, 0, 0.36, 0.36, 0.46, M);
+      const cover = new THREE.Shape(); cover.moveTo(-0.34, 0.16); cover.lineTo(0.3, 0.16); cover.quadraticCurveTo(0.4, 0.14, 0.3, -0.5); cover.quadraticCurveTo(0.26, -0.66, 0.08, -0.68); cover.lineTo(-0.06, -0.66); cover.quadraticCurveTo(-0.4, -0.3, -0.34, 0.16);
+      const cg = new THREE.ExtrudeGeometry(cover, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 4, curveSegments: 10 });
+      cg.rotateY(Math.PI / 2); cg.translate(s * 0.3 - (s < 0 ? 0.08 : 0), -0.12, 0);
       part(cg, M.shell, 0, 0, 0, hip);
-      servo(hip, s * 0.05, -0.36, 0.02, 0.26, 0.44, 0.3, M, 'none');
-      const knee = new THREE.Group(); knee.position.set(s * 0.05, -0.62, 0); hip.add(knee);
+      for (const k of [0, 1]) part(geo.cyl, M.screw, s * (0.42 - (s < 0 ? 0.08 : 0) + (s < 0 ? -0.0 : 0.08)), -0.05 - k * 0.42, 0.12 - k * 0.12, hip, 0.035, 0.02, 0.035).rotation.z = Math.PI / 2;
+      servo(hip, s * 0.04, -0.32, 0.02, 0.26, 0.3, 0.3, M, 'none');
+      const knee = new THREE.Group(); knee.position.set(s * 0.04, -0.54, 0); hip.add(knee);
       servo(knee, 0, -0.02, 0, 0.3, 0.3, 0.36, M);
-      servo(knee, 0, -0.33, -0.02, 0.24, 0.42, 0.28, M, 'none');
-      const ankle = new THREE.Group(); ankle.position.set(0, -0.6, 0); knee.add(ankle);
-      servo(ankle, 0, 0.06, 0, 0.26, 0.24, 0.3, M);
+      // 金属连杆（小腿两侧的银色长片）
+      for (const q of [-1, 1]) part(geo.rb(0.03, 0.48, 0.1, 0.01), M.metal, q * 0.17, -0.24, 0.04, knee);
+      servo(knee, 0, -0.28, -0.04, 0.24, 0.26, 0.28, M, 'none');
+      const ankle = new THREE.Group(); ankle.position.set(0, -0.52, 0); knee.add(ankle);
+      servo(ankle, 0, 0.08, -0.04, 0.26, 0.26, 0.32, M);
       const foot = new THREE.Group(); ankle.add(foot);
-      part(geo.rb(0.46, 0.24, 0.82, 0.1), M.feet, 0, -0.14, 0.14, foot);
-      part(geo.rb(0.47, 0.06, 0.83, 0.03), M.sole, 0, -0.27, 0.14, foot);
-      for (let k = 0; k < 3; k++) part(geo.sph, M.servo, s * 0.235, -0.12, -0.05 + k * 0.14, foot, 0.035, 0.035, 0.035);
+      // 双色脚：上面一层亮色，下面一层对比色的鞋底，后跟有个小坡
+      part(geo.rb(0.6, 0.16, 0.92, 0.07), M.feet, 0, -0.12, 0.16, foot);
+      part(geo.rb(0.5, 0.18, 0.34, 0.07), M.feet, 0, -0.02, -0.12, foot);
+      part(geo.rb(0.62, 0.12, 0.96, 0.06), M.sole, 0, -0.25, 0.16, foot);
+      for (let k = 0; k < 2; k++) part(geo.sph, M.servo, s * 0.29, -0.11, 0.1 + k * 0.22, foot, 0.03, 0.03, 0.03);
       return { hip, knee, ankle, foot, s };
     });
 
-    // 脖子：两个叠起来的舵机
-    this.neck = new THREE.Group(); this.neck.position.set(0, 0.25, 0.28); this.torso.add(this.neck);
-    servo(this.neck, 0, 0.22, 0, 0.3, 0.42, 0.32, M);
-    servo(this.neck, 0, 0.62, 0.02, 0.26, 0.38, 0.3, M, 'none');
+    // 脖子：三个叠起来的黑色舵机 + 线缆，从身体后上方立起来
+    this.neck = new THREE.Group(); this.neck.position.set(0, 0.36, -0.12); this.torso.add(this.neck);
+    servo(this.neck, 0, 0.2, 0, 0.32, 0.36, 0.34, M);
+    servo(this.neck, 0, 0.55, 0.03, 0.28, 0.34, 0.3, M, 'none');
+    servo(this.neck, 0, 0.88, 0.05, 0.3, 0.32, 0.32, M);
+    const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.12, 0.05, -0.2), new THREE.Vector3(0.24, 0.45, -0.26), new THREE.Vector3(0.16, 0.85, -0.22), new THREE.Vector3(0.06, 1.1, -0.12)]), 20, 0.025, 6), M.servo);
+    this.neck.add(cable);
 
-    // 脑袋：大圆壳 + 灰色脸 + 侧面大眼睛圈 + 扁嘴
-    this.head = new THREE.Group(); this.head.position.set(0, 0.98, 0.15); this.neck.add(this.head);
-    const shellShape = new THREE.Shape();
-    shellShape.moveTo(-0.62, 0); shellShape.lineTo(-0.62, 0.32); shellShape.quadraticCurveTo(-0.6, 0.78, 0, 0.8); shellShape.quadraticCurveTo(0.6, 0.78, 0.62, 0.32); shellShape.lineTo(0.62, 0); shellShape.lineTo(-0.62, 0);
-    const sg = new THREE.ExtrudeGeometry(shellShape, { depth: 1.15, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.06, bevelSegments: 6, curveSegments: 20 });
-    sg.translate(0, -0.05, -0.7);
+    // 脑袋：一个长长的“头盔”壳（前后很长、顶部圆拱），前面是平平的灰色脸，
+    // 脸上只有一只大摄像头眼睛（粗彩色圈 + 黑镜头）和旁边一个小椭圆传感器；
+    // 下面是两片薄薄的扁鸭嘴（上片固定，下片能张开当夹子），两侧后面有铰链舵机。
+    this.head = new THREE.Group(); this.head.position.set(0, 1.12, 0.32); this.neck.add(this.head);
+    const W2 = 0.66, H = 0.9, L = 1.55, front = 0.62;
+    const arch = (w, h) => { const sh = new THREE.Shape(); sh.moveTo(-w, 0); sh.lineTo(-w, h * 0.42); sh.bezierCurveTo(-w, h * 1.02, w, h * 1.02, w, h * 0.42); sh.lineTo(w, 0); sh.lineTo(-w, 0); return sh; };
+    const outer = arch(W2, H);
+    { const ih = arch(W2 - 0.07, H - 0.1); const hp = new THREE.Path(ih.getPoints(24).map((v) => new THREE.Vector2(v.x, v.y + 0.07))); outer.holes.push(hp); }
+    const sg = new THREE.ExtrudeGeometry(outer, { depth: L, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 6, curveSegments: 24 });
+    sg.translate(0, 0, front - L);
     part(sg, M.shell, 0, 0, 0, this.head);
-    const faceShape = new THREE.Shape();
-    faceShape.moveTo(-0.55, 0); faceShape.lineTo(-0.55, 0.3); faceShape.quadraticCurveTo(-0.52, 0.68, 0, 0.7); faceShape.quadraticCurveTo(0.52, 0.68, 0.55, 0.3); faceShape.lineTo(0.55, 0);
-    const fg = new THREE.ShapeGeometry(faceShape, 20); fg.translate(0, -0.02, 0.535);
+    // 后脑勺：圆圆地收进去
+    part(new THREE.SphereGeometry(1, 28, 12, Math.PI, Math.PI, 0, Math.PI / 2), M.shell, 0, 0, front - L + 0.01, this.head, W2 + 0.05, H * 0.86 + 0.05, 0.42);
+    // 灰色的脸，比壳缩进去一点（壳在前面形成帽檐）
+    const fg = new THREE.ShapeGeometry(arch(W2 - 0.04, H - 0.05), 24); fg.translate(0, 0.0, front - 0.1);
     part(fg, M.face, 0, 0, 0, this.head);
-    this.eyes = [-1, 1].map((s) => {
-      const g = new THREE.Group(); g.position.set(s * 0.69, 0.34, 0.08); g.rotation.y = s * Math.PI / 2; this.head.add(g);
-      part(geo.tor, M.eye, 0, 0, 0, g, 0.2, 0.2, 0.32);
-      part(geo.cyl, M.eye, 0, 0, -0.02, g, 0.2, 0.06, 0.2).rotation.x = Math.PI / 2;
-      part(geo.cyl, M.lens, 0, 0, 0.04, g, 0.12, 0.06, 0.12).rotation.x = Math.PI / 2;
-      part(geo.sph, M.glint, 0.04, 0.05, 0.08, g, 0.03, 0.03, 0.01);
-      return g;
-    });
-    this.led = part(geo.sph, new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x33ff99, emissiveIntensity: 1.2 }), 0.35, 0.55, 0.52, this.head, 0.03, 0.03, 0.02);
-    const beakShape = new THREE.Shape();
-    beakShape.moveTo(-0.62, -0.75); beakShape.lineTo(0.62, -0.75); beakShape.lineTo(0.62, 0.45); beakShape.quadraticCurveTo(0.6, 0.62, 0.4, 0.64); beakShape.lineTo(-0.4, 0.64); beakShape.quadraticCurveTo(-0.6, 0.62, -0.62, 0.45); beakShape.lineTo(-0.62, -0.75);
-    const bg = new THREE.ExtrudeGeometry(beakShape, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3 });
-    bg.rotateX(-Math.PI / 2);
-    part(bg, M.beak, 0, -0.08, 0, this.head);
-    this.jaw = new THREE.Group(); this.jaw.position.set(0, -0.12, -0.55); this.head.add(this.jaw);
-    part(bg.clone(), M.beak, 0, -0.06, 0.55, this.jaw, 0.95, 1, 0.92);
-    for (const s of [-1, 1]) servo(this.head, s * 0.58, -0.08, -0.5, 0.12, 0.2, 0.22, M, 'none');
+    // 唯一的一只摄像头眼睛
+    const eyeG = new THREE.Group(); eyeG.position.set(-0.1, 0.44, front - 0.08); this.head.add(eyeG);
+    part(geo.cyl, M.eye, 0, 0, 0.07, eyeG, 0.24, 0.14, 0.24).rotation.x = Math.PI / 2;
+    part(geo.tor, M.eye, 0, 0, 0.14, eyeG, 0.19, 0.19, 0.2);
+    part(geo.cyl, M.lensRim, 0, 0, 0.15, eyeG, 0.12, 0.03, 0.12).rotation.x = Math.PI / 2;
+    part(geo.sph, M.lens, 0, 0, 0.16, eyeG, 0.1, 0.1, 0.05);
+    part(geo.sph, M.glint, 0.035, 0.04, 0.205, eyeG, 0.025, 0.025, 0.01);
+    this.eyes = [eyeG];
+    // 旁边的小椭圆传感器
+    part(geo.sph, M.lens, 0.3, 0.47, front - 0.09, this.head, 0.07, 0.045, 0.02);
+    this.led = part(geo.sph, new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x33ff99, emissiveIntensity: 1.2 }), 0.3, 0.3, front - 0.09, this.head, 0.025, 0.025, 0.015);
+    // 扁鸭嘴：两片薄板，前角圆圆的，伸出脸一点
+    const bill = (w, l) => { const sh = new THREE.Shape(); sh.moveTo(-w, 0); sh.lineTo(-w, l - 0.12); sh.quadraticCurveTo(-w, l, -w + 0.12, l); sh.lineTo(w - 0.12, l); sh.quadraticCurveTo(w, l, w, l - 0.12); sh.lineTo(w, 0); sh.lineTo(-w, 0); return sh; };
+    const bg = new THREE.ExtrudeGeometry(bill(W2 + 0.04, 1.2), { depth: 0.08, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3 });
+    bg.rotateX(-Math.PI / 2); // 形状的 y → -z ，翻成朝前
+    bg.scale(1, 1, -1);
+    part(bg, M.beak, 0, -0.06, front - 0.85, this.head);
+    // 上嘴片两侧的“耳朵”铰链板
+    for (const s of [-1, 1]) {
+      const ear = part(geo.rb(0.04, 0.3, 0.3, 0.03), M.beak, s * (W2 + 0.07), -0.06, -0.3, this.head);
+      ear.rotation.x = 0.785;
+      part(geo.cyl, M.servo, s * (W2 + 0.1), -0.08, -0.3, this.head, 0.04, 0.02, 0.04).rotation.z = Math.PI / 2;
+    }
+    this.jaw = new THREE.Group(); this.jaw.position.set(0, -0.2, -0.3); this.head.add(this.jaw);
+    const jg = new THREE.ExtrudeGeometry(bill(W2 - 0.03, 1.12), { depth: 0.07, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3 });
+    jg.rotateX(-Math.PI / 2); jg.scale(1, 1, -1);
+    part(jg, M.beak, 0, -0.02, 0.0, this.jaw);
+    servo(this.head, 0, -0.2, -0.45, 0.5, 0.18, 0.3, M, 'none');
 
     const ring = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.22, 40), new THREE.MeshBasicMaterial({ color: shell, transparent: true, opacity: 0.5, depthWrite: false }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; this.root.add(ring); this.ring = ring;
@@ -117,9 +143,9 @@ export class Duck {
   setUnderwater(on) {
     if (on && !this.helmet) {
       const hm = new THREE.MeshPhysicalMaterial({ color: 0xe6fbff, roughness: 0.02, transmission: 0.8, transparent: true, opacity: 0.28, thickness: 0.2, depthWrite: false });
-      this.helmet = new THREE.Mesh(new THREE.SphereGeometry(1.15, 28, 20), hm); this.helmet.position.set(0, 0.05, 0.1); this.head.add(this.helmet);
+      this.helmet = new THREE.Mesh(new THREE.SphereGeometry(1.15, 28, 20), hm); this.helmet.position.set(0, 0.3, -0.15); this.helmet.scale.set(0.95, 0.9, 1.1); this.head.add(this.helmet);
       const rim = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.09, 10, 28), new THREE.MeshStandardMaterial({ color: 0xffc107, metalness: 0.6, roughness: 0.3 }));
-      rim.rotation.x = Math.PI / 2; rim.position.set(0, -0.85, 0.1); this.head.add(rim); this.rim = rim;
+      rim.rotation.x = Math.PI / 2; rim.position.set(0, -0.62, -0.15); this.head.add(rim); this.rim = rim;
     }
     if (this.helmet) { this.helmet.visible = on; this.rim.visible = on; }
     this.water = on;
@@ -161,7 +187,7 @@ export class Duck {
       L.ankle.rotation.x = -(L.hip.rotation.x + L.knee.rotation.x);
     });
     const idle = 1 - amp;
-    this.torso.position.y = 1.92 - 0.08 * amp + Math.sin(w * 2) * 0.04 * amp + Math.sin(t * 2) * 0.015 * idle - (this.onGround ? 0 : 0.05);
+    this.torso.position.y = 1.7 - 0.08 * amp + Math.sin(w * 2) * 0.04 * amp + Math.sin(t * 2) * 0.015 * idle - (this.onGround ? 0 : 0.05);
     // 重心左右换脚 + 胯部扭动 + 转弯侧倾，像真的小机器人鸭
     this.torso.rotation.z = Math.sin(w) * 0.1 * amp - this.lean;
     this.torso.rotation.y = Math.sin(w) * 0.12 * amp;
