@@ -4,6 +4,18 @@
 // Toutes les réponses se valident avec un bouton ✅ (jamais automatiquement).
 import { H } from './encounters.js';
 
+
+// texte qui tient dans une largeur : on réduit un peu la taille, sinon on coupe en deux lignes
+function fitTxt(ctx, str, x, y, size, color, weight, maxW, align = 'center') {
+  const font = (sz) => `${weight} ${sz}px Inter, system-ui, sans-serif`;
+  let sz = size; ctx.font = font(sz);
+  while (ctx.measureText(str).width > maxW && sz > size - 2) { sz--; ctx.font = font(sz); }
+  if (ctx.measureText(str).width <= maxW || !str.includes(' ')) { H.txt(ctx, str, x, y, sz, color, align, weight); return; }
+  const words = str.split(' '); let best = 1, bd = 1e9;
+  for (let k = 1; k < words.length; k++) { const a = words.slice(0, k).join(' '), b = words.slice(k).join(' '); const d = Math.max(ctx.measureText(a).width, ctx.measureText(b).width); if (d < bd) { bd = d; best = k; } }
+  H.txt(ctx, words.slice(0, best).join(' '), x, y - sz * 0.55, sz, color, align, weight); H.txt(ctx, words.slice(best).join(' '), x, y + sz * 0.6, sz, color, align, weight);
+}
+
 const fmt1 = (v) => (Math.round(v * 10) / 10).toString().replace('.', ',');
 
 // ── E1 · Droite de prévision (régression linéaire) ──
@@ -148,10 +160,10 @@ export function risk(cfg) {
           rr(ctx, x, y, cw - 8, ch, 14, placed.has(i) ? '#fff3c4' : '#ffffffd0', i === sel ? '#ff7043' : '#0002', i === sel ? 4 : 1);
           const c = x + (cw - 8) / 2;
           emoji(ctx, z.e, x + 26, y + 30, 26); if (placed.has(i)) emoji(ctx, cfg.tool.e, x + cw - 34, y + 28, 24);
-          txt(ctx, z.n, c, y + 64, 12, '#333', 'center', '900');
+          fitTxt(ctx, z.n, c, y + 64, 12, '#333', '900', cw - 18);
           txt(ctx, '🎲 ' + PR[z.p], c, y + 86, 10, '#bf360c', 'center', '700');
           txt(ctx, '💔 ' + GR[z.g], c, y + 104, 10, '#6a1b9a', 'center', '700');
-          txt(ctx, z.why, c, y + 122, 9, '#666');
+          fitTxt(ctx, z.why, c, y + 124, 9, '#666', '600', cw - 18);
           if (show) { rr(ctx, c - 46, y + 134, 92, 20, 10, R(z) >= 6 ? '#e53935' : R(z) >= 3 ? '#ffa000' : '#66bb6a'); txt(ctx, `${z.p} × ${z.g} = ${R(z)}`, c, y + 144, 12, '#fff', 'center', '900'); }
         });
       },
@@ -348,7 +360,7 @@ export function dnaMatch(cfg) {
         LIB.forEach((a, i) => {
           const y = 86 + i * 62;
           rr(ctx, 8, y - 8, 548, 52, 10, i === sel ? '#fff9c4' : '#ffffffaa', i === sel ? '#f9a825' : '#0001', i === sel ? 2 : 1);
-          emoji(ctx, a.e, 34, y + 18, 22); txt(ctx, a.n, 96, y + 18, 11, '#333', 'center', '800');
+          emoji(ctx, a.e, 30, y + 18, 20); fitTxt(ctx, a.n, 46, y + 18, 11, '#333', '800', 104, 'left');
           if (cmp.has(i)) { row(a.s, y + 4, S); txt(ctx, `${score(i)}/${S.length}`, 548, y + 18, 12, '#333', 'right', '900'); }
           else txt(ctx, '… pas encore comparé', 320, y + 18, 12, '#888');
         });
