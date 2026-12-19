@@ -194,7 +194,7 @@ const OCEAN = {
     for (let i = 0; i < 8; i++) O.coral(g, -8 + (i % 4) * 5, -3 + Math.floor(i / 4) * 6, [0xff7043, 0xec407a, 0xab47bc, 0x26c6da][i % 4], 0.9, z);
     O.dome(g, 9, 0, 2.6, z); addCol(W, S, 9, 0, 2.8);
   },
-  oc11: (S, g, z, W, A) => { // bouée sonar + baleine qui passe
+  oc11: (S, g, z, W, A) => { // bouée à micro sous-marin + baleine qui passe
     const b = O.buoy(g, 0, 0, 0xffeb3b, z); addCol(W, S, 0, 0, 0.6); mesh(G.tor, mat(0x00e5ff, null, { emissive: 0x00e5ff, ei: 0.8 }), 0, 2.3, 0, 0.8, 0.8, 0.8, g).rotation.x = Math.PI / 2;
     const wh = new THREE.Group(); g.add(wh); const wm = mat(0x37609c, z); mesh(G.sph, wm, 0, 0, 0, 1.6, 1.4, 5, wh); mesh(G.sph, mat(0xe3f2fd, z), 0, -0.6, 0.6, 1.2, 0.7, 4, wh); const tail = mesh(G.box, wm, 0, 0, -5.3, 3.4, 0.2, 1.2, wh);
     S.update = (dt, t) => { const a = t * 0.12; wh.position.set(Math.cos(a) * 11, 6 + Math.sin(t * 0.5), Math.sin(a) * 6); wh.rotation.y = -a; tail.rotation.x = Math.sin(t * 2) * 0.3; b.position.y = 2.3 + Math.sin(t * 1.5) * 0.1; };
