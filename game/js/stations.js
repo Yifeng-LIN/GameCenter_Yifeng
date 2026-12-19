@@ -1,36 +1,12 @@
 // 每个问题地点的场景道具、居民，以及“解决后世界怎么变化”
 import * as THREE from '../lib/three.module.js';
 import { mat, mesh, G, zones, isWater } from './world.js';
-
-// 动物居民（不同耳朵和颜色）
-function makeNPC(kind, color) {
-  const g = new THREE.Group();
-  const body = mat(color), white = mat(0xffffff), dark = mat(0x222831);
-  mesh(G.cyl, body, 0, 1.1, 0, 0.75, 1.6, 0.75, g);
-  mesh(G.sph, body, 0, 1.9, 0, 0.75, 0.6, 0.75, g);
-  const head = new THREE.Group(); head.position.y = 2.9; g.add(head);
-  mesh(G.sph, body, 0, 0, 0, 0.85, 0.8, 0.8, head);
-  mesh(G.sph, white, 0, -0.15, 0.6, 0.4, 0.3, 0.3, head);
-  for (const s of [-1, 1]) { mesh(G.sph, dark, s * 0.3, 0.15, 0.68, 0.11, 0.13, 0.08, head); }
-  mesh(G.sph, dark, 0, -0.05, 0.88, 0.1, 0.08, 0.08, head);
-  const ear = (x, y, sx, sy, rz) => { const e = mesh(G.sph, body, x, y, 0, sx, sy, 0.18, head); e.rotation.z = rz; };
-  if (kind === 'rabbit') { ear(-0.3, 0.95, 0.18, 0.55, 0.15); ear(0.3, 0.95, 0.18, 0.55, -0.15); }
-  else if (kind === 'cat' || kind === 'fox') { for (const s of [-1, 1]) { const e = mesh(G.cone4, body, s * 0.45, 0.75, 0, 0.3, 0.5, 0.2, head); e.rotation.z = -s * 0.3; } }
-  else if (kind === 'bear' || kind === 'panda') { for (const s of [-1, 1]) mesh(G.sph, kind === 'panda' ? dark : body, s * 0.55, 0.65, 0, 0.25, 0.25, 0.15, head); if (kind === 'panda') for (const s of [-1, 1]) mesh(G.sph, dark, s * 0.3, 0.12, 0.6, 0.2, 0.22, 0.1, head); }
-  else if (kind === 'cow' || kind === 'deer' || kind === 'goat') { for (const s of [-1, 1]) { const h = mesh(G.cone, mat(0xf3e2c2), s * 0.4, 0.85, 0, 0.1, 0.5, 0.1, head); h.rotation.z = -s * 0.4; } }
-  else if (kind === 'owl') { for (const s of [-1, 1]) mesh(G.sph, white, s * 0.3, 0.15, 0.62, 0.25, 0.25, 0.1, head); }
-  else if (kind === 'goose') { mesh(G.cone, mat(0xff9a3d), 0, -0.1, 1.0, 0.18, 0.5, 0.18, head).rotation.x = Math.PI / 2; }
-  else if (kind === 'elephant') { for (const s of [-1, 1]) mesh(G.sph, body, s * 0.85, 0, 0, 0.15, 0.6, 0.5, head); const tr = mesh(G.cyl, body, 0, -0.45, 0.85, 0.16, 0.8, 0.16, head); tr.rotation.x = 0.5; }
-  else if (kind === 'giraffe') { head.position.y = 4.2; mesh(G.cyl, body, 0, 3.3, 0, 0.3, 1.8, 0.3, g); }
-  else { for (const s of [-1, 1]) mesh(G.sph, body, s * 0.6, 0.6, 0, 0.22, 0.22, 0.15, head); }
-  for (const s of [-1, 1]) mesh(G.sph, mat(0xff9aa2), s * 0.5, -0.2, 0.58, 0.14, 0.09, 0.05, head);
-  g.userData.head = head;
-  return g;
-}
+import { makeNPC } from './npc.js';
+import { spawn } from './creatures.js';
 
 const NPCS = [['cow', 0xffffff], ['rabbit', 0xf6e6ff], ['cat', 0xffc58a], ['bear', 0xa57a5a], ['goose', 0xffffff], ['fox', 0xff8a3d], ['goat', 0xf2efe6], ['squirrel', 0xc77a45], ['raccoon', 0x9aa0a8], ['seal', 0x8fa7bd], ['giraffe', 0xffcf6b], ['owl', 0xb08968], ['panda', 0xffffff], ['deer', 0xc8915c], ['elephant', 0xa9b4c2]];
 
-export function buildStations(scene, W) {
+export function buildStations(scene, W, C = {}) {
   const list = [];
   W.stations.forEach((st, i) => {
     const g = new THREE.Group();
@@ -39,7 +15,11 @@ export function buildStations(scene, W) {
     const propC = st.pos.clone().addScaledVector(st.nrm, 18);
     const ang = Math.atan2(-st.nrm.x, -st.nrm.z); // 面向道路
     const [kind, col] = NPCS[i];
-    const npc = makeNPC(kind, col);
+    let npc;
+    if (kind === 'fox' && C.fox) { // 真实的骨骼动画狐狸
+      npc = spawn(C.fox, 4.6, { clip: 0 });
+      const mx = npc.userData.mixer; npc.userData.tick = (dt) => mx.update(dt);
+    } else npc = makeNPC(kind, col);
     npc.position.copy(base); npc.rotation.y = ang;
     scene.add(npc);
     W.colliders.push({ x: base.x, z: base.z, r: 1.1 });

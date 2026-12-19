@@ -39,10 +39,11 @@ button{font:inherit;cursor:pointer}
 #stars{font-size:20px;font-weight:900}
 .pb{height:12px;background:#0001;border-radius:8px;overflow:hidden}
 #pbar{height:100%;width:0;background:linear-gradient(90deg,#5cc96b,#ffd23f);transition:width .8s}
-#quest{font-size:15px;max-width:420px}
+#quest{font-size:15px;max-width:420px;min-width:190px;flex:0 1 420px}
+.hb{flex-shrink:0}
 #quest .qi{font-size:20px}
 .spacer{flex:1}
-.hb{border:0;background:#ffffffe6;border-radius:16px;padding:10px 14px;font-weight:800;box-shadow:0 4px 14px #0002;font-size:15px}
+.hb{white-space:nowrap;border:0;background:#ffffffe6;border-radius:16px;padding:10px 14px;font-weight:800;box-shadow:0 4px 14px #0002;font-size:15px}
 .hb:hover{background:#fff}
 #minimap{position:fixed;right:14px;bottom:14px;width:190px;height:190px;z-index:10;border-radius:14px;box-shadow:0 4px 16px #0003}
 #padinfo{position:fixed;left:14px;bottom:14px;z-index:10;font-size:13px}
@@ -110,8 +111,56 @@ kbd{background:var(--yel);border-radius:6px;padding:0 6px;font-family:inherit;fo
 #help .card{font-size:16px;line-height:1.8}
 #help table{border-collapse:collapse;width:100%}
 #help td{padding:4px 8px;border-bottom:1px solid #0001}
+
+/* 右侧操作指南抽屉 */
+#helpTab{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:35;writing-mode:vertical-rl;border:0;border-radius:16px 0 0 16px;padding:16px 9px;font-weight:900;font-size:16px;background:#fffffff0;box-shadow:-4px 4px 14px #0003;letter-spacing:2px;cursor:pointer}
+#helpTab:hover{background:#fff7d6}
+#helpDrawer{position:fixed;top:0;right:0;bottom:0;width:min(400px,92vw);z-index:36;background:#fffdf6f7;backdrop-filter:blur(6px);box-shadow:-10px 0 40px #0004;transform:translateX(105%);transition:transform .28s ease;display:flex;flex-direction:column;border-left:5px solid #fff}
+#helpDrawer.open{transform:none}
+#helpDrawer .hdh{display:flex;align-items:center;gap:8px;padding:14px 16px 8px;font-size:22px;font-weight:900}
+#helpDrawer .hdh .sp{flex:1}
+#helpDrawer .hdb{overflow-y:auto;padding:0 16px 20px;font-size:14.5px;line-height:1.55}
+#helpDrawer details{background:#fff;border-radius:14px;margin:8px 0;box-shadow:0 2px 8px #0001;padding:2px 12px}
+#helpDrawer summary{font-weight:900;font-size:16px;padding:9px 0;cursor:pointer}
+#helpDrawer table{border-collapse:collapse;width:100%;margin-bottom:8px}
+#helpDrawer td{padding:4px 5px;border-bottom:1px solid #0001;vertical-align:top}
+#helpDrawer td:first-child{font-weight:800;white-space:nowrap}
+kbd{display:inline-block;min-width:20px;text-align:center;padding:1px 6px;border-radius:6px;background:#f1f3f8;border:1px solid #c9cfdc;border-bottom-width:3px;font:800 12.5px/1.5 system-ui,sans-serif;margin:1px}
+kbd.pad{background:#2d3550;color:#fff;border-color:#151a2a}
+.close-x{border:0;background:#eee;border-radius:12px;padding:6px 12px;font-weight:900;font-size:15px}
+/* 手柄连接向导 */
+#padguide .card{width:min(1100px,96vw);max-width:none;max-height:92vh;display:flex;flex-direction:column;padding:22px 26px}
+#padguide .pgw{display:grid;grid-template-columns:1fr 1.05fr;gap:18px;overflow:hidden;min-height:0}
+#padguide .pgl,#padguide .pgr{overflow-y:auto;min-height:0}
+#padguide .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+#padguide .tabs button{border:0;border-radius:999px;padding:7px 13px;font-weight:800;background:#eef0f6;font-size:14px}
+#padguide .tabs button.on{background:var(--yel);box-shadow:0 3px 0 #c99a00}
+#padguide ol{margin:6px 0;padding-left:22px;font-size:15px;line-height:1.6}
+#padguide ol li{margin:3px 0}
+#padguide .tip{background:#eaf6ff;border-radius:12px;padding:8px 12px;font-size:14px;margin:8px 0;line-height:1.5}
+#padguide .warn{background:#fff3c4}
+#padguide h3{margin:10px 0 2px;font-size:18px}
+#padSlots{display:grid;gap:10px}
+.pslot{background:#fff;border-radius:16px;box-shadow:0 2px 10px #0001;padding:10px 12px;border:3px solid #eee}
+.pslot.p1{border-color:#5fb8ff}.pslot.p2{border-color:#ffc400}
+.pslot .ph2{font-weight:900;font-size:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pslot .pid{font-size:11.5px;color:#777;word-break:break-all;margin:2px 0 4px}
+.pslot canvas{width:100%;height:auto;display:block;background:#f6f7fb;border-radius:12px}
+.pslot .chk{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.pslot .chk span{font-size:12.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:#eee;color:#666}
+.pslot .chk span.ok{background:#c9f5d2;color:#11632a}
+.pslot .ok-all{color:#11632a;font-weight:900}
+.pslot button{border:0;border-radius:10px;padding:5px 10px;font-weight:800;background:#eef0f6}
+.pempty{background:#fff;border-radius:16px;padding:18px;text-align:center;font-size:16px;line-height:1.6;border:3px dashed #ccd}
+.pempty .wave{font-size:40px;animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+#padguide .pgf{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:10px;flex-wrap:wrap}
+#padguide .pgf .go{margin-top:0;font-size:19px;padding:11px 26px}
+#padguide .pgf .go.alt{background:#e7ebf3;box-shadow:0 6px 0 #b9c0cf;color:#333}
+@media(max-width:900px){#padguide .pgw{grid-template-columns:1fr;overflow-y:auto}}
 #ending{background:#0003}
 body.inmenu #hud,body.inmenu #minimap,body.inmenu #padinfo{display:none}
+body.inmenu #helpTab{top:auto;bottom:90px;transform:none}
 #ending h2{font-size:40px}
 @media(max-width:800px){.pbody{grid-template-columns:1fr}#minimap{width:120px;height:120px}#quest{display:none}.mi{min-width:260px;font-size:19px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -125,11 +174,12 @@ body.inmenu #hud,body.inmenu #minimap,body.inmenu #padinfo{display:none}
   <div class="chip" id="prog"><div id="stars">⭐ 0 / 15</div><div class="pb"><div id="pbar"></div></div></div>
   <div class="chip" id="quest"></div>
   <div class="spacer"></div>
-  <button class="hb" id="btnBook" title="笔记本（Q / 手柄 Y）">📒 笔记本</button>
+  <button class="hb" id="btnPad" title="连接 / 测试蓝牙手柄">🎮 手柄</button>
+  <button class="hb" id="btnBook" title="笔记本（N / 手柄 Y）">📒 笔记本</button>
   <button class="hb" id="btnQ">✨ 画质：高</button>
   <button class="hb" id="btnVoice">🗣 朗读开</button>
   <button class="hb" id="btnSound">🔊</button>
-  <button class="hb" id="btnHelp">❓</button>
+  <button class="hb" id="btnHelp" title="操作指南（H / 手柄 Select）">❓ 操作</button>
   <button class="hb" id="btnFull" title="全屏">⛶</button>
 </div>
 <canvas id="minimap" width="380" height="380"></canvas>
@@ -145,7 +195,7 @@ body.inmenu #hud,body.inmenu #minimap,body.inmenu #padinfo{display:none}
     <p>和小蓝、小黄一起，用人工智能和生物科技帮助城市！</p>
     <div id="menuList"></div>
     <div id="menuPad"></div>
-    <div class="keys">玩家1：WASD 走路 · 空格 跳 · E 互动　｜　玩家2：方向键 走路 · 右Shift 跳 · Enter 互动<br>手柄：左摇杆 走路 · A 互动/确认 · X 跳 · B 返回 · Y 笔记本</div>
+    <div class="keys">玩家1：WASD 走路 · 空格 跳 · E 互动 · Q/R 转镜头　｜　玩家2：方向键 走路 · 右Shift 跳 · Enter 互动<br>手柄：左摇杆 走路 · 右摇杆 转镜头 · A 互动 · X 跳 · B 返回 · Y 笔记本 · Select 操作指南</div>
   </div>
 </div>
 
@@ -173,18 +223,83 @@ body.inmenu #hud,body.inmenu #minimap,body.inmenu #padinfo{display:none}
 
 <div class="ov" id="book"><div class="card"><h2>📒 鸭子笔记本</h2><div id="bookList"></div><button class="go" id="bookClose">合上笔记本（B）</button></div></div>
 
-<div class="ov" id="help"><div class="card">
-  <h2>❓ 怎么玩</h2>
-  <table>
-    <tr><td></td><td><b>玩家1 小蓝</b></td><td><b>玩家2 小黄</b></td><td><b>蓝牙手柄</b></td></tr>
-    <tr><td>走路</td><td>W A S D</td><td>方向键</td><td>左摇杆 / 十字键</td></tr>
-    <tr><td>跳</td><td>空格</td><td>右 Shift</td><td>X</td></tr>
-    <tr><td>互动 / 确认</td><td>E 或 空格</td><td>Enter</td><td>A</td></tr>
-    <tr><td>返回</td><td>Esc</td><td>Backspace</td><td>B</td></tr>
-    <tr><td>笔记本</td><td>Q</td><td>/</td><td>Y</td></tr>
-  </table>
-  <p>第 1 个连接的手柄控制小蓝，第 2 个控制小黄。单人模式下，小黄由电脑控制跟着你。<br>在问题面板里：↑↓ 选择控件，←→ 调整数值，A 按下按钮。两个人各有一个光标，可以同时操作。</p>
-  <button class="go" id="helpClose">知道啦</button>
+<button id="helpTab" title="操作指南（H）">❓ 操作指南</button>
+<aside id="helpDrawer" aria-label="操作指南">
+  <div class="hdh">❓ 操作指南<span class="sp"></span><button class="close-x" id="helpClose" title="收起（H / Esc）">收起 ▶</button></div>
+  <div class="hdb">
+    <details open><summary>🚶 走路 · 跳 · 互动</summary>
+      <table>
+        <tr><td></td><td>玩家1 小蓝</td><td>玩家2 小黄</td><td>手柄</td></tr>
+        <tr><td>走路</td><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></td><td><kbd class="pad">左摇杆</kbd> 或 <kbd class="pad">十字键</kbd></td></tr>
+        <tr><td>跳</td><td><kbd>空格</kbd></td><td><kbd>右Shift</kbd></td><td><kbd class="pad">X</kbd></td></tr>
+        <tr><td>互动/确认</td><td><kbd>E</kbd> <kbd>空格</kbd></td><td><kbd>Enter</kbd></td><td><kbd class="pad">A</kbd></td></tr>
+        <tr><td>返回</td><td><kbd>Esc</kbd></td><td><kbd>Backspace</kbd></td><td><kbd class="pad">B</kbd></td></tr>
+        <tr><td>笔记本</td><td><kbd>N</kbd> <kbd>Tab</kbd></td><td><kbd>/</kbd></td><td><kbd class="pad">Y</kbd></td></tr>
+      </table>
+      走到头上有 <b>！</b> 的居民身边，按“互动”就能帮助他们。跟着地上的<b>黄色箭头</b>走就不会迷路。
+    </details>
+    <details open><summary>🎥 转动和缩放画面</summary>
+      <table>
+        <tr><td>向左/右转</td><td><kbd>Q</kbd> <kbd>R</kbd>（玩家2：<kbd>,</kbd> <kbd>.</kbd>）</td></tr>
+        <tr><td>手柄转</td><td><kbd class="pad">右摇杆 ←→</kbd> 或 <kbd class="pad">LB</kbd> <kbd class="pad">RB</kbd></td></tr>
+        <tr><td>拉近/拉远</td><td><kbd>Z</kbd> <kbd>X</kbd>（玩家2：<kbd>]</kbd> <kbd>[</kbd>）</td></tr>
+        <tr><td>手柄缩放</td><td><kbd class="pad">右摇杆 ↑↓</kbd> 或 <kbd class="pad">LT</kbd> <kbd class="pad">RT</kbd></td></tr>
+        <tr><td>鼠标</td><td>按住左键<b>拖动</b>旋转，<b>滚轮</b>缩放</td></tr>
+      </table>
+      画面转了以后，“往前走”永远是朝屏幕里面走，不用担心方向反了。
+    </details>
+    <details><summary>🧩 解题面板里</summary>
+      <table>
+        <tr><td>选控件</td><td><kbd>W</kbd><kbd>S</kbd> / <kbd>↑</kbd><kbd>↓</kbd> / <kbd class="pad">摇杆上下</kbd></td></tr>
+        <tr><td>调数值</td><td><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> / <kbd class="pad">摇杆左右</kbd></td></tr>
+        <tr><td>按按钮</td><td><kbd>E</kbd> <kbd>空格</kbd> / <kbd>Enter</kbd> / <kbd class="pad">A</kbd></td></tr>
+        <tr><td>先离开</td><td><kbd>Esc</kbd> / <kbd>Backspace</kbd> / <kbd class="pad">B</kbd></td></tr>
+      </table>
+      两个人各有一个光标（蓝框 = 小蓝，黄框 = 小黄），可以同时操作。鼠标也可以直接点。
+    </details>
+    <details><summary>🎮 手柄和两人模式</summary>
+      第 1 个连接的手柄控制<b>小蓝</b>，第 2 个控制<b>小黄</b>。没有手柄也能玩：一人用 WASD，一人用方向键。单人模式下小黄会自动跟着你。<br>
+      手柄没反应？点右上角 <b>🎮 手柄</b> 打开连接向导和测试。
+    </details>
+    <details><summary>⚙️ 右上角按钮</summary>
+      <b>📒 笔记本</b> 回顾学过的科学知识 · <b>✨ 画质</b> 卡顿时调低 · <b>🗣 朗读</b> 开关语音 · <b>🔊</b> 声音 · <b>⛶</b> 全屏
+    </details>
+    <p style="text-align:center;color:#888;margin-top:12px">随时按 <kbd>H</kbd> 或手柄 <kbd class="pad">Select</kbd> 打开/收起这个窗口</p>
+  </div>
+</aside>
+
+<div class="ov" id="padguide"><div class="card">
+  <h2>🎮 连接蓝牙手柄 · 测试</h2>
+  <div class="pgw">
+    <div class="pgl">
+      <div>① 选你的手柄：</div>
+      <div class="tabs" id="pgPad"></div>
+      <div>② 选你的电脑：</div>
+      <div class="tabs" id="pgOs"></div>
+      <div id="pgSteps"></div>
+      <div class="tip warn">⚠️ 浏览器的安全规定：手柄连上电脑以后，要先<b>在这个页面里按一下手柄上的任意按键</b>，游戏才能“看见”它。</div>
+      <details><summary><b>❔ 连不上怎么办</b></summary>
+        <ol>
+          <li><b>右边一直是空的</b>：确认蓝牙设置里显示“已连接”，然后在本页按手柄的 A 键。还不行就刷新页面再按。</li>
+          <li><b>请用 Chrome 或 Edge</b> 浏览器（Safari 和 Firefox 对手柄支持差一些）。</li>
+          <li><b>系统里配对失败</b>：在蓝牙设置里“删除设备”，关掉手柄，重新进入配对模式再添加。离电脑 1 米内，充好电。</li>
+          <li><b>手柄连到了别的设备</b>（游戏机、手机、平板）会抢连接，先把那些设备的蓝牙关掉。</li>
+          <li><b>按键位置不对</b>（右边显示“非标准布局”）：8BitDo 等手柄请切到 <b>X-input 模式</b>；Switch 手柄建议用 Pro 手柄，Joy-Con 单只不推荐。</li>
+          <li><b>两个手柄谁是 1P</b>：先连上（先按键）的那个就是小蓝。想换就先断开 1P 再重新按键。</li>
+          <li>实在不行，用 USB 线插上也可以，和蓝牙一样能玩。</li>
+        </ol>
+      </details>
+    </div>
+    <div class="pgr">
+      <h3 style="margin-top:0">③ 实时测试（按手柄的键看看）</h3>
+      <div id="padSlots"></div>
+    </div>
+  </div>
+  <div class="pgf">
+    <span id="pgState" style="font-weight:800;flex:1"></span>
+    <button class="go alt" id="pgKeys">没有手柄，用键盘玩</button>
+    <button class="go" id="pgDone">好了（B / Esc 关闭）</button>
+  </div>
 </div></div>
 
 <div class="ov" id="ending"><div class="card" style="text-align:center">

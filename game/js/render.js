@@ -36,6 +36,8 @@ export class Renderer {
     // ---- 物理天空 ----
     const sky = this.sky = new Sky();
     sky.scale.setScalar(900);
+    // 天空本身很亮（HDR 约 8），镜头放平时会被泛光“糊”满屏幕：把可见天空压暗，只让太阳本身发光
+    sky.material.fragmentShader = sky.material.fragmentShader.replace('gl_FragColor = vec4( texColor, 1.0 );', 'gl_FragColor = vec4( texColor * 0.3, 1.0 );');
     scene.add(sky);
     const u = sky.material.uniforms;
     u.turbidity.value = 3.2; u.rayleigh.value = 1.4; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.86;
