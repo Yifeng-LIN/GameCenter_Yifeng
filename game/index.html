@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小鸭未来城</title>
+<meta name="claude:search" content="小鸭未来城是一个三维儿童科普冒险游戏。蓝色和黄色两只小鸭子在一座连续的城市里散步，用强化学习、线性回归、决策树、神经网络、DNA、基因工程、合成生物学和数字生物学帮助居民解决问题。支持一到两人和蓝牙游戏手柄。">
+<style>
+:root{--blue:#2f8cff;--yel:#ffd23f;--ink:#1f2a44;--card:#fffdf7;--accent:#ff6b3d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#b9c6cf;font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;cursor:pointer}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:30}
+.ov.show{display:flex}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;background:#8fd3ff;z-index:99}
+/* 开始菜单 */
+#menu{background:linear-gradient(180deg,#0000 30%,#0004)}
+.title{text-align:center}
+.title h1{font-size:clamp(44px,8vw,96px);margin:0;line-height:1.05;color:#fff;letter-spacing:2px;text-shadow:0 6px 0 #2f8cff,0 12px 24px #0005;font-weight:900}
+.title h1 span{color:var(--yel);text-shadow:0 6px 0 #d18a00,0 12px 24px #0005}
+.title p{color:#fff;font-size:20px;margin:14px 0 26px;text-shadow:0 2px 6px #0008;font-weight:700}
+#menuList{display:flex;flex-direction:column;gap:14px;align-items:center}
+.mi{min-width:340px;padding:16px 28px;border-radius:999px;border:4px solid #fff;background:#ffffffd9;color:var(--ink);font-size:24px;font-weight:800;box-shadow:0 6px 0 #0002;transition:transform .12s}
+.mi.sel{background:var(--yel);transform:scale(1.07);box-shadow:0 8px 0 #c99a00,0 0 0 6px #fff6}
+#menuPad{margin-top:22px;color:#fff;font-weight:700;text-shadow:0 2px 6px #000a;font-size:16px;text-align:center}
+.keys{margin-top:10px;color:#fff;font-size:14px;text-align:center;text-shadow:0 2px 4px #000a;line-height:1.7}
+/* 卡片通用 */
+.card{background:var(--card);border-radius:28px;box-shadow:0 20px 60px #0005;border:5px solid #fff;padding:28px 32px;max-width:min(760px,94vw)}
+.card h2{margin:0 0 10px;font-size:30px}
+.big{font-size:20px;line-height:1.7}
+.go{margin-top:18px;padding:14px 34px;font-size:22px;font-weight:800;border-radius:999px;border:0;background:var(--yel);box-shadow:0 6px 0 #c99a00;color:#3b2a00}
+/* HUD */
+#hud{position:fixed;top:14px;left:14px;right:14px;display:flex;gap:12px;align-items:flex-start;z-index:10;pointer-events:none}
+#hud>*{pointer-events:auto}
+.chip{background:#ffffffe6;border-radius:18px;padding:10px 16px;box-shadow:0 4px 14px #0002;font-weight:700}
+#prog{display:flex;flex-direction:column;gap:6px;min-width:220px}
+#stars{font-size:20px;font-weight:900}
+.pb{height:12px;background:#0001;border-radius:8px;overflow:hidden}
+#pbar{height:100%;width:0;background:linear-gradient(90deg,#5cc96b,#ffd23f);transition:width .8s}
+#quest{font-size:15px;max-width:420px}
+#quest .qi{font-size:20px}
+.spacer{flex:1}
+.hb{border:0;background:#ffffffe6;border-radius:16px;padding:10px 14px;font-weight:800;box-shadow:0 4px 14px #0002;font-size:15px}
+.hb:hover{background:#fff}
+#minimap{position:fixed;right:14px;bottom:14px;width:190px;height:190px;z-index:10;border-radius:14px;box-shadow:0 4px 16px #0003}
+#padinfo{position:fixed;left:14px;bottom:14px;z-index:10;font-size:13px}
+.tag{position:fixed;z-index:9;transform:translate(-50%,-100%);font-size:13px;font-weight:900;padding:3px 10px;border-radius:999px;color:#fff;pointer-events:none;white-space:nowrap;box-shadow:0 2px 6px #0003}
+#tag1{background:var(--blue)}#tag2{background:#e0a800}
+#prompt{position:fixed;z-index:11;transform:translate(-50%,-110%);background:#fff;border-radius:16px;padding:10px 16px;font-size:16px;text-align:center;box-shadow:0 6px 20px #0003;display:none;pointer-events:none;max-width:320px;border:3px solid var(--yel)}
+#prompt.show{display:block}
+#prompt::after{content:"";position:absolute;left:50%;bottom:-12px;margin-left:-10px;border:10px solid transparent;border-top-color:#fff;border-bottom:0}
+kbd{background:var(--yel);border-radius:6px;padding:0 6px;font-family:inherit;font-weight:900}
+#toast{position:fixed;left:50%;bottom:110px;transform:translate(-50%,-20px);background:#1f2a44ee;color:#fff;padding:12px 22px;border-radius:999px;font-weight:800;z-index:40;opacity:0;transition:.3s;pointer-events:none;font-size:17px;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#leash{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#ff6b3dee;color:#fff;padding:8px 18px;border-radius:999px;font-weight:800;z-index:12;display:none}
+#leash.show{display:block}
+/* 问题面板 */
+#panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%) scale(.96);width:min(1000px,96vw);background:#fffdf7f2;border-radius:28px;border:5px solid #fff;box-shadow:0 24px 70px #0006;z-index:20;padding:16px 20px 14px;display:none;opacity:0;transition:opacity .25s,transform .25s}
+#panel.show{display:block;opacity:1;transform:translate(-50%,-50%) scale(1)}
+.ph{display:flex;align-items:center;gap:12px}
+#picon{font-size:38px}
+#ptitle{font-size:26px;font-weight:900}
+#ptech{background:#7a5cff;color:#fff;border-radius:999px;padding:4px 12px;font-weight:800;font-size:14px}
+.ph .sp{flex:1}
+.pbtn{border:0;border-radius:12px;padding:8px 12px;background:#eef;font-weight:800}
+#pnpc{margin:10px 0 6px;background:#fff3c4;border-radius:16px;padding:10px 14px;font-size:16px;line-height:1.55}
+#pgoal{font-size:15px;font-weight:700;color:#5a3fd1;margin-bottom:8px}
+.pbody{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:start}
+#pcanvas{width:100%;aspect-ratio:560/360;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 2px #0001}
+#pcontrols{display:flex;flex-direction:column;gap:9px;max-height:min(44vh,380px);overflow-y:auto;padding:6px}
+.ctl{border-radius:14px;background:#fff;padding:9px 12px;box-shadow:0 2px 0 #0001,inset 0 0 0 2px #0001;position:relative;transition:box-shadow .1s}
+.ctl.c1{box-shadow:0 0 0 4px var(--blue)}
+.ctl.c2{box-shadow:0 0 0 4px #e0a800}
+.ctl.c1.c2{box-shadow:0 0 0 4px var(--blue),0 0 0 8px #e0a800}
+.ctl.disabled{opacity:.5}
+.ctl .lab{font-size:15px;font-weight:700}
+.ctl .lab b{color:#7a5cff;margin-left:6px}
+.ctl input[type=range]{width:100%;accent-color:#7a5cff;height:26px;margin:4px 0 0}
+.ctl.btn{text-align:center;font-weight:900;font-size:17px;cursor:pointer;padding:12px}
+.ctl.btn.primary{background:var(--yel)}
+.ctl.btn:hover{filter:brightness(1.04)}
+.crow{display:flex;align-items:center;gap:8px;margin-top:4px}
+.crow .cval{flex:1;text-align:center;font-weight:800;font-size:15px}
+.arr{border:0;background:#eef;border-radius:10px;width:38px;height:34px;font-weight:900}
+.own{font-size:11px;color:#fff;border-radius:999px;padding:1px 7px;margin-right:6px;vertical-align:2px}
+.own.o1{background:var(--blue)}.own.o2{background:#e0a800}
+#pstatus{margin-top:10px;font-size:16px;font-weight:800;min-height:24px;padding:8px 12px;border-radius:12px;background:#f2f4fa}
+#pstatus.ok{background:#dcf7e3;color:#1d7a35}
+#pstatus.warn{background:#ffe7dc;color:#b4441b}
+.phint{font-size:12px;color:#778;margin-top:6px;text-align:center}
+#pwin{position:absolute;inset:0;border-radius:24px;background:#fffdf7f7;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
+#pwin.show{display:flex;animation:pop .4s}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+#pwin h3{font-size:40px;margin:0}
+#pwintext{font-size:22px;font-weight:800;margin:10px 0 16px;color:#1d7a35}
+#pwinnote{background:#fff3c4;border-radius:18px;padding:16px 20px;max-width:620px;font-size:17px;line-height:1.6;text-align:left}
+#pwinnote .nt{font-weight:900;font-size:19px;margin-bottom:4px}
+#pwinnote .real{margin-top:8px;color:#5a3fd1;font-weight:700}
+/* 笔记本 */
+#book .card{width:min(900px,94vw);max-height:86vh;display:flex;flex-direction:column}
+#bookList{overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;padding:4px}
+.entry{background:#fff7d6;border-radius:16px;padding:12px 14px;font-size:15px;line-height:1.5}
+.entry.locked{background:#eee;color:#888}
+.entry .eh{font-weight:900;font-size:17px}
+.entry .et{font-size:12px;color:#7a5cff;font-weight:700}
+.entry p{margin:6px 0 0}
+.entry .real{color:#5a3fd1}
+#help .card{font-size:16px;line-height:1.8}
+#help table{border-collapse:collapse;width:100%}
+#help td{padding:4px 8px;border-bottom:1px solid #0001}
+#ending{background:#0003}
+body.inmenu #hud,body.inmenu #minimap,body.inmenu #padinfo{display:none}
+#ending h2{font-size:40px}
+@media(max-width:800px){.pbody{grid-template-columns:1fr}#minimap{width:120px;height:120px}#quest{display:none}.mi{min-width:260px;font-size:19px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body class="inmenu">
+<div id="loading">🐤 小鸭未来城 加载中…</div>
+<canvas id="view"></canvas>
+
+<div id="hud">
+  <div class="chip" id="prog"><div id="stars">⭐ 0 / 15</div><div class="pb"><div id="pbar"></div></div></div>
+  <div class="chip" id="quest"></div>
+  <div class="spacer"></div>
+  <button class="hb" id="btnBook" title="笔记本（Q / 手柄 Y）">📒 笔记本</button>
+  <button class="hb" id="btnVoice">🗣 朗读开</button>
+  <button class="hb" id="btnSound">🔊</button>
+  <button class="hb" id="btnHelp">❓</button>
+  <button class="hb" id="btnFull" title="全屏">⛶</button>
+</div>
+<canvas id="minimap" width="380" height="380"></canvas>
+<div class="chip" id="padinfo"></div>
+<div class="tag" id="tag1" style="display:none">小蓝</div><div class="tag" id="tag2" style="display:none">小黄</div>
+<div id="prompt"></div>
+<div id="toast"></div>
+<div id="leash">两只小鸭子不能离得太远哦！</div>
+
+<div class="ov" id="menu">
+  <div class="title">
+    <h1>小鸭<span>未来城</span></h1>
+    <p>和小蓝、小黄一起，用人工智能和生物科技帮助城市！</p>
+    <div id="menuList"></div>
+    <div id="menuPad"></div>
+    <div class="keys">玩家1：WASD 走路 · 空格 跳 · E 互动　｜　玩家2：方向键 走路 · 右Shift 跳 · Enter 互动<br>手柄：左摇杆 走路 · A 互动/确认 · X 跳 · B 返回 · Y 笔记本</div>
+  </div>
+</div>
+
+<div class="ov" id="intro">
+  <div class="card">
+    <h2>🐤 小鸭未来城的故事</h2>
+    <div class="big" id="introText">蓝色的小蓝和黄色的小黄是两只爱科学的 Micro Duck 小鸭子。城市里的居民遇到了好多难题：机器狗不会走路、河水上涨、海里有塑料、有人生病了……沿着小路往前走，找到头上有“！”的居民，用人工智能和生物科技帮助他们吧！每帮一次，城市就会变得更漂亮。</div>
+    <button class="go" id="introGo">出发！（A / 空格）</button>
+  </div>
+</div>
+
+<div id="panel">
+  <div class="ph"><span id="picon"></span><span id="ptitle"></span><span id="ptech"></span><span class="sp"></span>
+    <button class="pbtn" id="psay">🗣 再听一遍</button><button class="pbtn" id="pclose">✕ 先离开（B / Esc）</button></div>
+  <div id="pnpc"></div>
+  <div id="pgoal"></div>
+  <div class="pbody">
+    <canvas id="pcanvas" width="560" height="360"></canvas>
+    <div id="pcontrols"></div>
+  </div>
+  <div id="pstatus"></div>
+  <div class="phint">↑↓ 选择 · ←→ 调整 · A / 空格 / Enter 确认 · 鼠标也可以点 · 两个人可以同时操作（蓝框 = 小蓝，黄框 = 小黄）</div>
+  <div id="pwin"><h3>🎉 成功啦！</h3><div id="pwintext"></div><div id="pwinnote"></div><button class="go" id="pwinbtn">继续冒险（A / 空格）</button></div>
+</div>
+
+<div class="ov" id="book"><div class="card"><h2>📒 鸭子笔记本</h2><div id="bookList"></div><button class="go" id="bookClose">合上笔记本（B）</button></div></div>
+
+<div class="ov" id="help"><div class="card">
+  <h2>❓ 怎么玩</h2>
+  <table>
+    <tr><td></td><td><b>玩家1 小蓝</b></td><td><b>玩家2 小黄</b></td><td><b>蓝牙手柄</b></td></tr>
+    <tr><td>走路</td><td>W A S D</td><td>方向键</td><td>左摇杆 / 十字键</td></tr>
+    <tr><td>跳</td><td>空格</td><td>右 Shift</td><td>X</td></tr>
+    <tr><td>互动 / 确认</td><td>E 或 空格</td><td>Enter</td><td>A</td></tr>
+    <tr><td>返回</td><td>Esc</td><td>Backspace</td><td>B</td></tr>
+    <tr><td>笔记本</td><td>Q</td><td>/</td><td>Y</td></tr>
+  </table>
+  <p>第 1 个连接的手柄控制小蓝，第 2 个控制小黄。单人模式下，小黄由电脑控制跟着你。<br>在问题面板里：↑↓ 选择控件，←→ 调整数值，A 按下按钮。两个人各有一个光标，可以同时操作。</p>
+  <button class="go" id="helpClose">知道啦</button>
+</div></div>
+
+<div class="ov" id="ending"><div class="card" style="text-align:center">
+  <h2>🎉 恭喜！城市得救啦！</h2>
+  <div class="big">小蓝和小黄学会了<b>强化学习、线性回归、决策树、神经网络</b>，还有<b>DNA、基因工程、合成生物学、数字生物学</b>。<br>科学让世界变得更美好。你们是小鸭未来城的小英雄！</div>
+  <button class="go" id="endGo">继续在城里逛逛</button>
+</div></div>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

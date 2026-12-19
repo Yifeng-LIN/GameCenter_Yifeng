@@ -1,0 +1,431 @@
+// 《小鸭未来城》主程序
+import * as THREE from '../lib/three.module.js';
+import { pollInput, players, padCount } from './input.js';
+import { sfx, say, stopSay, settings, saveSettings, unlockAudio } from './audio.js';
+import { Panel } from './panel.js';
+import { ENCOUNTERS } from './encounters.js';
+import { buildWorld, updateZones, zones, isWater } from './world.js';
+import { buildStations } from './stations.js';
+import { Duck } from './duck.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---------- 渲染器 / 场景 ----------
+const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+const SKY_DULL = new THREE.Color(0xb9c6cf), SKY_BRIGHT = new THREE.Color(0x8fd3ff);
+scene.background = SKY_DULL.clone();
+scene.fog = new THREE.Fog(SKY_DULL.clone(), 90, 260);
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.5, 700);
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+
+const hemi = new THREE.HemisphereLight(0xdff3ff, 0x7aa05a, 1.25); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.3);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 220 });
+sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
+scene.add(sun, sun.target);
+
+const W = buildWorld(scene);
+const S = buildStations(scene, W);
+
+// ---------- 主角 ----------
+const ducks = [
+  new Duck({ body: 0x4aa8ff, belly: 0xbfe3ff, accent: 0xffd23f, name: '小蓝' }),
+  new Duck({ body: 0xffd23f, belly: 0xfff3b8, accent: 0x4aa8ff, name: '小黄' }),
+];
+ducks.forEach((d) => scene.add(d.root));
+
+// ---------- 游戏状态 ----------
+const game = {
+  state: 'menu', // menu | intro | play | panel | book | ending
+  twoP: false,
+  solved: 0,
+  t: 0,
+  menuSel: 0,
+};
+window.__duck = game; // 方便测试
+
+function loadSave() { try { return JSON.parse(localStorage.getItem('duckcity.save') || 'null'); } catch (e) { return null; } }
+function writeSave() { try { localStorage.setItem('duckcity.save', JSON.stringify({ solved: game.solved, twoP: game.twoP })); } catch (e) { /* ignore */ } }
+
+function placeDucksAt(i) {
+  // i = 下一个问题的序号；站到上一个地点附近（第一个从起点开始）
+  const p = i === 0 ? W.roadPts[2] : W.roadPts[Math.min(W.roadPts.length - 1, S[i - 1].st.sampleIdx + 12)];
+  const q = W.roadPts[Math.min(W.roadPts.length - 1, (i === 0 ? 2 : S[i - 1].st.sampleIdx + 12) + 3)];
+  const dir = new THREE.Vector3().subVectors(q, p).normalize();
+  ducks[0].pos.set(p.x - dir.z * 1.6, 0, p.z + dir.x * 1.6);
+  ducks[1].pos.set(p.x + dir.z * 1.6 - dir.x * 2, 0, p.z - dir.x * 1.6 - dir.z * 2);
+  ducks.forEach((d) => { d.facing = Math.atan2(dir.x, dir.z); d.vel.set(0, 0, 0); });
+}
+
+function applySolvedVisuals(n, instant) {
+  S.forEach((s, i) => {
+    const z = zones[ENCOUNTERS[i].zone];
+    if (i < n) { if (z) { z.target = 1; if (instant) z.amt = 0.999; } if (!s.solvedApplied && s.solve) s.solve(); s.solvedApplied = true; }
+  });
+}
+
+// ---------- 碰撞 ----------
+function blocked(x, z) {
+  if (Math.abs(x) > 148 || Math.abs(z) > 148) return true;
+  if (isWater(x, z)) return true;
+  for (const c of W.colliders) { const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz < (c.r + 0.8) ** 2) return true; }
+  return false;
+}
+function tryMove(duck, dx, dz) {
+  const x = duck.pos.x, z = duck.pos.z;
+  // 双人时不能离得太远
+  if (game.twoP) {
+    const other = ducks[duck === ducks[0] ? 1 : 0];
+    const nd = Math.hypot(x + dx - other.pos.x, z + dz - other.pos.z), od = Math.hypot(x - other.pos.x, z - other.pos.z);
+    if (nd > 30 && nd > od) { $('leash').classList.add('show'); clearTimeout(tryMove.t); tryMove.t = setTimeout(() => $('leash').classList.remove('show'), 1200); return; }
+  }
+  if (!blocked(x + dx, z + dz)) { duck.pos.x += dx; duck.pos.z += dz; return; }
+  if (!blocked(x + dx, z)) { duck.pos.x += dx; return; }
+  if (!blocked(x, z + dz)) { duck.pos.z += dz; }
+}
+
+// ---------- 镜头 ----------
+const camTarget = new THREE.Vector3();
+let camDist = 26;
+function updateCamera(dt, instant) {
+  const a = ducks[0].pos, b = ducks[1].pos;
+  let tx, tz, sep;
+  if (game.twoP) { tx = (a.x + b.x) / 2; tz = (a.z + b.z) / 2; sep = Math.hypot(a.x - b.x, a.z - b.z); }
+  else { tx = a.x; tz = a.z; sep = 0; }
+  const k = instant ? 1 : Math.min(1, dt * 3);
+  camTarget.x += (tx - camTarget.x) * k; camTarget.z += (tz - camTarget.z) * k; camTarget.y = 1.5;
+  const want = (game.state === 'panel' ? 24 : 30) + sep * 0.7;
+  camDist += (want - camDist) * (instant ? 1 : Math.min(1, dt * 2));
+  camera.position.set(camTarget.x, camTarget.y + camDist * 0.78, camTarget.z + camDist * 0.82);
+  camera.lookAt(camTarget);
+  sun.position.set(camTarget.x + 40, 80, camTarget.z + 30); sun.target.position.copy(camTarget);
+}
+
+// ---------- 标记：下一个目标的光柱、“！”与箭头 ----------
+function makeLabelTexture(text, bgc, fg) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = bgc; x.beginPath(); x.arc(64, 64, 56, 0, Math.PI * 2); x.fill();
+  x.lineWidth = 8; x.strokeStyle = '#ffffff'; x.stroke();
+  x.fillStyle = fg; x.font = 'bold 80px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 64, 70);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const texBang = makeLabelTexture('!', '#ff6b3d', '#fff'), texDone = makeLabelTexture('✓', '#36b37e', '#fff');
+S.forEach((s) => {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBang, depthTest: false }));
+  sp.scale.set(2.2, 2.2, 1); sp.renderOrder = 10; scene.add(sp); s.marker = sp;
+});
+const beam = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 60, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff176, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }));
+scene.add(beam);
+const arrow = new THREE.Group();
+{
+  const shape = new THREE.Shape(); shape.moveTo(0, 1.6); shape.lineTo(1.1, 0); shape.lineTo(0.4, 0); shape.lineTo(0.4, -1.2); shape.lineTo(-0.4, -1.2); shape.lineTo(-0.4, 0); shape.lineTo(-1.1, 0); shape.closePath();
+  const am = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
+  am.rotation.x = -Math.PI / 2; am.position.y = 0.15; arrow.add(am); scene.add(arrow);
+}
+
+// ---------- 庆祝的彩纸 ----------
+const confetti = [];
+const confGeo = new THREE.PlaneGeometry(0.35, 0.22);
+function burst(pos, n = 90, up = 14) {
+  const cols = [0xff6b6b, 0xffd23f, 0x4d96ff, 0x5cc96b, 0xb36bff, 0xffffff];
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(confGeo, new THREE.MeshBasicMaterial({ color: cols[i % cols.length], side: THREE.DoubleSide, transparent: true }));
+    m.position.copy(pos); m.position.y += 2;
+    const a = Math.random() * Math.PI * 2, s = 3 + Math.random() * 6;
+    m.userData = { v: new THREE.Vector3(Math.cos(a) * s, up * (0.6 + Math.random() * 0.6), Math.sin(a) * s), life: 2.5 + Math.random(), spin: new THREE.Vector3(Math.random() * 8, Math.random() * 8, 0) };
+    scene.add(m); confetti.push(m);
+  }
+}
+function updateConfetti(dt) {
+  for (let i = confetti.length - 1; i >= 0; i--) {
+    const m = confetti[i], u = m.userData;
+    u.v.y -= 14 * dt; u.v.multiplyScalar(1 - dt * 0.8);
+    m.position.addScaledVector(u.v, dt); m.rotation.x += u.spin.x * dt; m.rotation.y += u.spin.y * dt;
+    u.life -= dt; m.material.opacity = Math.min(1, u.life);
+    if (u.life <= 0 || m.position.y < 0) { scene.remove(m); m.material.dispose(); confetti.splice(i, 1); }
+  }
+}
+
+// ---------- 界面 ----------
+const panel = new Panel();
+let panelIdx = -1;
+panel.onSolved = () => {};
+panel.onClose = (won) => {
+  const i = panelIdx; panelIdx = -1;
+  game.state = 'play';
+  if (won && i === game.solved) {
+    game.solved++;
+    writeSave();
+    const z = zones[ENCOUNTERS[i].zone]; if (z) z.target = 1;
+    if (S[i].solve && !S[i].solvedApplied) S[i].solve();
+    S[i].solvedApplied = true;
+    burst(S[i].anchor);
+    toast(`⭐ 城市活力 +1！（${game.solved}/15）  ${game.solved < 15 ? '去找下一个需要帮助的居民吧！' : ''}`);
+    updateHUD();
+    if (game.solved >= 15) setTimeout(startEnding, 800);
+    else setTimeout(() => say('城市变得更美了！跟着黄色箭头，去下一个地方吧！'), 400);
+  }
+};
+
+function toast(text, ms = 3200) {
+  const t = $('toast'); t.textContent = text; t.classList.add('show');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+function updateHUD() {
+  $('stars').textContent = `⭐ ${game.solved} / 15`;
+  $('pbar').style.width = (game.solved / 15 * 100) + '%';
+  const next = ENCOUNTERS[game.solved];
+  $('quest').innerHTML = next ? `<span class="qi">${next.icon}</span> 下一站：<b>${esc(next.title)}</b> <small>（${esc(next.tech)}）</small>` : '🎉 你们拯救了整座城市！';
+  $('padinfo').textContent = padCount ? `🎮 已连接 ${padCount} 个手柄` : '⌨ 键盘模式（插上手柄按任意键即可）';
+  $('btnSound').textContent = settings.sound ? '🔊' : '🔈';
+  $('btnVoice').textContent = settings.voice ? '🗣 朗读开' : '🗣 朗读关';
+}
+
+function openBook() {
+  game.prevState = game.state; game.state = 'book';
+  const html = ENCOUNTERS.map((e, i) => i < game.solved
+    ? `<div class="entry"><div class="eh">${e.icon} ${esc(e.note.title)}</div><div class="et">${esc(e.tech)} · ${esc(e.title)}</div><p>${esc(e.note.text)}</p><p class="real">🌍 现实中：${esc(e.note.real)}</p></div>`
+    : `<div class="entry locked"><div class="eh">🔒 第 ${i + 1} 页</div><div class="et">${i === game.solved ? '下一个：' + esc(e.tech) : '继续冒险来解锁'}</div></div>`).join('');
+  $('bookList').innerHTML = html;
+  $('book').classList.add('show');
+  sfx.open();
+}
+function closeBook() { $('book').classList.remove('show'); game.state = game.prevState === 'book' ? 'play' : (game.prevState || 'play'); sfx.close(); }
+
+// 菜单
+const save = loadSave();
+function menuItems() {
+  const items = [['1p', '🐤 1 个人玩'], ['2p', '🐤🐤 2 个人一起玩']];
+  if (save && save.solved > 0 && save.solved < 15) items.unshift(['cont', `▶ 继续冒险（已完成 ${save.solved}/15）`]);
+  return items;
+}
+function renderMenu() {
+  $('menuList').innerHTML = menuItems().map(([id, label], i) => `<button class="mi${i === game.menuSel ? ' sel' : ''}" data-id="${id}">${label}</button>`).join('');
+  $('menuList').querySelectorAll('.mi').forEach((b, i) => {
+    b.addEventListener('click', () => chooseMenu(b.dataset.id));
+    b.addEventListener('pointerenter', () => { game.menuSel = i; renderMenu(); });
+  });
+}
+function chooseMenu(id) {
+  unlockAudio(); sfx.click();
+  if (id === 'cont') { game.twoP = !!save.twoP; game.solved = save.solved; }
+  else { game.twoP = id === '2p'; game.solved = 0; }
+  const qs = new URLSearchParams(location.search); // 测试用：?stage=5 直接从第5个问题开始
+  if (qs.has('stage')) game.solved = Math.max(0, Math.min(14, +qs.get('stage') - 1));
+  writeSave();
+  applySolvedVisuals(game.solved, true);
+  placeDucksAt(game.solved);
+  updateCamera(0, true);
+  $('menu').classList.remove('show');
+  document.body.classList.toggle('two', game.twoP);
+  $('tag1').style.display = ''; $('tag2').style.display = ''; document.body.classList.remove('inmenu');
+  if (game.solved === 0) { game.state = 'intro'; $('intro').classList.add('show'); say($('introText').textContent); }
+  else { game.state = 'play'; toast('欢迎回来！继续帮助城市里的居民吧！'); }
+  updateHUD();
+}
+$('introGo').addEventListener('click', () => startPlay());
+function startPlay() { $('intro').classList.remove('show'); stopSay(); game.state = 'play'; sfx.quack(); toast('跟着黄色箭头走，找到头上有“！”的居民'); }
+
+$('btnBook').addEventListener('click', () => (game.state === 'book' ? closeBook() : game.state === 'play' && openBook()));
+$('bookClose').addEventListener('click', closeBook);
+$('btnSound').addEventListener('click', () => { settings.sound = !settings.sound; saveSettings(); updateHUD(); });
+$('btnVoice').addEventListener('click', () => { settings.voice = !settings.voice; saveSettings(); if (!settings.voice) stopSay(); updateHUD(); });
+$('btnHelp').addEventListener('click', () => $('help').classList.toggle('show'));
+$('helpClose').addEventListener('click', () => $('help').classList.remove('show'));
+$('btnFull').addEventListener('click', () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch (e) { /* ignore */ } });
+$('endGo').addEventListener('click', () => { $('ending').classList.remove('show'); game.state = 'play'; });
+addEventListener('pointerdown', unlockAudio, { once: true });
+addEventListener('keydown', unlockAudio, { once: true });
+
+// ---------- 结局 ----------
+let fireworkT = 0;
+function startEnding() {
+  game.state = 'ending';
+  $('ending').classList.add('show');
+  say('恭喜你们！小蓝和小黄用人工智能和生物科技，帮助了城市里所有的居民。小鸭未来城变成了最美丽的城市！');
+  fireworkT = 12;
+}
+
+// ---------- 互动 ----------
+function nearestStation(duck) {
+  let best = -1, bd = 1e9;
+  S.forEach((s, i) => { const d = Math.hypot(duck.pos.x - s.anchor.x, duck.pos.z - s.anchor.z); if (d < bd) { bd = d; best = i; } });
+  return [best, bd];
+}
+function openEncounter(i) {
+  panelIdx = i; game.state = 'panel';
+  ducks.forEach((d) => { d.vel.set(0, 0, 0); d.facing = Math.atan2(S[i].anchor.x - d.pos.x, S[i].anchor.z - d.pos.z); });
+  panel.show(ENCOUNTERS[i], { twoPlayer: game.twoP, replay: i < game.solved });
+}
+game.openEncounter = openEncounter;
+game.panel = panel; game.ducks = ducks; game.S = S;
+
+// ---------- 主循环 ----------
+const timer = new THREE.Timer();
+const v3 = new THREE.Vector3();
+let hudT = 0;
+function frame() {
+  requestAnimationFrame(frame);
+  timer.update(); const dt = Math.min(0.05, timer.getDelta());
+  game.t += dt;
+  const t = game.t;
+  pollInput(dt);
+
+  // 世界里的动画
+  W.anim.forEach((f) => f(dt));
+  S.forEach((s, i) => { if (s.update) s.update(dt, t, i < game.solved); });
+  updateZones(dt);
+  // 天空随城市活力变亮
+  const prog = game.solved / 15;
+  scene.background.copy(SKY_DULL).lerp(SKY_BRIGHT, Math.min(1, prog * 1.3));
+  scene.fog.color.copy(scene.background);
+  hemi.intensity = 1.1 + prog * 0.4;
+  W.lampM.emissiveIntensity = 0.15 + prog * 1.2;
+
+  const st = game.state;
+  if (st === 'menu') {
+    const items = menuItems();
+    for (const p of players) {
+      if (p.pressed.up) { game.menuSel = (game.menuSel - 1 + items.length) % items.length; sfx.move(); renderMenu(); }
+      if (p.pressed.down) { game.menuSel = (game.menuSel + 1) % items.length; sfx.move(); renderMenu(); }
+      if (p.pressed.confirm || p.pressed.start) { chooseMenu(items[game.menuSel][0]); break; }
+    }
+    // 菜单时镜头慢慢环绕城市
+    const a = t * 0.05;
+    camera.position.set(Math.cos(a) * 150, 85, Math.sin(a) * 150);
+    camera.lookAt(0, 0, 0);
+    sun.position.set(40, 120, 30); sun.target.position.set(0, 0, 0);
+    if ((hudT += dt) > 0.5) { hudT = 0; $('menuPad').textContent = padCount ? `🎮 已连接 ${padCount} 个手柄，用摇杆选择，按 A 开始` : '⌨ 键盘：W/S 选择，空格开始  ·  🎮 蓝牙手柄：连接后按任意键'; }
+  } else {
+    if (st === 'intro') { if (players.some((p) => p.pressed.confirm || p.pressed.start)) startPlay(); }
+    else if (st === 'book') { if (players.some((p) => p.pressed.back || p.pressed.book || p.pressed.confirm)) closeBook(); }
+    else if (st === 'ending') { if (fireworkT < 9 && players.some((p) => p.pressed.confirm)) { $('ending').classList.remove('show'); game.state = 'play'; } }
+    else if (st === 'panel') panel.update(dt);
+
+    // 鸭子移动
+    const canMove = st === 'play' || st === 'ending';
+    const leader = ducks[0];
+    for (let i = 0; i < 2; i++) {
+      const d = ducks[i];
+      let mx = 0, mz = 0;
+      if (canMove && (i === 0 || game.twoP)) {
+        const p = players[i];
+        mx = p.x; mz = p.y;
+        if (p.pressed.jump && d.jump()) sfx.jump();
+        if (!game.twoP && i === 0) { const p2 = players[1]; if (!mx && !mz) { mx = p2.x; mz = p2.y; } if (p2.pressed.jump && d.jump()) sfx.jump(); }
+      } else if (canMove && i === 1 && !game.twoP) {
+        // 单人模式：小黄由电脑控制，跟在小蓝身后
+        const fx = Math.sin(leader.facing), fz = Math.cos(leader.facing);
+        const gx = leader.pos.x - fx * 3 + fz * 2.2, gz = leader.pos.z - fz * 3 - fx * 2.2;
+        const dx = gx - d.pos.x, dz = gz - d.pos.z, dist = Math.hypot(dx, dz);
+        if (dist > 35) { d.pos.set(leader.pos.x - fx * 2, 0, leader.pos.z - fz * 2); }
+        else if (dist > 1.2) { const s = Math.min(1, (dist - 1) / 3); mx = dx / dist * s; mz = dz / dist * s; }
+        if (leader.vy > 5 && d.onGround && Math.random() < 0.05) d.jump();
+      }
+      d.update(dt, mx, mz, t, tryMove);
+    }
+
+    // 互动
+    const next = game.solved;
+    let prompt = null;
+    if (st === 'play') {
+      for (let i = 0; i < (game.twoP ? 2 : 1); i++) {
+        const [si, dist] = nearestStation(ducks[i]);
+        if (dist < 7.5 && si >= 0) {
+          prompt = { si, i };
+          const pressed = players[i].pressed.confirm || (!game.twoP && players[1].pressed.confirm);
+          if (pressed) {
+            if (si <= next) { openEncounter(si); prompt = null; break; }
+            else { sfx.bad(); toast(`${ENCOUNTERS[si].npc}：我这里的问题有点难，先去帮助前面的居民吧！`); }
+          }
+        }
+      }
+      if (players.some((p) => p.pressed.book)) openBook();
+    }
+    const pe = $('prompt');
+    if (prompt) {
+      const s = S[prompt.si], e = ENCOUNTERS[prompt.si];
+      v3.copy(s.anchor); v3.y = 4.5; v3.project(camera);
+      pe.style.left = ((v3.x + 1) / 2 * innerWidth) + 'px'; pe.style.top = ((1 - v3.y) / 2 * innerHeight) + 'px';
+      const key = players[prompt.i].usingPad ? 'Ⓐ' : (prompt.i === 0 ? 'E' : 'Enter');
+      pe.innerHTML = prompt.si < next ? `${esc(e.npc)}：谢谢你们！<br><small>按 ${key} 再玩一次</small>` : prompt.si === next ? `${e.icon} <b>${esc(e.npc)}</b>：${esc(e.title)}？<br><small>按 <kbd>${key}</kbd> 帮忙</small>` : `${esc(e.npc)}：之后再来找我吧～`;
+      pe.classList.add('show');
+    } else pe.classList.remove('show');
+
+    // 标记
+    S.forEach((s, i) => {
+      s.marker.visible = i <= next;
+      s.marker.material.map = i < next ? texDone : texBang;
+      s.marker.position.set(s.anchor.x, 5.6 + Math.sin(t * 3 + i) * 0.3, s.anchor.z);
+      const head = s.npc.userData.head; if (head) head.rotation.z = Math.sin(t * 2 + i) * 0.08;
+      s.npc.position.y = i === next ? Math.abs(Math.sin(t * 4)) * 0.3 : 0;
+    });
+    if (next < 15) {
+      const a = S[next].anchor;
+      beam.visible = true; beam.position.set(a.x, 30, a.z); beam.material.opacity = 0.13 + Math.sin(t * 3) * 0.06;
+      const ref = game.twoP ? { x: (ducks[0].pos.x + ducks[1].pos.x) / 2, z: (ducks[0].pos.z + ducks[1].pos.z) / 2 } : ducks[0].pos;
+      const dx = a.x - ref.x, dz = a.z - ref.z, dist = Math.hypot(dx, dz);
+      arrow.visible = dist > 12 && st === 'play';
+      arrow.position.set(ref.x + dx / dist * 4, 0, ref.z + dz / dist * 4);
+      arrow.rotation.y = Math.atan2(dx, dz);
+      arrow.children[0].material.opacity = 0.6 + Math.sin(t * 5) * 0.3;
+    } else { beam.visible = false; arrow.visible = false; }
+
+    // 名字标签
+    for (let i = 0; i < 2; i++) {
+      v3.copy(ducks[i].pos); v3.y += 4.2 + ducks[i].y; v3.project(camera);
+      const el = $('tag' + (i + 1));
+      el.style.left = ((v3.x + 1) / 2 * innerWidth) + 'px'; el.style.top = ((1 - v3.y) / 2 * innerHeight) + 'px';
+      el.textContent = i === 0 ? (game.twoP ? 'P1 小蓝' : '小蓝') : (game.twoP ? 'P2 小黄' : '小黄 🤖');
+    }
+
+    if (st === 'ending' || fireworkT > 0) {
+      fireworkT -= dt;
+      if (Math.random() < dt * 3) { const p = S[14].anchor.clone(); p.x += (Math.random() - 0.5) * 30; p.z += (Math.random() - 0.5) * 20; p.y = 10 + Math.random() * 10; burst(p, 60, 10); if (Math.random() < 0.5) sfx.good(); }
+    }
+    // 走路的小脚步声
+    ducks.forEach((d, i) => { if (d.speed > 3 && d.onGround && Math.sin(d.walk) * Math.sin(d.walk - dt * 8) < 0) sfx.step(); });
+    updateCamera(dt);
+    if ((hudT += dt) > 0.25) { hudT = 0; drawMinimap(); updateHUD(); }
+  }
+  updateConfetti(dt);
+  renderer.render(scene, camera);
+}
+
+// ---------- 小地图 ----------
+const mm = $('minimap'), mctx = mm.getContext('2d');
+function drawMinimap() {
+  const w = mm.width, h = mm.height, s = w / 310;
+  const X = (x) => (x + 155) * s, Y = (z) => (z + 155) * s;
+  mctx.clearRect(0, 0, w, h);
+  mctx.fillStyle = '#9fd77ccc'; mctx.beginPath(); mctx.roundRect(0, 0, w, h, 14); mctx.fill();
+  mctx.fillStyle = '#4fb8ee'; mctx.fillRect(X(-12), Y(-155), X(155) - X(-12), Y(-62) - Y(-155));
+  mctx.strokeStyle = '#4fb8ee'; mctx.lineWidth = 12 * s; mctx.beginPath();
+  for (let z = 150; z >= -64; z -= 4) { const x = 5 + 6 * Math.sin(z / 28); z === 150 ? mctx.moveTo(X(x), Y(z)) : mctx.lineTo(X(x), Y(z)); } mctx.stroke();
+  mctx.strokeStyle = '#fff3d6'; mctx.lineWidth = 3; mctx.beginPath();
+  W.roadPts.forEach((p, i) => (i ? mctx.lineTo(X(p.x), Y(p.z)) : mctx.moveTo(X(p.x), Y(p.z)))); mctx.stroke();
+  S.forEach((st, i) => {
+    const x = X(st.anchor.x), y = Y(st.anchor.z);
+    mctx.beginPath(); mctx.arc(x, y, i === game.solved ? 5 + Math.sin(game.t * 6) * 1.5 : 3.5, 0, Math.PI * 2);
+    mctx.fillStyle = i < game.solved ? '#36b37e' : i === game.solved ? '#ff6b3d' : '#8a8a8a'; mctx.fill();
+    mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5; mctx.stroke();
+  });
+  ducks.forEach((d, i) => { mctx.beginPath(); mctx.arc(X(d.pos.x), Y(d.pos.z), 4.5, 0, Math.PI * 2); mctx.fillStyle = i ? '#ffd23f' : '#2f8cff'; mctx.fill(); mctx.strokeStyle = '#223'; mctx.lineWidth = 1.5; mctx.stroke(); });
+}
+
+// 开始
+renderMenu();
+$('menu').classList.add('show');
+updateHUD();
+$('loading').remove();
+frame();

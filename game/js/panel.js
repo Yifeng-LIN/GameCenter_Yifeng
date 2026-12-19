@@ -1,0 +1,216 @@
+// 问题面板：在 3D 世界上方弹出的小互动（世界不切换，后面继续动）
+// 两位玩家各有一个光标（蓝框 / 黄框），可以同时操作不同的控件。
+import { players } from './input.js';
+import { sfx, say, stopSay } from './audio.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+export class Panel {
+  constructor() {
+    this.el = $('panel');
+    this.canvas = $('pcanvas');
+    this.ctx = this.canvas.getContext('2d');
+    this.ctrlEl = $('pcontrols');
+    this.open = false;
+    this.inst = null;
+    this.def = null;
+    this.cursor = [0, 0];
+    this.twoPlayer = false;
+    this.t = 0;
+    this.onClose = null;
+    this.onSolved = null;
+    this.won = false;
+    $('pclose').addEventListener('click', () => this.close());
+    $('psay').addEventListener('click', () => this.def && say(this.def.npc + '说：' + this.def.intro));
+    $('pwinbtn').addEventListener('click', () => this.finishWin());
+  }
+
+  show(def, { twoPlayer, replay }) {
+    this.def = def; this.twoPlayer = twoPlayer; this.replay = replay;
+    this.won = false; this.t = 0; this.cursor = [0, 0];
+    $('picon').textContent = def.icon;
+    $('ptitle').textContent = def.title;
+    $('ptech').textContent = def.tech + ' · 第' + ['', '一', '二', '三'][def.level] + '次';
+    $('pnpc').innerHTML = `<b>${esc(def.npc)}：</b>${esc(def.intro)}`;
+    $('pgoal').innerHTML = '🎯 ' + esc(def.goal);
+    $('pwin').classList.remove('show');
+    const api = {
+      sfx, say,
+      twoPlayer,
+      status: (text, kind = '') => { const s = $('pstatus'); s.textContent = text; s.className = kind; },
+      rebuild: () => this.render(),
+      win: (msg) => this.win(msg),
+    };
+    this.inst = def.create(api);
+    api.status(this.inst.startStatus || '用 ↑↓ 选择，←→ 调整，A / 空格 确认', '');
+    this.render();
+    this.el.classList.add('show');
+    this.open = true;
+    sfx.open();
+    say(def.npc + '说：' + def.intro);
+  }
+
+  close() {
+    if (!this.open) return;
+    this.open = false;
+    this.el.classList.remove('show');
+    stopSay();
+    sfx.close();
+    if (this.inst && this.inst.dispose) this.inst.dispose();
+    const solved = this.won;
+    this.inst = null;
+    if (this.onClose) this.onClose(solved);
+  }
+
+  win(msg) {
+    if (this.won) return;
+    this.won = true;
+    sfx.win();
+    const n = this.def.note;
+    $('pwintext').textContent = msg || '';
+    $('pwinnote').innerHTML = `<div class="nt">📒 ${esc(n.title)}</div><div>${esc(n.text)}</div><div class="real">🌍 现实中：${esc(n.real)}</div>`;
+    setTimeout(() => { if (this.open && this.won) { $('pwin').classList.add('show'); say((msg || '') + '。' + n.text); } }, 900);
+    if (this.onSolved) this.onSolved(this.def);
+  }
+
+  finishWin() { this.close(); }
+
+  visibleControls() { return (this.inst && this.inst.controls || []).filter((c) => !c.hidden || !c.hidden()); }
+
+  canUse(c, p) { return !this.twoPlayer || !c.owner || c.owner === p + 1; }
+
+  render() {
+    const cs = this.visibleControls();
+    this.cursor = this.cursor.map((i) => Math.min(i, Math.max(0, cs.length - 1)));
+    this.ctrlEl.innerHTML = cs.map((c, i) => {
+      const own = this.twoPlayer && c.owner ? `<span class="own o${c.owner}">${c.owner === 1 ? '小蓝' : '小黄'}</span>` : '';
+      const dis = c.disabled && c.disabled() ? ' disabled' : '';
+      if (c.type === 'slider') {
+        const v = c.get();
+        return `<div class="ctl slider${dis}" data-i="${i}"><div class="lab">${own}${esc(c.label)} <b>${esc(c.fmt ? c.fmt(v) : v)}</b></div>
+          <input type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${v}" data-i="${i}"></div>`;
+      }
+      if (c.type === 'choice') {
+        const opts = c.options();
+        const idx = c.get();
+        return `<div class="ctl choice${dis}" data-i="${i}"><div class="lab">${own}${esc(c.label)}</div>
+          <div class="crow"><button class="arr" data-i="${i}" data-d="-1">◀</button><span class="cval">${esc(opts[idx])}</span><button class="arr" data-i="${i}" data-d="1">▶</button></div></div>`;
+      }
+      return `<div class="ctl btn${dis}${c.primary ? ' primary' : ''}" data-i="${i}" data-press="1">${own}${esc(typeof c.label === 'function' ? c.label() : c.label)}</div>`;
+    }).join('');
+    this.ctrlEl.querySelectorAll('input[type=range]').forEach((inp) => {
+      inp.addEventListener('input', () => { const c = cs[+inp.dataset.i]; this.setSlider(c, +inp.value, true); });
+    });
+    this.ctrlEl.querySelectorAll('.arr').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); this.cycle(cs[+b.dataset.i], +b.dataset.d); }));
+    this.ctrlEl.querySelectorAll('[data-press]').forEach((b) => b.addEventListener('click', () => this.press(cs[+b.dataset.i])));
+    this.ctrlEl.querySelectorAll('.ctl').forEach((el) => el.addEventListener('pointerenter', () => { this.cursor[0] = +el.dataset.i; this.markCursor(); }));
+    this.markCursor();
+  }
+
+  markCursor() {
+    const els = this.ctrlEl.querySelectorAll('.ctl');
+    els.forEach((el, i) => {
+      el.classList.toggle('c1', this.cursor[0] === i);
+      el.classList.toggle('c2', this.twoPlayer && this.cursor[1] === i);
+    });
+  }
+
+  updateLabels() {
+    // 只更新数字，避免整个重画打断鼠标拖动
+    const cs = this.visibleControls();
+    const els = this.ctrlEl.querySelectorAll('.ctl');
+    if (els.length !== cs.length) { this.render(); return; }
+    cs.forEach((c, i) => {
+      const el = els[i];
+      el.classList.toggle('disabled', !!(c.disabled && c.disabled()));
+      if (c.type === 'slider') {
+        const v = c.get();
+        const b = el.querySelector('b'); const txt = c.fmt ? c.fmt(v) : String(v);
+        if (b.textContent !== txt) b.textContent = txt;
+        const inp = el.querySelector('input');
+        if (document.activeElement !== inp && +inp.value !== v) inp.value = v;
+      } else if (c.type === 'choice') {
+        const s = el.querySelector('.cval'); const txt = c.options()[c.get()];
+        if (s.textContent !== txt) s.textContent = txt;
+      } else {
+        const txt = typeof c.label === 'function' ? c.label() : c.label;
+        const own = el.querySelector('.own');
+        const want = (own ? own.outerHTML : '') + esc(txt);
+        if (el.dataset.txt !== txt) { el.innerHTML = want; el.dataset.txt = txt; }
+      }
+    });
+  }
+
+  setSlider(c, v, fromMouse) {
+    if (c.disabled && c.disabled()) return;
+    v = Math.min(c.max, Math.max(c.min, Math.round(v / c.step) * c.step));
+    v = +v.toFixed(4);
+    if (v === c.get()) return;
+    c.set(v);
+    if (!fromMouse) sfx.move();
+  }
+
+  cycle(c, d) {
+    if (c.disabled && c.disabled()) { sfx.bad(); return; }
+    const n = c.options().length;
+    c.set((c.get() + d + n) % n);
+    sfx.move();
+  }
+
+  press(c) {
+    if (c.disabled && c.disabled()) { sfx.bad(); return; }
+    sfx.click();
+    c.press();
+    this.updateLabels();
+  }
+
+  update(dt) {
+    if (!this.open) return;
+    this.t += dt;
+    if (this.won) {
+      if (players[0].pressed.confirm || players[1].pressed.confirm || players[0].pressed.back || players[1].pressed.back) {
+        if ($('pwin').classList.contains('show')) this.finishWin();
+      }
+    } else {
+      const cs = this.visibleControls();
+      const nP = this.twoPlayer ? 2 : 2; // 单人模式也允许键盘2/手柄2操作光标1
+      for (let p = 0; p < nP; p++) {
+        const st = players[p];
+        const cp = this.twoPlayer ? p : 0;
+        if (!cs.length) break;
+        if (st.pressed.up) { this.cursor[cp] = (this.cursor[cp] - 1 + cs.length) % cs.length; sfx.move(); this.markCursor(); }
+        if (st.pressed.down) { this.cursor[cp] = (this.cursor[cp] + 1) % cs.length; sfx.move(); this.markCursor(); }
+        const c = cs[this.cursor[cp]];
+        if (!c) continue;
+        const usable = this.canUse(c, p);
+        const dir = (st.pressed.right ? 1 : 0) - (st.pressed.left ? 1 : 0);
+        if (dir) {
+          if (!usable) { sfx.bad(); this.ownerHint(c); }
+          else if (c.type === 'slider') this.setSlider(c, c.get() + dir * c.step);
+          else if (c.type === 'choice') this.cycle(c, dir);
+        }
+        if (st.pressed.confirm) {
+          if (!usable) { sfx.bad(); this.ownerHint(c); }
+          else if (c.type === 'button') this.press(c);
+          else if (c.type === 'choice') this.cycle(c, 1);
+        }
+        if (st.pressed.back) { this.close(); return; }
+      }
+      if (this.inst.update) this.inst.update(dt);
+    }
+    if (!this.open) return;
+    this.updateLabels();
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    if (this.inst && this.inst.draw) this.inst.draw(ctx, this.canvas.width, this.canvas.height, this.t);
+    ctx.restore();
+  }
+
+  ownerHint(c) {
+    const s = document.getElementById('pstatus');
+    s.textContent = `这个要让${c.owner === 1 ? '小蓝（玩家1）' : '小黄（玩家2）'}来操作哦，两只鸭子要合作！`;
+    s.className = 'warn';
+  }
+}
