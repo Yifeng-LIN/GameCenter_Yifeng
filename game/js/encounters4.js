@@ -164,7 +164,7 @@ export const FOREST2 = [
       ['📈', 'Certains jours exceptionnels, la charge est bien plus forte que d’habitude. Il faut que la résistance (barre verte) dépasse le jour exceptionnel (barre orange).'],
       ['💰', 'Mais plus c’est solide, plus ça coûte : donne à chaque objet juste assez pour dépasser son jour exceptionnel… et une marge en plus (+ 0,5) là où une casse serait très grave.']]),
   objs: [{ e: '🪜', name: 'Échelle', load: 'un enfant', cons: 'Si elle casse : un enfant tombe de 1 m.', base: 10, peak: 1.4, rare: 0.01 }, { e: '🪵', name: 'Plancher', load: '4 enfants', cons: 'S’il cède : des enfants tombent de 3 m.', base: 20, peak: 1.9, rare: 0.015 }, { e: '🌉', name: 'Pont de cordes', load: 'un groupe qui saute', cons: 'S’il casse : chute de 4 m, très grave.', base: 30, peak: 2.8, rare: 0.006, marge: 0.5 }],
-  budget: 160, bg: ['#fff7e8', '#ffecd0'],
+  budget: 165, bg: ['#fff7e8', '#ffecd0'],
   ok: 'Le pont de cordes a le plus grand coefficient : c’est lui qui reçoit les plus gros chocs (un groupe qui saute), et sa casse serait la plus grave, alors on lui garde une marge en plus.', win: 'La cabane est solide et les enfants jouent en sécurité ! 🛖' }),
 
   risk({ meta: F('fo20', '🌪️', 'Le plan anti-tempête de la forêt', 3, 'Grand-père Cerf le jardinier',
@@ -338,7 +338,7 @@ export const OCEAN2 = [
       ['✖️', 'Le coefficient de sécurité dit combien de fois plus solide que nécessaire on construit. La barre verte doit dépasser la barre orange.'],
       ['💰', 'Le budget est limité : donne à chaque objet juste assez pour dépasser son jour exceptionnel… et une marge en plus (+ 0,5) là où une casse serait très grave.']]),
   objs: [{ e: '🔦', name: 'Projecteurs', load: 'courant de l’eau', cons: 'S’ils cassent : il fait sombre dehors.', base: 10, peak: 1.4, rare: 0.01 }, { e: '🚪', name: 'Sas de plongée', load: 'pression moyenne', cons: 'S’il fuit : la salle de plongée est inondée.', base: 20, peak: 1.9, rare: 0.015 }, { e: '🪟', name: 'Grand hublot', load: 'pression très forte', cons: 'S’il cède : la station est inondée, très grave !', base: 30, peak: 2.8, rare: 0.006, marge: 0.5 }],
-  budget: 160, seed: 7, bg: ['#e0f2f1', '#b2dfdb'],
+  budget: 165, seed: 7, bg: ['#e0f2f1', '#b2dfdb'],
   ok: 'Le hublot a le plus grand coefficient : c’est lui qui subit les plus gros chocs, et s’il cédait ce serait catastrophique, alors on lui garde une marge en plus.', win: 'La station sous-marine est sûre ! 🏠' }),
 
   sample({ meta: O('oc20', '🩺', 'Le bilan de santé du récif', 3, 'Monsieur Poulpe l’ingénieur',
