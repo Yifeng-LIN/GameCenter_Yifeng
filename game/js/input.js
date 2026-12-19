@@ -105,3 +105,35 @@ export function pollInput(dt) {
 export function anyPressed(name) {
   return players[0].pressed[name] || players[1].pressed[name];
 }
+
+// ---------- Noms des touches selon le clavier (AZERTY / QWERTY) ----------
+// Le jeu lit la position physique des touches (event.code) : sur un clavier AZERTY,
+// « W A S D » se trouvent sur Z Q S D. On affiche donc le vrai nom de la touche.
+const AZERTY = { KeyW: 'Z', KeyA: 'Q', KeyQ: 'A', KeyZ: 'W', KeyM: ',', Semicolon: 'M', Comma: ';', Period: ':', Slash: '!', BracketLeft: '^', BracketRight: '$', Quote: 'Ù' };
+const lab = {};
+let layoutName = '';
+export function keyLabel(code) { return lab[code] || code.replace(/^Key/, '').replace('Comma', ',').replace('Period', '.').replace('Slash', '/').replace('BracketLeft', '[').replace('BracketRight', ']'); }
+export function applyKeyLabels() {
+  document.querySelectorAll('kbd[data-k]').forEach((el) => { el.textContent = keyLabel(el.dataset.k); });
+  const n = document.getElementById('kbNote');
+  if (n) n.textContent = layoutName ? `Touches affichées pour un clavier ${layoutName}.` : '';
+}
+export async function initKeyLabels() {
+  let done = false;
+  try {
+    if (navigator.keyboard && navigator.keyboard.getLayoutMap) {
+      const m = await navigator.keyboard.getLayoutMap();
+      for (const c of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyR', 'KeyZ', 'KeyX', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash', 'BracketLeft', 'BracketRight', 'Quote']) {
+        const v = m.get(c); if (v) lab[c] = v.toUpperCase();
+      }
+      layoutName = lab.KeyW === 'Z' ? 'AZERTY' : lab.KeyW === 'W' ? 'QWERTY' : '';
+      done = !!lab.KeyW;
+    }
+  } catch (e) { /* ignore */ }
+  if (!done) {
+    // Pas d’accès au clavier (Firefox, Safari) : en France / Belgique, on suppose un AZERTY
+    const l = (navigator.language || '').toLowerCase();
+    if (/^fr(-fr|-be)?$/.test(l) || l === 'fr') { Object.assign(lab, AZERTY); layoutName = 'AZERTY'; }
+  }
+  applyKeyLabels();
+}

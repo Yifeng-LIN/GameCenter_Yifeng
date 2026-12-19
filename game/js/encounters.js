@@ -4,7 +4,7 @@
 // 技术从“Hello World”开始，每项技术出现 2~3 次，一次比一次难。
 
 // ---------- 画图小工具 ----------
-const FONT = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+const FONT = '"Nunito","Segoe UI","Helvetica Neue",Arial,sans-serif';
 function bg(ctx, w, h, c1, c2) {
   const g = ctx.createLinearGradient(0, 0, 0, h);
   g.addColorStop(0, c1); g.addColorStop(1, c2);
@@ -112,7 +112,7 @@ function drawGrid(ctx, grid, ox, oy, cs, theme) {
     if (c === 'G') emoji(ctx, theme.goal, px + cs / 2, py + cs / 2, cs * 0.6);
     if (c === 'R') emoji(ctx, '🪨', px + cs / 2, py + cs / 2, cs * 0.5);
     if (c === '#') emoji(ctx, theme.wallE, px + cs / 2, py + cs / 2, cs * 0.5);
-    if (c === 'S') txt(ctx, '起点', px + cs / 2, py + cs - 10, 10, '#667');
+    if (c === 'S') txt(ctx, 'Départ', px + cs / 2, py + cs - 10, 10, '#667');
   }
 }
 function drawArrows(ctx, res, grid, ox, oy, cs) {
@@ -128,12 +128,12 @@ function drawArrows(ctx, res, grid, ox, oy, cs) {
 export const ENCOUNTERS = [
   // 1 ─ 强化学习①
   {
-    id: 'rl1', icon: '🐕', title: '学走路的机器狗', tech: '强化学习', level: 1, zone: 'farm',
-    npc: '牛伯伯', intro: '我的机器狗总是乱动，不会走路！你们能教教它吗？它做对了就夸它，做错了就提醒它。',
-    goal: '机器狗做“迈腿向前”就给 👍，做别的就给 👎。让它向前走的概率超过 80%。',
-    note: { title: '强化学习 = 做对了有奖励', text: '机器狗一开始乱试。每次得到奖励，它就更喜欢那个动作。试得越多，学得越好。', real: '机器人学走路、自动驾驶、下围棋的 AI 都用强化学习。' },
+    id: 'rl1', icon: '🐕', title: 'Le chien-robot qui apprend à marcher', tech: 'Apprentissage par renforcement', level: 1, zone: 'farm',
+    npc: 'Papi Meuh', intro: 'Mon chien-robot bouge dans tous les sens, il ne sait pas marcher ! Vous pouvez lui apprendre ? Quand il fait bien, félicitez-le ; quand il se trompe, corrigez-le.',
+    goal: 'Quand le chien-robot « avance une patte », donne 👍 ; pour les autres gestes, donne 👎. Fais monter sa probabilité d’avancer au-dessus de 80 %.',
+    note: { title: 'Apprentissage par renforcement = une récompense quand on réussit', text: 'Au début, le chien-robot essaie au hasard. À chaque récompense, il aime un peu plus ce geste. Plus il essaie, mieux il apprend.', real: 'Les robots qui apprennent à marcher, les voitures autonomes et l’IA qui joue au go utilisent l’apprentissage par renforcement.' },
     create(api) {
-      const acts = ['迈腿向前', '原地跳跳', '躺下睡觉', '转个圈圈'];
+      const acts = ['Avancer une patte', 'Sauter sur place', 'Se coucher', 'Tourner en rond'];
       const h = [0, 0, 0, 0];
       const probs = () => { const e = h.map(Math.exp); const s = e.reduce((a, b) => a + b, 0); return e.map((v) => v / s); };
       const r = rng(3);
@@ -146,20 +146,20 @@ export const ENCOUNTERS = [
         fb = rew > 0 ? '👍' : '👎'; fbT = 0.8; phase = 'fb';
         const right = (cur === 0) === (rew > 0);
         api.sfx[right ? 'good' : 'bad']();
-        api.status(right ? (rew > 0 ? '对！向前走就该奖励。' : '对！这个动作不是走路，提醒它一下。') : (rew > 0 ? '咦？这个动作不是向前走哦，奖励它会学歪的。' : '它刚才在向前走呀，应该给 👍！'), right ? 'ok' : 'warn');
-        if (probs()[0] >= 0.8) { done = true; phase = 'walk'; setTimeout(() => api.win('机器狗学会走路啦！'), 600); }
+        api.status(right ? (rew > 0 ? 'Oui ! Avancer mérite une récompense.' : 'Oui ! Ce geste n’est pas marcher, il faut le lui dire.') : (rew > 0 ? 'Oh ? Ce geste n’est pas avancer : si tu le récompenses, il va mal apprendre.' : 'Il vient d’avancer, il fallait lui donner 👍 !'), right ? 'ok' : 'warn');
+        if (probs()[0] >= 0.8) { done = true; phase = 'walk'; setTimeout(() => api.win('Le chien-robot sait marcher !'), 600); }
       };
       return {
-        startStatus: '机器狗马上要试一个动作，看清楚再给反馈！',
+        startStatus: 'Le chien-robot va essayer un geste : regarde bien avant de répondre !',
         _dbg: () => ({ cur, phase }),
         controls: [
-          { type: 'button', label: '👍 奖励（做得好）', press: () => feedback(1), primary: true },
-          { type: 'button', label: '👎 惩罚（不对哦）', press: () => feedback(-1) },
+          { type: 'button', label: '👍 Récompense (bravo)', press: () => feedback(1), primary: true },
+          { type: 'button', label: '👎 Punition (non)', press: () => feedback(-1) },
         ],
         update(dt) {
           timer += dt;
           if (phase === 'idle' && timer > 0.6) pick();
-          else if (phase === 'act' && timer > 4.5) { phase = 'idle'; timer = 0; api.status('太慢啦，它换了一个动作。', ''); }
+          else if (phase === 'act' && timer > 4.5) { phase = 'idle'; timer = 0; api.status('Trop lent ! Il a changé de geste.', ''); }
           else if (phase === 'fb') { fbT -= dt; if (fbT <= 0) { phase = 'idle'; timer = 0; } }
           if ((phase === 'act' && cur === 0) || phase === 'walk') dogX += dt * 60;
           if (dogX > 200) dogX = -200;
@@ -185,11 +185,11 @@ export const ENCOUNTERS = [
           circle(ctx, 40, -52, 4, '#ff5d73');
           ctx.restore();
           if (phase === 'fb' && fb) emoji(ctx, fb, x, 110, 44);
-          if (cur >= 0 && phase !== 'walk') { rr(ctx, w / 2 - 110, 16, 220, 34, 17, '#ffffffdd'); txt(ctx, '它在尝试：' + acts[cur], w / 2, 33, 16, '#334'); }
-          if (phase === 'walk') { rr(ctx, w / 2 - 110, 16, 220, 34, 17, '#ffffffdd'); txt(ctx, '🎉 会走路了！', w / 2, 33, 18, '#2a8a3a'); }
+          if (cur >= 0 && phase !== 'walk') { rr(ctx, w / 2 - 110, 16, 220, 34, 17, '#ffffffdd'); txt(ctx, 'Il essaie :' + acts[cur], w / 2, 33, 16, '#334'); }
+          if (phase === 'walk') { rr(ctx, w / 2 - 110, 16, 220, 34, 17, '#ffffffdd'); txt(ctx, '🎉 Il marche !', w / 2, 33, 18, '#2a8a3a'); }
           // 概率条
           rr(ctx, 10, 252, w - 20, 100, 10, '#ffffffcc');
-          txt(ctx, '它有多想做每个动作（第 ' + trials + ' 次尝试）', 20, 266, 12, '#445', 'left');
+          txt(ctx, 'Son envie de faire chaque geste (essai n°' + trials + ')', 20, 266, 12, '#445', 'left');
           acts.forEach((n, i) => {
             const yy = 284 + i * 17;
             txt(ctx, n, 20, yy, 12, '#334', 'left');
@@ -204,27 +204,27 @@ export const ENCOUNTERS = [
 
   // 2 ─ 线性回归①
   {
-    id: 'lr1', icon: '🍎', title: '猜猜明天摘几筐', tech: '线性回归', level: 1, zone: 'orchard',
-    npc: '果园兔奶奶', intro: '第一天我摘了 2 筐苹果，第二天摘了 4 筐。能帮我画一条线，猜猜以后每天能摘多少吗？',
-    goal: '调“斜率”和“起点”，让直线同时穿过两个点。',
-    note: { title: '线性回归 = 用一条直线做预测', text: '把已经知道的数据画成点，找一条最贴近它们的直线，顺着直线就能猜出未来。', real: '预测天气温度、商店明天卖多少东西、身高增长。' },
+    id: 'lr1', icon: '🍎', title: 'Combien de paniers demain ?', tech: 'Régression linéaire', level: 1, zone: 'orchard',
+    npc: 'Mamie Lapin du verger', intro: 'Le premier jour, j’ai cueilli 2 paniers de pommes, le deuxième jour 4 paniers. Tu peux tracer une droite pour deviner combien j’en cueillerai les jours suivants ?',
+    goal: 'Règle la « pente » et le « point de départ » pour que la droite passe par les deux points.',
+    note: { title: 'Régression linéaire = prédire avec une droite', text: 'On place les données connues comme des points, on cherche la droite qui passe au plus près, et on la prolonge pour deviner l’avenir.', real: 'Prévoir la température, ce qu’un magasin vendra demain, la croissance d’un enfant.' },
     create(api) {
       let k = 0.5, b = 3, solved = false;
       const pts = [[1, 2], [2, 4]];
       const P = plotter({ x: 60, y: 20, w: 470, h: 280 }, 0, 6, 0, 14);
       const check = () => {
         const err = pts.map(([x, y]) => Math.abs(k * x + b - y));
-        if (!solved && err.every((e) => e < 0.26)) { solved = true; api.status('完美！两个点都在线上啦！', 'ok'); setTimeout(() => api.win('第 5 天大约能摘 ' + Math.round(k * 5 + b) + ' 筐！'), 500); }
-        else if (!solved) api.status(err.every((e) => e < 1) ? '很接近了！再微调一下～' : '红色的虚线是“误差”，让它们变短！', '');
+        if (!solved && err.every((e) => e < 0.26)) { solved = true; api.status('Parfait ! Les deux points sont sur la droite !', 'ok'); setTimeout(() => api.win('Le 5e jour, environ ' + Math.round(k * 5 + b) + ' paniers !'), 500); }
+        else if (!solved) api.status(err.every((e) => e < 1) ? 'Presque ! Encore un petit réglage !' : 'Les pointillés rouges sont les « erreurs » : rends-les plus courts !', '');
       };
       return {
         controls: [
-          { type: 'slider', label: '斜率（每天多几筐）', min: 0, max: 4, step: 0.1, get: () => k, set: (v) => { k = v; check(); }, fmt: (v) => v.toFixed(1) },
-          { type: 'slider', label: '起点（第0天）', min: -4, max: 6, step: 0.5, get: () => b, set: (v) => { b = v; check(); }, fmt: (v) => v.toFixed(1) },
+          { type: 'slider', label: 'Pente (paniers en plus par jour)', min: 0, max: 4, step: 0.1, get: () => k, set: (v) => { k = v; check(); }, fmt: (v) => v.toFixed(1) },
+          { type: 'slider', label: 'Départ (jour 0)', min: -4, max: 6, step: 0.5, get: () => b, set: (v) => { b = v; check(); }, fmt: (v) => v.toFixed(1) },
         ],
         draw(ctx, w, h, t) {
           bg(ctx, w, h, '#fff6e6', '#ffe9d1');
-          P.axes(ctx, '第几天', '苹果（筐）', 1, 2);
+          P.axes(ctx, 'Jour', 'Pommes (paniers)', 1, 2);
           line(ctx, P.X(0), P.Y(b), P.X(6), P.Y(k * 6 + b), '#4d96ff', 4);
           pts.forEach(([x, y]) => {
             const e = Math.abs(k * x + b - y);
@@ -233,7 +233,7 @@ export const ENCOUNTERS = [
           });
           const pv = k * 5 + b;
           circle(ctx, P.X(5), P.Y(Math.max(0, Math.min(14, pv))), 8, '#ffffff', '#4d96ff', 3);
-          txt(ctx, '第5天预测：' + pv.toFixed(1) + ' 筐', P.X(5), P.Y(Math.max(0, Math.min(14, pv))) - 18, 13, '#2456b8');
+          txt(ctx, 'Prévision jour 5 :' + pv.toFixed(1) + ' paniers', P.X(5), P.Y(Math.max(0, Math.min(14, pv))) - 18, 13, '#2456b8');
         },
       };
     },
@@ -241,10 +241,10 @@ export const ENCOUNTERS = [
 
   // 3 ─ DNA①
   {
-    id: 'dna1', icon: '🌸', title: '花朵的颜色密码', tech: 'DNA', level: 1, zone: 'flower',
-    npc: '花店猫小姐', intro: '花的颜色是写在 DNA 里的！这段 DNA 断掉了一半，帮我把另一半配对补上吧！',
-    goal: '记住口诀：A 配 T，C 配 G。给每个字母找到它的好朋友。',
-    note: { title: 'DNA = 生命的说明书', text: 'DNA 由 A、T、C、G 四种“字母”组成，两条链像拉链一样配对：A 配 T，C 配 G。', real: '科学家读 DNA 来了解生物，比如找出花为什么是红色、人为什么有不同的眼睛颜色。' },
+    id: 'dna1', icon: '🌸', title: 'Le code couleur des fleurs', tech: 'DNA', level: 1, zone: 'flower',
+    npc: 'Mlle Chat la fleuriste', intro: 'La couleur des fleurs est écrite dans l’ADN ! Ce morceau d’ADN a perdu une moitié : aide-moi à reconstituer l’autre brin !',
+    goal: 'Retiens la règle : A avec T, C avec G. Trouve l’ami de chaque lettre.',
+    note: { title: 'ADN = le mode d’emploi du vivant', text: 'L’ADN est écrit avec quatre « lettres » A, T, C, G. Deux brins s’assemblent comme une fermeture éclair : A avec T, C avec G.', real: 'Les scientifiques lisent l’ADN pour comprendre le vivant, par exemple pourquoi une fleur est rouge ou pourquoi les yeux ont des couleurs différentes.' },
     create(api) {
       const top = 'ATGCCGTA'.split('');
       const bot = top.map(() => null);
@@ -253,13 +253,13 @@ export const ENCOUNTERS = [
         if (done) return;
         if (PAIR[top[cur]] === bse) {
           bot[cur] = bse; cur++; api.sfx.good();
-          api.status(cur < top.length ? '配对成功！下一个～' : '全部配好了！', 'ok');
-          if (cur >= top.length) { done = true; setTimeout(() => api.win('花朵变成了漂亮的粉红色！'), 700); }
-        } else { shake = 0.4; api.sfx.bad(); api.status(`${top[cur]} 的好朋友不是 ${bse} 哦。口诀：A 配 T，C 配 G`, 'warn'); }
+          api.status(cur < top.length ? 'Bonne paire ! À la suivante !' : 'Tout est assemblé !', 'ok');
+          if (cur >= top.length) { done = true; setTimeout(() => api.win('Les fleurs sont devenues d’un joli rose !'), 700); }
+        } else { shake = 0.4; api.sfx.bad(); api.status(`L’ami de ${top[cur]} n’est pas ${bse}. Règle : A avec T, C avec G`, 'warn'); }
       };
       return {
-        startStatus: '看闪烁的位置，选出它的配对字母。',
-        controls: ['A', 'T', 'C', 'G'].map((b2) => ({ type: 'button', label: `放入 ${b2}`, press: () => put(b2) })),
+        startStatus: 'Regarde la case qui clignote et choisis la lettre qui va avec.',
+        controls: ['A', 'T', 'C', 'G'].map((b2) => ({ type: 'button', label: `Placer ${b2}`, press: () => put(b2) })),
         update(dt) { shake = Math.max(0, shake - dt); },
         draw(ctx, w, h, t) {
           bg(ctx, w, h, '#fff0f6', '#f4e8ff');
@@ -272,13 +272,13 @@ export const ENCOUNTERS = [
             if (bot[i]) baseTile(ctx, bot[i], x, 210 + wav, 40);
             else baseTile(ctx, '', x, 210 + wav, 40, true, i === cur && Math.sin(t * 8) > 0);
           }
-          txt(ctx, 'A 配 T     C 配 G', w / 2, 40, 22, '#a0559b', 'center', '800');
+          txt(ctx, 'A avec T     C avec G', w / 2, 40, 22, '#a0559b', 'center', '800');
           const prog = bot.filter(Boolean).length / n;
           // 花朵
           const fc = `hsl(${330 - (1 - prog) * 0}, ${prog * 80}%, ${80 - prog * 15}%)`;
           for (let i = 0; i < 6; i++) { const an = i / 6 * Math.PI * 2 + t * 0.3; circle(ctx, w / 2 + Math.cos(an) * 22, 300 + Math.sin(an) * 22, 16, fc); }
           circle(ctx, w / 2, 300, 12, '#ffd23f');
-          txt(ctx, prog < 1 ? '花朵还没有颜色…' : '颜色出现啦！', w / 2, 345, 13, '#7a4a7a');
+          txt(ctx, prog < 1 ? 'Les fleurs n’ont pas encore de couleur…' : 'La couleur apparaît !', w / 2, 345, 13, '#7a4a7a');
         },
       };
     },
@@ -286,23 +286,23 @@ export const ENCOUNTERS = [
 
   // 4 ─ 决策树①
   {
-    id: 'dt1', icon: '♻️', title: '街道垃圾分类', tech: '决策树', level: 1, zone: 'street',
-    npc: '清洁工熊大叔', intro: '街上垃圾太多了！我想做一个分类机器：它只能问一个问题，就把塑料挑出来。该问什么问题呢？',
-    goal: '选一个最好的问题，让所有塑料都进“塑料回收”桶，分类正确率 100%。',
-    note: { title: '决策树 = 一连串“是不是”的问题', text: '就像玩猜谜游戏：问一个好问题，就能把东西分成两堆。问题选得好，分得就准。', real: '医生诊断、银行判断风险、垃圾分类机器都用决策树。' },
+    id: 'dt1', icon: '♻️', title: 'Trier les déchets de la rue', tech: 'Arbre de décision', level: 1, zone: 'street',
+    npc: 'Tonton Ours le balayeur', intro: 'Il y a trop de déchets dans la rue ! Je veux une machine de tri qui pose une seule question pour sortir le plastique. Quelle question doit-elle poser ?',
+    goal: 'Choisis la meilleure question pour que tout le plastique aille dans le bac « plastique » : 100 % de bonnes réponses.',
+    note: { title: 'Arbre de décision = une suite de questions « oui ou non »', text: 'C’est comme un jeu de devinettes : une bonne question coupe les objets en deux tas. Plus la question est bien choisie, plus le tri est juste.', real: 'Les médecins pour un diagnostic, les banques pour évaluer un risque, les machines de tri des déchets utilisent des arbres de décision.' },
     create(api) {
       const items = [
-        { e: '🧴', n: '塑料瓶', plastic: 1, red: 0, round: 0 }, { e: '🛍️', n: '塑料袋', plastic: 1, red: 0, round: 0 },
-        { e: '🍎', n: '苹果核', plastic: 0, red: 1, round: 1 }, { e: '📰', n: '旧报纸', plastic: 0, red: 0, round: 0 },
-        { e: '🔴', n: '塑料球', plastic: 1, red: 1, round: 1 }, { e: '🥫', n: '易拉罐', plastic: 0, red: 1, round: 1 },
-        { e: '🍌', n: '香蕉皮', plastic: 0, red: 0, round: 0 }, { e: '🪀', n: '塑料玩具', plastic: 1, red: 0, round: 1 },
+        { e: '🧴', n: 'Bouteille en plastique', plastic: 1, red: 0, round: 0 }, { e: '🛍️', n: 'Sac plastique', plastic: 1, red: 0, round: 0 },
+        { e: '🍎', n: 'Trognon de pomme', plastic: 0, red: 1, round: 1 }, { e: '📰', n: 'Vieux journal', plastic: 0, red: 0, round: 0 },
+        { e: '🔴', n: 'Balle en plastique', plastic: 1, red: 1, round: 1 }, { e: '🥫', n: 'Canette', plastic: 0, red: 1, round: 1 },
+        { e: '🍌', n: 'Peau de banane', plastic: 0, red: 0, round: 0 }, { e: '🪀', n: 'Jouet en plastique', plastic: 1, red: 0, round: 1 },
       ];
-      const qs = [['是红色的吗？', 'red'], ['是圆的吗？', 'round'], ['是塑料做的吗？', 'plastic']];
+      const qs = [['Est-ce que c’est rouge ?', 'red'], ['Est-ce que c’est rond ?', 'round'], ['Est-ce que c’est en plastique ?', 'plastic']];
       let qi = 0, anim = -1, acc = null;
       return {
         controls: [
-          { type: 'choice', label: '分类机器问的问题', options: () => qs.map((q) => q[0]), get: () => qi, set: (v) => { qi = v; anim = -1; acc = null; }, disabled: () => anim >= 0 && anim < 1.5 },
-          { type: 'button', label: '▶ 开始分类', primary: true, press: () => { anim = 0; acc = null; }, disabled: () => anim >= 0 && anim < 1.5 },
+          { type: 'choice', label: 'La question de la machine de tri', options: () => qs.map((q) => q[0]), get: () => qi, set: (v) => { qi = v; anim = -1; acc = null; }, disabled: () => anim >= 0 && anim < 1.5 },
+          { type: 'button', label: '▶ Lancer le tri', primary: true, press: () => { anim = 0; acc = null; }, disabled: () => anim >= 0 && anim < 1.5 },
         ],
         update(dt) {
           if (anim >= 0 && anim < 1.5) {
@@ -311,8 +311,8 @@ export const ENCOUNTERS = [
               const k = qs[qi][1];
               const right = items.filter((it) => (it[k] === 1) === (it.plastic === 1)).length;
               acc = right / items.length;
-              if (acc === 1) { api.status('全部分对了！“是塑料做的吗？”是最好的问题。', 'ok'); setTimeout(() => api.win('街道变干净啦！'), 600); }
-              else { api.sfx.bad(); api.status(`正确率 ${Math.round(acc * 100)}%。有东西分错了，换个问题试试？`, 'warn'); }
+              if (acc === 1) { api.status('Tout est bien trié ! « Est-ce que c’est en plastique ? » était la meilleure question.', 'ok'); setTimeout(() => api.win('La rue est propre !'), 600); }
+              else { api.sfx.bad(); api.status(`${Math.round(acc * 100)} % de bonnes réponses. Des objets sont mal triés : essaie une autre question ?`, 'warn'); }
             }
           }
         },
@@ -322,9 +322,9 @@ export const ENCOUNTERS = [
           rr(ctx, w / 2 - 120, 18, 240, 46, 14, '#ffd23f', '#c99a00');
           txt(ctx, qs[qi][0], w / 2, 41, 18, '#4a3500', 'center', '800');
           line(ctx, w / 2, 64, 130, 120, '#888', 3); line(ctx, w / 2, 64, w - 130, 120, '#888', 3);
-          txt(ctx, '是 ✔', 170, 90, 14, '#2a8a3a'); txt(ctx, '不是 ✘', w - 170, 90, 14, '#b33');
-          rr(ctx, 50, 250, 160, 90, 12, '#4d96ff', '#2456b8', 3); txt(ctx, '塑料回收桶', 130, 325, 14, '#fff');
-          rr(ctx, w - 210, 250, 160, 90, 12, '#9aa3ad', '#5f6873', 3); txt(ctx, '其他垃圾桶', w - 130, 325, 14, '#fff');
+          txt(ctx, 'Oui ✔', 170, 90, 14, '#2a8a3a'); txt(ctx, 'Non ✘', w - 170, 90, 14, '#b33');
+          rr(ctx, 50, 250, 160, 90, 12, '#4d96ff', '#2456b8', 3); txt(ctx, 'Bac plastique', 130, 325, 14, '#fff');
+          rr(ctx, w - 210, 250, 160, 90, 12, '#9aa3ad', '#5f6873', 3); txt(ctx, 'Autres déchets', w - 130, 325, 14, '#fff');
           items.forEach((it, i) => {
             const yes = it[k] === 1;
             const sx = 60 + i * 62, sy = 170;
@@ -335,7 +335,7 @@ export const ENCOUNTERS = [
             if (anim < 0) txt(ctx, it.n, sx, sy + 26, 11, '#445');
             if (acc !== null) txt(ctx, (yes === (it.plastic === 1)) ? '✔' : '✘', x + 14, y - 14, 14, (yes === (it.plastic === 1)) ? '#2a8a3a' : '#e33', 'center', '800');
           });
-          if (acc !== null) txt(ctx, '正确率 ' + Math.round(acc * 100) + '%', w / 2, 230, 18, acc === 1 ? '#2a8a3a' : '#c33', 'center', '800');
+          if (acc !== null) txt(ctx, 'Bonnes réponses ' + Math.round(acc * 100) + '%', w / 2, 230, 18, acc === 1 ? '#2a8a3a' : '#c33', 'center', '800');
         },
       };
     },
@@ -343,10 +343,10 @@ export const ENCOUNTERS = [
 
   // 5 ─ 线性回归②
   {
-    id: 'lr2', icon: '🌊', title: '河水在上涨', tech: '线性回归', level: 2, zone: 'river',
-    npc: '河边鹅村长', intro: '这十天河水一直在涨，每天量的数字有点乱。如果水位超过 9 米就危险了！帮我预测哪天会超过，好提前让大家搬走。',
-    goal: '调整直线，让“误差”尽量小（绿灯），预测河水哪天超过 9 米警戒线。',
-    note: { title: '数据有噪声也能找到规律', text: '真实数据总是乱乱的。线性回归会找“总误差最小”的那条线。电脑可以一步步自己调，这叫梯度下降。', real: '洪水预警、预测气温上升、估算房价。' },
+    id: 'lr2', icon: '🌊', title: 'La rivière monte', tech: 'Régression linéaire', level: 2, zone: 'river',
+    npc: 'Maire Oie du bord de l’eau', intro: 'Depuis dix jours, la rivière monte et les mesures sont un peu en désordre. Au-dessus de 9 mètres, c’est dangereux ! Aide-moi à prévoir le jour où ça arrivera pour faire partir tout le monde à temps.',
+    goal: 'Ajuste la droite pour que l’« erreur » soit la plus petite possible (voyant vert), et prévois quand la rivière dépassera l’alerte de 9 mètres.',
+    note: { title: 'Même avec du bruit, on trouve la tendance', text: 'Les vraies données sont toujours un peu désordonnées. La régression linéaire cherche la droite avec la plus petite erreur totale. L’ordinateur peut l’ajuster pas à pas tout seul : c’est la descente de gradient.', real: 'Alertes inondation, prévision du réchauffement, estimation du prix des maisons.' },
     create(api) {
       const r = rng(11);
       const pts = Array.from({ length: 10 }, (_, i) => [i + 1, 0.62 * (i + 1) + 1.1 + gauss(r) * 0.45]);
@@ -364,15 +364,15 @@ export const ENCOUNTERS = [
         if (goodEnough() && !auto) {
           solved = true;
           const day = (9 - b) / k;
-          api.status('误差很小了！', 'ok');
-          setTimeout(() => api.win(`预测第 ${Math.ceil(day)} 天水位会超过 9 米，大家提前搬家，河堤也加高啦！`), 600);
+          api.status('L’erreur est toute petite !', 'ok');
+          setTimeout(() => api.win(`Prévision : la rivière dépassera 9 mètres vers le jour ${Math.ceil(day)}. Tout le monde déménage à temps et la digue est rehaussée !`), 600);
         }
       };
       return {
         controls: [
-          { type: 'slider', label: '斜率', min: 0, max: 2, step: 0.02, get: () => k, set: (v) => { k = v; auto = false; check(); }, fmt: (v) => v.toFixed(2) },
-          { type: 'slider', label: '起点', min: -2, max: 6, step: 0.1, get: () => b, set: (v) => { b = v; auto = false; check(); }, fmt: (v) => v.toFixed(1) },
-          { type: 'button', label: () => auto ? '⏸ 电脑学习中…' : '🤖 让电脑自动学习（梯度下降）', press: () => { auto = !auto; } },
+          { type: 'slider', label: 'Pente', min: 0, max: 2, step: 0.02, get: () => k, set: (v) => { k = v; auto = false; check(); }, fmt: (v) => v.toFixed(2) },
+          { type: 'slider', label: 'Point de départ', min: -2, max: 6, step: 0.1, get: () => b, set: (v) => { b = v; auto = false; check(); }, fmt: (v) => v.toFixed(1) },
+          { type: 'button', label: () => auto ? '⏸ L’ordinateur apprend…' : '🤖 Laisser l’ordinateur apprendre (descente de gradient)', press: () => { auto = !auto; } },
         ],
         update(dt) {
           if (auto) {
@@ -382,21 +382,21 @@ export const ENCOUNTERS = [
               k -= 0.004 * gk; b -= 0.06 * gb;
             }
             k = Math.max(0, Math.min(2, k)); b = Math.max(-2, Math.min(6, b));
-            if (goodEnough()) { auto = false; k = +k.toFixed(2); b = +b.toFixed(1); if (!goodEnough()) { k = +kb.toFixed(2); b = +bb0.toFixed(1); } api.status('电脑一步一步把误差变小了！', 'ok'); check(); }
+            if (goodEnough()) { auto = false; k = +k.toFixed(2); b = +b.toFixed(1); if (!goodEnough()) { k = +kb.toFixed(2); b = +bb0.toFixed(1); } api.status('L’ordinateur a réduit l’erreur pas à pas !', 'ok'); check(); }
           }
         },
         draw(ctx, w, h, t) {
           bg(ctx, w, h, '#e6f6ff', '#d3ecff');
-          P.axes(ctx, '第几天', '水位（米）', 2, 2);
+          P.axes(ctx, 'Jour', 'Niveau de l’eau (m)', 2, 2);
           ctx.fillStyle = '#ff5d5d22'; ctx.fillRect(P.X(0), P.Y(12), P.X(16) - P.X(0), P.Y(9) - P.Y(12));
-          line(ctx, P.X(0), P.Y(9), P.X(16), P.Y(9), '#ff5d5d', 2, [6, 4]); txt(ctx, '⚠ 警戒线 9 米', P.X(15.8), P.Y(9) - 10, 12, '#d33', 'right');
+          line(ctx, P.X(0), P.Y(9), P.X(16), P.Y(9), '#ff5d5d', 2, [6, 4]); txt(ctx, '⚠ Alerte 9 mètres', P.X(15.8), P.Y(9) - 10, 12, '#d33', 'right');
           line(ctx, P.X(0), P.Y(b), P.X(16), P.Y(k * 16 + b), '#2d6cdf', 4);
           pts.forEach(([x, y]) => { line(ctx, P.X(x), P.Y(y), P.X(x), P.Y(k * x + b), '#ff8a3d88', 2); circle(ctx, P.X(x), P.Y(y), 6, '#1aa0d8', '#fff'); });
-          if (k > 0.05) { const d = (9 - b) / k; if (d > 0 && d < 16) { circle(ctx, P.X(d), P.Y(9), 8, '#fff', '#d33', 3); txt(ctx, `约第 ${d.toFixed(1)} 天`, P.X(d), P.Y(9) + 20, 13, '#d33'); } }
+          if (k > 0.05) { const d = (9 - b) / k; if (d > 0 && d < 16) { circle(ctx, P.X(d), P.Y(9), 8, '#fff', '#d33', 3); txt(ctx, `vers le jour ${d.toFixed(1)}`, P.X(d), P.Y(9) + 20, 13, '#d33'); } }
           const m = mse(k, b);
           const good = goodEnough();
           rr(ctx, 70, 30, 190, 40, 10, '#ffffffee', '#0002');
-          txt(ctx, '误差', 96, 50, 13, '#334'); bar(ctx, 120, 44, 100, 12, Math.min(1, m / 4), good ? '#36b37e' : '#ff8a3d');
+          txt(ctx, 'Erreur', 96, 50, 13, '#334'); bar(ctx, 120, 44, 100, 12, Math.min(1, m / 4), good ? '#36b37e' : '#ff8a3d');
           circle(ctx, 240, 50, 8, good ? '#36d36e' : '#ff5d5d');
         },
       };
@@ -405,10 +405,10 @@ export const ENCOUNTERS = [
 
   // 6 ─ 强化学习②
   {
-    id: 'rl2', icon: '📦', title: '送货机器人爬楼梯', tech: '强化学习', level: 2, zone: 'delivery',
-    npc: '快递站狐狸姐姐', intro: '我的送货机器人要穿过楼梯把包裹送到门口。可它学了半天，只会在原地转圈刷分！是不是奖励规则写错了？',
-    goal: '修改奖励规则，然后训练机器人，让它真正把包裹送到 🚪。',
-    note: { title: '奖励规则要设计好', text: '机器只会追求分数。如果“走一步”也给分，它就会一直转圈刷分，不去终点。好的奖励让它学会我们真正想要的事。', real: '工程师设计游戏 AI 和机器人时，最重要的工作之一就是设计奖励。' },
+    id: 'rl2', icon: '📦', title: 'Le robot livreur et l’escalier', tech: 'Apprentissage par renforcement', level: 2, zone: 'delivery',
+    npc: 'Renarde du relais colis', intro: 'Mon robot livreur doit traverser l’escalier pour apporter le colis à la porte. Mais après tout cet entraînement, il tourne en rond pour gagner des points ! La règle des récompenses serait-elle mal écrite ?',
+    goal: 'Modifie les règles de récompense, puis entraîne le robot pour qu’il apporte vraiment le colis à la 🚪.',
+    note: { title: 'Bien choisir les récompenses', text: 'Une machine ne cherche que les points. Si chaque pas rapporte un point, elle tourne en rond pour en gagner sans jamais arriver. De bonnes récompenses lui font apprendre ce qu’on veut vraiment.', real: 'Pour créer l’IA des jeux vidéo et des robots, bien concevoir les récompenses est l’un des travaux les plus importants des ingénieurs.' },
     create(api) {
       const grid = ['....#..', '.#..#.G', '.#.....', 'S..#...'];
       const rw = { goal: 5, step: 1, wall: 0 };
@@ -416,23 +416,23 @@ export const ENCOUNTERS = [
       const train = () => {
         res = qlearn(grid, rw, { episodes: 500, eps: 0.25, seed: 5 });
         anim = 0; state = 'run';
-        api.status('训练了 500 次，看看它学会了什么…', '');
+        api.status('Entraîné 500 fois, voyons ce qu’il a appris…', '');
       };
       return {
-        startStatus: '现在“每走一步”给 +1 分。先按训练看看会发生什么？',
+        startStatus: 'Pour l’instant, chaque pas rapporte +1 point. Lance l’entraînement pour voir ce qui se passe ?',
         controls: [
-          { type: 'slider', label: '🚪 送到门口奖励', min: 0, max: 20, step: 1, get: () => rw.goal, set: (v) => { rw.goal = v; } },
-          { type: 'slider', label: '👣 每走一步奖励', min: -2, max: 2, step: 0.5, get: () => rw.step, set: (v) => { rw.step = v; }, fmt: (v) => (v > 0 ? '+' : '') + v },
-          { type: 'slider', label: '🧱 撞墙惩罚', min: -5, max: 0, step: 1, get: () => rw.wall, set: (v) => { rw.wall = v; } },
-          { type: 'button', label: '🏋 训练 500 次', primary: true, press: train, disabled: () => state === 'run' },
+          { type: 'slider', label: '🚪 Récompense : arriver à la porte', min: 0, max: 20, step: 1, get: () => rw.goal, set: (v) => { rw.goal = v; } },
+          { type: 'slider', label: '👣 Récompense : chaque pas', min: -2, max: 2, step: 0.5, get: () => rw.step, set: (v) => { rw.step = v; }, fmt: (v) => (v > 0 ? '+' : '') + v },
+          { type: 'slider', label: '🧱 Punition : se cogner au mur', min: -5, max: 0, step: 1, get: () => rw.wall, set: (v) => { rw.wall = v; } },
+          { type: 'button', label: '🏋 S’entraîner 500 fois', primary: true, press: train, disabled: () => state === 'run' },
         ],
         update(dt) {
           if (state === 'run') {
             anim += dt * 4;
             if (anim >= res.path.length - 1) {
               anim = res.path.length - 1; state = 'done';
-              if (res.reached) { api.status('送到啦！奖励规则改对了！', 'ok'); setTimeout(() => api.win('送货机器人学会爬楼梯送包裹了！'), 600); }
-              else { api.sfx.bad(); api.status(rw.step > 0 ? '它在转圈“刷分”！因为每走一步都加分，永远不到终点更划算。把“每走一步”改成负数试试。' : '还没学会，再调整一下奖励试试？', 'warn'); }
+              if (res.reached) { api.status('Livré ! La règle des récompenses est corrigée !', 'ok'); setTimeout(() => api.win('Le robot livreur sait monter l’escalier avec le colis !'), 600); }
+              else { api.sfx.bad(); api.status(rw.step > 0 ? 'Il tourne en rond pour « gagner des points » ! Comme chaque pas rapporte, ne jamais arriver est plus rentable. Mets « chaque pas » en négatif.' : 'Il n’a pas encore appris : change encore les récompenses ?', 'warn'); }
             }
           }
         },
@@ -449,7 +449,7 @@ export const ENCOUNTERS = [
             emoji(ctx, '🤖', ox + (a[0] + (bq[0] - a[0]) * f) * cs + cs / 2, oy + (a[1] + (bq[1] - a[1]) * f) * cs + cs / 2, 38);
           } else emoji(ctx, '🤖', ox + cs / 2, oy + 3 * cs + cs / 2, 38);
           rr(ctx, 20, 290, w - 40, 58, 10, '#ffffffcc');
-          txt(ctx, `奖励规则：到门口 +${rw.goal}   每一步 ${rw.step > 0 ? '+' : ''}${rw.step}   撞墙 ${rw.wall}`, w / 2, 308, 14, '#553');
+          txt(ctx, `Règles : porte +${rw.goal}   chaque pas ${rw.step > 0 ? '+' : ''}${rw.step}   mur ${rw.wall}`, w / 2, 308, 14, '#553');
           if (res) {
             const c = res.curve; const mx = Math.max(1, ...c.map(Math.abs));
             ctx.strokeStyle = '#4d96ff'; ctx.lineWidth = 1.5; ctx.beginPath();
@@ -462,35 +462,35 @@ export const ENCOUNTERS = [
 
   // 7 ─ 基因工程①
   {
-    id: 'ge1', icon: '🌾', title: '不怕干旱的水稻', tech: '基因工程', level: 1, zone: 'field',
-    npc: '农民羊阿姨', intro: '好久不下雨，水稻都快干死了。听说仙人掌有“抗旱基因”，能把它放进水稻里吗？',
-    goal: '① 从仙人掌 DNA 里剪下正确的基因；② 把它贴进水稻 DNA 的空白处。',
-    note: { title: '基因工程 = 剪切和粘贴基因', text: '基因是 DNA 上的一小段“指令”。科学家可以把一种生物的有用基因，剪下来放进另一种生物里。', real: '抗虫棉花、黄金大米（富含维生素A）、能产胰岛素的细菌。' },
+    id: 'ge1', icon: '🌾', title: 'Le riz qui résiste à la sécheresse', tech: 'Génie génétique', level: 1, zone: 'field',
+    npc: 'Tata Chèvre la fermière', intro: 'Il n’a pas plu depuis longtemps, le riz est presque sec. Il paraît que le cactus a un « gène anti-sécheresse ». On peut le mettre dans le riz ?',
+    goal: '① Découpe le bon gène dans l’ADN du cactus ; ② colle-le dans l’espace libre de l’ADN du riz.',
+    note: { title: 'Génie génétique = couper et coller des gènes', text: 'Un gène est une petite « instruction » sur l’ADN. Les scientifiques peuvent découper un gène utile d’un être vivant et le mettre dans un autre.', real: 'Coton résistant aux insectes, riz doré (riche en vitamine A), bactéries qui fabriquent de l’insuline.' },
     create(api) {
-      const cactus = [['🌵', '长刺基因', '#8bc34a'], ['💧', '抗旱基因', '#29b6f6'], ['🌸', '开花基因', '#f48fb1'], ['🟢', '绿色基因', '#66bb6a']];
-      const spots = ['生长基因的中间', '空白处 ①', '米粒基因的中间', '空白处 ②'];
+      const cactus = [['🌵', 'Gène des épines', '#8bc34a'], ['💧', 'Gène anti-sécheresse', '#29b6f6'], ['🌸', 'Gène des fleurs', '#f48fb1'], ['🟢', 'Gène du vert', '#66bb6a']];
+      const spots = ['Au milieu du gène de croissance', 'Espace libre ①', 'Au milieu du gène du grain', 'Espace libre ②'];
       let step = 0, gi = 0, si = 0, anim = 0;
       const cut = () => {
-        if (gi !== 1) { api.sfx.bad(); api.status(['长刺基因会让水稻长满刺，农民伯伯会被扎到！', '', '开花基因不能帮水稻抗旱哦。', '绿色基因只管颜色，不管喝水。'][gi], 'warn'); return; }
-        step = 1; anim = 0; api.sfx.good(); api.status('剪下来了！现在找个地方贴进水稻 DNA。', 'ok'); api.rebuild();
+        if (gi !== 1) { api.sfx.bad(); api.status(['Le gène des épines couvrirait le riz d’épines : le fermier se piquerait !', '', 'Le gène des fleurs n’aide pas le riz contre la sécheresse.', 'Le gène du vert ne s’occupe que de la couleur, pas de l’eau.'][gi], 'warn'); return; }
+        step = 1; anim = 0; api.sfx.good(); api.status('Découpé ! Maintenant, trouve où le coller dans l’ADN du riz.', 'ok'); api.rebuild();
       };
       const paste = () => {
-        if (si === 0 || si === 2) { api.sfx.bad(); api.status('贴在别的基因中间，会把那个基因弄坏！要贴在空白处。', 'warn'); return; }
-        step = 2; anim = 0; api.status('成功！', 'ok'); api.rebuild();
-        setTimeout(() => api.win('新水稻不怕干旱，田里又绿起来了！'), 1200);
+        if (si === 0 || si === 2) { api.sfx.bad(); api.status('Coller au milieu d’un autre gène le casserait ! Il faut le coller dans un espace libre.', 'warn'); return; }
+        step = 2; anim = 0; api.status('Réussi !', 'ok'); api.rebuild();
+        setTimeout(() => api.win('Le nouveau riz résiste à la sécheresse : les champs redeviennent verts !'), 1200);
       };
       return {
         controls: [
-          { type: 'choice', label: '选择仙人掌的基因', options: () => cactus.map((c) => c[0] + ' ' + c[1]), get: () => gi, set: (v) => { gi = v; }, hidden: () => step !== 0 },
-          { type: 'button', label: '✂ 剪下这个基因', primary: true, press: cut, hidden: () => step !== 0 },
-          { type: 'choice', label: '贴到水稻 DNA 的哪里？', options: () => spots, get: () => si, set: (v) => { si = v; }, hidden: () => step !== 1 },
-          { type: 'button', label: '📌 粘贴进去', primary: true, press: paste, hidden: () => step !== 1 },
+          { type: 'choice', label: 'Choisis un gène du cactus', options: () => cactus.map((c) => c[0] + ' ' + c[1]), get: () => gi, set: (v) => { gi = v; }, hidden: () => step !== 0 },
+          { type: 'button', label: '✂ Découper ce gène', primary: true, press: cut, hidden: () => step !== 0 },
+          { type: 'choice', label: 'Où le coller dans l’ADN du riz ?', options: () => spots, get: () => si, set: (v) => { si = v; }, hidden: () => step !== 1 },
+          { type: 'button', label: '📌 Coller', primary: true, press: paste, hidden: () => step !== 1 },
         ],
         update(dt) { anim += dt; },
         draw(ctx, w, h, t) {
           bg(ctx, w, h, step === 2 ? '#e8ffe0' : '#fff3d6', step === 2 ? '#c9f2b0' : '#f2dcae');
           // 仙人掌 DNA
-          txt(ctx, '🌵 仙人掌的 DNA', 20, 24, 14, '#553', 'left');
+          txt(ctx, '🌵 ADN du cactus', 20, 24, 14, '#553', 'left');
           cactus.forEach((c, i) => {
             const x = 30 + i * 125, y = 40;
             const hide = step > 0 && i === 1;
@@ -499,8 +499,8 @@ export const ENCOUNTERS = [
             else rr(ctx, x, y, 115, 40, 8, null, '#0003', 2);
           });
           // 水稻 DNA
-          txt(ctx, '🌾 水稻的 DNA', 20, 130, 14, '#553', 'left');
-          const segs = [['生长基因', 30, 150], ['', 180, 60], ['米粒基因', 240, 150], ['', 390, 60], ['根基因', 450, 90]];
+          txt(ctx, '🌾 ADN du riz', 20, 130, 14, '#553', 'left');
+          const segs = [['Croissance', 30, 150], ['', 180, 60], ['Grain', 240, 150], ['', 390, 60], ['Racine', 450, 90]];
           const map = { 0: 0, 1: 1, 2: 2, 3: 3 };
           segs.forEach(([n, x, ww], i) => {
             rr(ctx, x, 150, ww, 40, 8, n ? '#c8a165' : '#f6ecd8', '#0002');
@@ -509,7 +509,7 @@ export const ENCOUNTERS = [
           if (step === 1) {
             const pos = [105, 210, 315, 420][si];
             const bob = Math.sin(t * 5) * 4;
-            rr(ctx, pos - 55, 205 + bob, 110, 36, 8, '#29b6f6', '#ff3d7f', 3); txt(ctx, '💧抗旱基因', pos, 223 + bob, 13, '#fff', 'center', '800');
+            rr(ctx, pos - 55, 205 + bob, 110, 36, 8, '#29b6f6', '#ff3d7f', 3); txt(ctx, '💧Anti-sécheresse', pos, 223 + bob, 13, '#fff', 'center', '800');
             txt(ctx, '▲', pos, 198 + bob, 14, '#ff3d7f');
           }
           if (step === 2) { const pos = si === 1 ? 210 : 420; rr(ctx, pos - 30, 150, 60, 40, 8, '#29b6f6', '#fff', 3); txt(ctx, '💧', pos, 170, 18, '#fff'); }
@@ -520,7 +520,7 @@ export const ENCOUNTERS = [
             const hh = 30 + gro * 30;
             for (let j = -1; j <= 1; j++) { line(ctx, x, 345, x + j * 8, 345 - hh + Math.abs(j) * 8, col, 4); }
           }
-          if (step !== 2) txt(ctx, '☀ 好干呀…', w - 60, 280, 14, '#a65');
+          if (step !== 2) txt(ctx, '☀ Quelle sécheresse…', w - 60, 280, 14, '#a65');
         },
       };
     },
@@ -528,10 +528,10 @@ export const ENCOUNTERS = [
 
   // 8 ─ 神经网络①
   {
-    id: 'nn1', icon: '🌳', title: '找出生病的树', tech: '神经网络', level: 1, zone: 'park',
-    npc: '公园松鼠管理员', intro: '公园里有些树生病了，叶子会变黄。我们来做一个最简单的“人工神经元”，让它看叶子的颜色，判断树有没有生病。',
-    goal: '调整“权重”和“偏置”，让神经元把 6 片叶子全部判断正确。',
-    note: { title: '神经元 = 加权打分再判断', text: '神经元把输入乘以“权重”，再加上“偏置”，分数够高就说“是”。调整权重，就是让它学习。', real: '手机识别人脸、相机认出猫狗，都是由很多很多神经元组成的。' },
+    id: 'nn1', icon: '🌳', title: 'Trouver les arbres malades', tech: 'Réseau de neurones', level: 1, zone: 'park',
+    npc: 'Gardien Écureuil du parc', intro: 'Certains arbres du parc sont malades : leurs feuilles jaunissent. Fabriquons le plus simple des « neurones artificiels » : il regarde la couleur d’une feuille et dit si l’arbre est malade.',
+    goal: 'Règle le « poids » et le « biais » pour que le neurone juge correctement les 6 feuilles.',
+    note: { title: 'Neurone = une note pondérée, puis une décision', text: 'Le neurone multiplie l’entrée par un « poids », ajoute un « biais », et répond « oui » si la note est assez haute. Ajuster les poids, c’est apprendre.', real: 'La reconnaissance des visages sur un téléphone ou des chats et des chiens par un appareil photo utilise énormément de neurones.' },
     create(api) {
       const leaves = [[0.1, 0], [0.22, 0], [0.38, 0], [0.62, 1], [0.78, 1], [0.92, 1]];
       let wgt = 1, bias = 0, solved = false;
@@ -540,22 +540,22 @@ export const ENCOUNTERS = [
       const check = () => {
         if (solved) return;
         const ok = leaves.filter(([x, y]) => (out(x) > 0.5 ? 1 : 0) === y).length;
-        if (ok === 6) { solved = true; api.status('6 片叶子全部判断正确！', 'ok'); setTimeout(() => api.win('生病的树被找到了，及时治疗，公园重新变绿！'), 600); }
-        else api.status(`判断对了 ${ok} / 6。黄叶子要说“生病”，绿叶子要说“健康”。`, '');
+        if (ok === 6) { solved = true; api.status('Les 6 feuilles sont bien jugées !', 'ok'); setTimeout(() => api.win('Les arbres malades sont trouvés et soignés à temps : le parc redevient vert !'), 600); }
+        else api.status(`${ok} / 6 bonnes réponses. Une feuille jaune = « malade », une feuille verte = « en bonne santé ».`, '');
       };
       return {
         controls: [
-          { type: 'slider', label: '权重（黄色有多重要）', min: -10, max: 15, step: 0.5, get: () => wgt, set: (v) => { wgt = v; check(); } },
-          { type: 'slider', label: '偏置（门槛）', min: -12, max: 6, step: 0.5, get: () => bias, set: (v) => { bias = v; check(); } },
+          { type: 'slider', label: 'Poids (importance du jaune)', min: -10, max: 15, step: 0.5, get: () => wgt, set: (v) => { wgt = v; check(); } },
+          { type: 'slider', label: 'Biais (seuil)', min: -12, max: 6, step: 0.5, get: () => bias, set: (v) => { bias = v; check(); } },
         ],
         draw(ctx, w, h, t) {
           bg(ctx, w, h, '#effbea', '#dff3d8');
           // 神经元示意图
-          circle(ctx, 90, 90, 32, '#ffd23f', '#b88b00', 3); txt(ctx, '黄色', 90, 84, 14, '#553'); txt(ctx, '程度', 90, 100, 12, '#553');
+          circle(ctx, 90, 90, 32, '#ffd23f', '#b88b00', 3); txt(ctx, 'Niveau', 90, 84, 14, '#553'); txt(ctx, 'de jaune', 90, 100, 12, '#553');
           line(ctx, 122, 90, 238, 90, wgt >= 0 ? '#4d96ff' : '#ff5d5d', 2 + Math.min(12, Math.abs(wgt)));
-          txt(ctx, '× 权重 ' + wgt, 180, 70, 13, '#334');
-          circle(ctx, 280, 90, 40, '#fff', '#7a5cff', 4); txt(ctx, '神经元', 280, 82, 14, '#5a3fd1'); txt(ctx, '+ 偏置 ' + bias, 280, 102, 11, '#5a3fd1');
-          line(ctx, 320, 90, 400, 90, '#7a5cff', 4); txt(ctx, '生病？', 450, 90, 16, '#5a3fd1');
+          txt(ctx, '× poids ' + wgt, 180, 70, 13, '#334');
+          circle(ctx, 280, 90, 40, '#fff', '#7a5cff', 4); txt(ctx, 'Neurone', 280, 82, 14, '#5a3fd1'); txt(ctx, '+ biais ' + bias, 280, 102, 11, '#5a3fd1');
+          line(ctx, 320, 90, 400, 90, '#7a5cff', 4); txt(ctx, 'Malade ?', 450, 90, 16, '#5a3fd1');
           // 叶子
           leaves.forEach(([x, y], i) => {
             const cx = 60 + i * 88, cy = 210;
@@ -565,10 +565,10 @@ export const ENCOUNTERS = [
             line(ctx, 0, -26, 0, 30, '#0003', 2); ctx.restore();
             const o = out(x); const pred = o > 0.5 ? 1 : 0;
             bar(ctx, cx - 30, 255, 60, 10, o, pred ? '#ff8a3d' : '#36b37e');
-            txt(ctx, pred ? '生病' : '健康', cx, 280, 13, pred ? '#d2691e' : '#2a8a3a');
+            txt(ctx, pred ? 'Malade' : 'En forme', cx, 280, 13, pred ? '#d2691e' : '#2a8a3a');
             txt(ctx, pred === y ? '✔' : '✘', cx, 304, 18, pred === y ? '#2a8a3a' : '#e33', 'center', '800');
           });
-          txt(ctx, '分数 = 黄色程度 × 权重 + 偏置，分数大于 0 就判断为“生病”', w / 2, 338, 12, '#445');
+          txt(ctx, 'Note = niveau de jaune × poids + biais ; si la note est plus grande que 0, l’arbre est « malade »', w / 2, 338, 12, '#445');
         },
       };
     },
@@ -576,18 +576,18 @@ export const ENCOUNTERS = [
 
   // 9 ─ 决策树②
   {
-    id: 'dt2', icon: '🏭', title: '回收中心的分类树', tech: '决策树', level: 2, zone: 'recycle',
-    npc: '回收站浣熊站长', intro: '回收中心的垃圾更多更复杂：有塑料、纸、金属，还有脏东西！一个问题不够用了，帮我搭一棵有好几层问题的决策树吧。',
-    goal: '给树上的每个节点选问题，把 12 样东西分进 4 个桶，正确率 100%。',
-    note: { title: '多层决策树', text: '一个问题分不清，就接着问下一个问题。问题的顺序很重要：先问最能分开大家的问题。', real: '电脑通过数据自动“长”出决策树，用来判断邮件是不是垃圾邮件、贷款有没有风险。' },
+    id: 'dt2', icon: '🏭', title: 'L’arbre de tri du centre de recyclage', tech: 'Arbre de décision', level: 2, zone: 'recycle',
+    npc: 'Chef Raton du centre de tri', intro: 'Au centre de recyclage, c’est plus compliqué : plastique, papier, métal, et même des choses sales ! Une seule question ne suffit plus : aide-moi à construire un arbre de décision à plusieurs étages.',
+    goal: 'Choisis une question pour chaque nœud de l’arbre, pour ranger les 12 objets dans les 4 bacs avec 100 % de réussite.',
+    note: { title: 'Arbre de décision à plusieurs étages', text: 'Si une question ne suffit pas, on en pose une autre. L’ordre compte : on pose d’abord la question qui sépare le mieux.', real: 'Les ordinateurs font « pousser » des arbres de décision à partir des données, pour repérer les spams ou évaluer le risque d’un prêt.' },
     create(api) {
-      const L = { p: '塑料', z: '纸类', m: '金属', o: '其他' };
+      const L = { p: 'Plastique', z: 'Papier', m: 'Métal', o: 'Autres' };
       const items = [
         ['🧴', 'plastic', 0, 0, 'p'], ['🍱', 'plastic', 1, 0, 'o'], ['📰', 'paper', 0, 0, 'z'], ['🧻', 'paper', 1, 0, 'o'],
         ['🥫', 'metal', 0, 0, 'm'], ['🍳', 'metal', 0, 1, 'm'], ['📦', 'paper', 0, 1, 'z'], ['🪑', 'plastic', 0, 1, 'p'],
         ['🧽', 'plastic', 1, 0, 'o'], ['🥛', 'paper', 0, 0, 'z'], ['🛍️', 'plastic', 0, 0, 'p'], ['🔩', 'metal', 0, 0, 'm'],
       ].map(([e, mat, dirty, big, lab]) => ({ e, mat, dirty, big, lab }));
-      const Q = [['（不问了，变成桶）', null], ['脏了吗？', (it) => it.dirty], ['是塑料吗？', (it) => it.mat === 'plastic'], ['是纸吗？', (it) => it.mat === 'paper'], ['是金属吗？', (it) => it.mat === 'metal'], ['是大件吗？', (it) => it.big]];
+      const Q = [['(plus de question : c’est un bac)', null], ['C’est sale ?', (it) => it.dirty], ['C’est du plastique ?', (it) => it.mat === 'plastic'], ['C’est du papier ?', (it) => it.mat === 'paper'], ['C’est du métal ?', (it) => it.mat === 'metal'], ['C’est gros ?', (it) => it.big]];
       const q = {}; q[0] = 0;
       let sel = 0, tested = null;
       const isQ = (id) => id < 7 && q[id] > 0;
@@ -600,16 +600,16 @@ export const ENCOUNTERS = [
         return { m, lab };
       };
       const accuracy = () => { const { lab } = leafLabel(); return items.filter((it) => lab[leafOf(it)] === it.lab).length / items.length; };
-      const nodeName = (id) => { const path = []; let c = id; while (c > 0) { const p = Math.floor((c - 1) / 2); path.unshift(c === 2 * p + 1 ? '是' : '否'); c = p; } return '第' + (path.length + 1) + '层' + (path.length ? '·' + path.join('→') : '（树根）'); };
+      const nodeName = (id) => { const path = []; let c = id; while (c > 0) { const p = Math.floor((c - 1) / 2); path.unshift(c === 2 * p + 1 ? 'oui' : 'non'); c = p; } return 'Étage ' + (path.length + 1) + '' + (path.length ? '·' + path.join('→') : ' (racine)'); };
       return {
-        startStatus: '先选一个节点，再选这个节点要问的问题。',
+        startStatus: 'Choisis d’abord un nœud, puis la question qu’il doit poser.',
         controls: [
-          { type: 'choice', label: '选择节点', options: () => active().map(nodeName), get: () => Math.max(0, active().indexOf(sel)), set: (v) => { sel = active()[v]; } },
-          { type: 'choice', label: '这个节点问什么？', options: () => Q.map((x) => x[0]), get: () => q[sel] || 0, set: (v) => { q[sel] = v; for (let id = 0; id < 7; id++) if (!active().includes(id)) delete q[id]; tested = null; } },
-          { type: 'button', label: '▶ 测试分类', primary: true, press: () => {
+          { type: 'choice', label: 'Choisir un nœud', options: () => active().map(nodeName), get: () => Math.max(0, active().indexOf(sel)), set: (v) => { sel = active()[v]; } },
+          { type: 'choice', label: 'Quelle question pour ce nœud ?', options: () => Q.map((x) => x[0]), get: () => q[sel] || 0, set: (v) => { q[sel] = v; for (let id = 0; id < 7; id++) if (!active().includes(id)) delete q[id]; tested = null; } },
+          { type: 'button', label: '▶ Tester le tri', primary: true, press: () => {
             tested = accuracy();
-            if (tested === 1) { api.status('100% 正确！你的决策树太棒了！', 'ok'); setTimeout(() => api.win('回收中心的机器全部正常工作了！'), 600); }
-            else { api.sfx.bad(); api.status(`正确率 ${Math.round(tested * 100)}%。提示：先把“脏的”挑出来，再分材料。`, 'warn'); }
+            if (tested === 1) { api.status('100 % juste ! Ton arbre de décision est génial !', 'ok'); setTimeout(() => api.win('Toutes les machines du centre de recyclage fonctionnent !'), 600); }
+            else { api.sfx.bad(); api.status(`${Math.round(tested * 100)} % de réussite. Astuce : sors d’abord les objets « sales », puis trie par matière.`, 'warn'); }
           } },
         ],
         draw(ctx, w, h, t) {
@@ -619,25 +619,25 @@ export const ENCOUNTERS = [
           const draw = (id) => {
             const [x, y] = pos(id);
             if (isQ(id)) {
-              for (const c of [2 * id + 1, 2 * id + 2]) { const [cx, cy] = pos(c); line(ctx, x, y, cx, cy, '#99a', 2); txt(ctx, c === 2 * id + 1 ? '是' : '否', (x + cx) / 2 - 8, (y + cy) / 2, 11, c === 2 * id + 1 ? '#2a8a3a' : '#b33'); draw(c); }
+              for (const c of [2 * id + 1, 2 * id + 2]) { const [cx, cy] = pos(c); line(ctx, x, y, cx, cy, '#99a', 2); txt(ctx, c === 2 * id + 1 ? 'oui' : 'non', (x + cx) / 2 - 8, (y + cy) / 2, 11, c === 2 * id + 1 ? '#2a8a3a' : '#b33'); draw(c); }
               rr(ctx, x - 52, y - 15, 104, 30, 10, '#ffd23f', id === sel ? '#ff3d7f' : '#b88b00', id === sel ? 4 : 2);
               txt(ctx, Q[q[id]][0], x, y, 13, '#4a3500', 'center', '800');
             } else {
               const l = lab[id]; const cnt = m[id] ? Object.values(m[id]).reduce((a, b) => a + b, 0) : 0;
               const col = { p: '#4d96ff', z: '#c8a165', m: '#9aa3ad', o: '#7d6b5d' }[l] || '#ddd';
               rr(ctx, x - 30, y - 14, 60, 28, 8, col, id === sel ? '#ff3d7f' : '#0002', id === sel ? 4 : 2);
-              txt(ctx, l ? '🗑' + L[l] : '空', x, y, 12, '#fff', 'center', '800');
+              txt(ctx, l ? '🗑' + L[l] : 'vide', x, y, 12, '#fff', 'center', '800');
               if (m[id]) {
                 const its = items.filter((it) => leafOf(it) === id);
                 its.forEach((it, j) => { emoji(ctx, it.e, x - (its.length - 1) * 7 + j * 14, y + 26, 13); if (tested !== null && lab[id] !== it.lab) txt(ctx, '✘', x - (its.length - 1) * 7 + j * 14, y + 40, 10, '#e33'); });
-                txt(ctx, cnt + '件', x, y - 22, 10, '#556');
+                txt(ctx, cnt + ' obj.', x, y - 22, 10, '#556');
               }
             }
           };
           draw(0);
           const acc = accuracy();
-          rr(ctx, w - 150, h - 40, 140, 30, 10, '#fff', '#0002'); txt(ctx, '正确率 ' + Math.round(acc * 100) + '%', w - 80, h - 25, 14, acc === 1 ? '#2a8a3a' : '#c33', 'center', '800');
-          txt(ctx, '要分的东西：' + items.map((i) => i.e).join(''), 12, h - 25, 13, '#334', 'left');
+          rr(ctx, w - 150, h - 40, 140, 30, 10, '#fff', '#0002'); txt(ctx, 'Réussite ' + Math.round(acc * 100) + '%', w - 80, h - 25, 14, acc === 1 ? '#2a8a3a' : '#c33', 'center', '800');
+          txt(ctx, 'Objets à trier :' + items.map((i) => i.e).join(''), 12, h - 25, 13, '#334', 'left');
         },
       };
     },
@@ -645,35 +645,35 @@ export const ENCOUNTERS = [
 
   // 10 ─ 合成生物学①
   {
-    id: 'sb1', icon: '🦠', title: '吃塑料的小细菌', tech: '合成生物学', level: 1, zone: 'harbor',
-    npc: '港口海豹船长', intro: '海里漂着好多塑料垃圾，小鱼都生病了！我们能不能像搭积木一样，设计一种会“吃”塑料的细菌？',
-    goal: '把三块“基因积木”按顺序放好：启动子（开关）→ 吃塑料基因 → 终止子（句号）。',
-    note: { title: '合成生物学 = 用基因积木搭建新功能', text: '启动子像开关，基因是要做的事，终止子像句号。按顺序拼起来，细胞就会按我们的设计工作。', real: '科学家真的找到了能分解塑料的酶（PETase），还用细菌生产药物和环保材料。' },
+    id: 'sb1', icon: '🦠', title: 'La petite bactérie qui mange le plastique', tech: 'Biologie synthétique', level: 1, zone: 'harbor',
+    npc: 'Capitaine Phoque du port', intro: 'La mer est pleine de déchets plastiques et les petits poissons tombent malades ! Peut-on assembler, comme des briques, une bactérie qui « mange » le plastique ?',
+    goal: 'Place les trois « briques de gènes » dans l’ordre : promoteur (interrupteur) → gène mange-plastique → terminateur (point final).',
+    note: { title: 'Biologie synthétique = construire avec des briques de gènes', text: 'Le promoteur est l’interrupteur, le gène est la tâche à faire, le terminateur est le point final. Assemblées dans l’ordre, la cellule fait ce qu’on a conçu.', real: 'Les scientifiques ont vraiment trouvé une enzyme qui décompose le plastique (PETase), et utilisent des bactéries pour fabriquer des médicaments et des matériaux écologiques.' },
     create(api) {
-      const parts = [['❓ 空', '#ddd'], ['▶ 启动子（开关）', '#7ac74f'], ['🍽 吃塑料基因', '#4d96ff'], ['💡 发光基因', '#ffd23f'], ['🦨 臭臭基因', '#a1887f'], ['⏹ 终止子（句号）', '#ff6b6b']];
+      const parts = [['❓ Vide', '#ddd'], ['▶ Promoteur (interrupteur)', '#7ac74f'], ['🍽 Gène mange-plastique', '#4d96ff'], ['💡 Gène lumineux', '#ffd23f'], ['🦨 Gène qui pue', '#a1887f'], ['⏹ Terminateur (point final)', '#ff6b6b']];
       const slot = [0, 0, 0];
       let ok = false, anim = 0;
       const test = () => {
         const s = slot;
-        if (s.includes(0)) { api.sfx.bad(); api.status('还有空的位置，三块积木都要放好。', 'warn'); return; }
-        if (s[0] !== 1) { api.sfx.bad(); api.status('第一块要放“启动子”，它是打开基因的开关！', 'warn'); return; }
-        if (s[2] !== 5) { api.sfx.bad(); api.status('最后一块要放“终止子”，告诉细胞到这里结束。', 'warn'); return; }
-        if (s[1] === 3) { api.sfx.bad(); api.status('细菌会发光了，很好看……可是塑料还在！换成吃塑料的基因。', 'warn'); return; }
-        if (s[1] === 4) { api.sfx.bad(); api.status('哎呀好臭！这个基因可不能用。', 'warn'); return; }
-        if (s[1] !== 2) { api.sfx.bad(); api.status('中间要放真正“干活”的基因。', 'warn'); return; }
-        ok = true; anim = 0; api.status('设计成功！细菌开始吃塑料了！', 'ok');
-        setTimeout(() => api.win('港口的海水变干净了，小鱼回来了！'), 1800);
+        if (s.includes(0)) { api.sfx.bad(); api.status('Il reste une place vide : les trois briques doivent être placées.', 'warn'); return; }
+        if (s[0] !== 1) { api.sfx.bad(); api.status('La première brique doit être le « promoteur » : c’est l’interrupteur qui allume le gène !', 'warn'); return; }
+        if (s[2] !== 5) { api.sfx.bad(); api.status('La dernière brique doit être le « terminateur » : il dit à la cellule que c’est fini.', 'warn'); return; }
+        if (s[1] === 3) { api.sfx.bad(); api.status('La bactérie brille, c’est joli… mais le plastique est toujours là ! Prends le gène mange-plastique.', 'warn'); return; }
+        if (s[1] === 4) { api.sfx.bad(); api.status('Pouah, ça pue ! Ce gène-là, on ne peut pas l’utiliser.', 'warn'); return; }
+        if (s[1] !== 2) { api.sfx.bad(); api.status('Au milieu, il faut le gène qui fait vraiment le travail.', 'warn'); return; }
+        ok = true; anim = 0; api.status('Conception réussie ! La bactérie mange le plastique !', 'ok');
+        setTimeout(() => api.win('L’eau du port est propre, les petits poissons sont revenus !'), 1800);
       };
       return {
         controls: [
-          ...[0, 1, 2].map((i) => ({ type: 'choice', label: `第 ${i + 1} 块积木`, options: () => parts.map((p) => p[0]), get: () => slot[i], set: (v) => { slot[i] = v; ok = false; } })),
-          { type: 'button', label: '🧪 放进细菌里测试', primary: true, press: test },
+          ...[0, 1, 2].map((i) => ({ type: 'choice', label: `Brique ${i + 1}`, options: () => parts.map((p) => p[0]), get: () => slot[i], set: (v) => { slot[i] = v; ok = false; } })),
+          { type: 'button', label: '🧪 Tester dans la bactérie', primary: true, press: test },
         ],
         update(dt) { anim += dt; },
         draw(ctx, w, h, t) {
           bg(ctx, w, h, '#dff4ff', '#a9dcf5');
           // 质粒（DNA 环）
-          txt(ctx, '细菌的基因积木', w / 2, 22, 15, '#235');
+          txt(ctx, 'Les briques de gènes de la bactérie', w / 2, 22, 15, '#235');
           line(ctx, 40, 90, w - 40, 90, '#335', 4);
           slot.forEach((p, i) => {
             const x = 60 + i * 160, y = 60;
@@ -699,10 +699,10 @@ export const ENCOUNTERS = [
 
   // 11 ─ 神经网络②
   {
-    id: 'nn2', icon: '🏥', title: '看懂 X 光片', tech: '神经网络', level: 2, zone: 'hospital',
-    npc: '医院长颈鹿医生', intro: '每天有好多 X 光片要看，医生们忙不过来。病人的阴影大小和亮度混在一起，一条直线分不开。试试多层神经网络吧！',
-    goal: '加一些“隐藏神经元”，开始训练，让判断正确率达到 95%。',
-    note: { title: '多层神经网络', text: '一个神经元只会画直线。很多神经元一层层连起来，就能学会弯弯曲曲的复杂规律。训练就是不断减小错误。', real: 'AI 帮医生看 X 光片、CT，发现肺炎和早期癌症。' },
+    id: 'nn2', icon: '🏥', title: 'Lire les radios', tech: 'Réseau de neurones', level: 2, zone: 'hospital',
+    npc: 'Docteur Girafe de l’hôpital', intro: 'Il y a tant de radios à lire chaque jour que les médecins sont débordés. La taille et la luminosité des ombres sont mélangées : une seule droite ne peut pas les séparer. Essayons un réseau de neurones à plusieurs couches !',
+    goal: 'Ajoute des « neurones cachés », lance l’entraînement et atteins 95 % de bonnes réponses.',
+    note: { title: 'Réseau de neurones à plusieurs couches', text: 'Un seul neurone ne trace qu’une droite. Beaucoup de neurones reliés en couches apprennent des règles toutes tordues. S’entraîner, c’est réduire les erreurs encore et encore.', real: 'L’IA aide les médecins à lire les radios et les scanners, et à repérer les pneumonies et les cancers débutants.' },
     create(api) {
       const r = rng(21);
       const data = [];
@@ -740,11 +740,11 @@ export const ENCOUNTERS = [
       const img = hctx.createImageData(48, 48);
       let lastHeat = -1;
       return {
-        startStatus: '现在没有隐藏神经元，只能画一条直线。先训练试试？',
+        startStatus: 'Pas encore de neurone caché : on ne peut tracer qu’une droite. Essaie d’entraîner ?',
         controls: [
-          { type: 'slider', label: '隐藏神经元个数', min: 0, max: 8, step: 1, get: () => H, set: (v) => { H = v; training = false; init(); } },
-          { type: 'button', label: () => training ? '⏸ 暂停训练' : '▶ 开始训练', primary: true, press: () => { training = !training; } },
-          { type: 'button', label: '🔄 重新随机开始', press: () => { training = false; init(); } },
+          { type: 'slider', label: 'Nombre de neurones cachés', min: 0, max: 8, step: 1, get: () => H, set: (v) => { H = v; training = false; init(); } },
+          { type: 'button', label: () => training ? '⏸ Pause' : '▶ Lancer l’entraînement', primary: true, press: () => { training = !training; } },
+          { type: 'button', label: '🔄 Recommencer au hasard', press: () => { training = false; init(); } },
         ],
         update(dt) {
           if (!training || solved) return;
@@ -752,9 +752,9 @@ export const ENCOUNTERS = [
           for (let i = 0; i < 25; i++) { l = trainStep(H === 0 ? 0.8 : 1.2); epochs++; }
           losses.push(l); if (losses.length > 200) losses.shift();
           acc = evalAcc();
-          if (acc >= 0.95) { solved = true; training = false; api.status(`正确率 ${Math.round(acc * 100)}%！网络学会了！`, 'ok'); setTimeout(() => api.win('AI 帮医生看 X 光片，病人更快得到治疗！'), 700); }
-          else if (H === 0 && epochs > 1500) api.status('一条直线最多只能分对一部分……加几个隐藏神经元试试！', 'warn');
-          else if (H > 0 && epochs > 6000) api.status('有点卡住了，试试“重新随机开始”或者多加几个神经元。', 'warn');
+          if (acc >= 0.95) { solved = true; training = false; api.status(`${Math.round(acc * 100)} % de bonnes réponses ! Le réseau a appris !`, 'ok'); setTimeout(() => api.win('L’IA aide les médecins à lire les radios : les patients sont soignés plus vite !'), 700); }
+          else if (H === 0 && epochs > 1500) api.status('Une droite ne peut en séparer qu’une partie… ajoute quelques neurones cachés !', 'warn');
+          else if (H > 0 && epochs > 6000) api.status('Ça bloque un peu : essaie « Recommencer au hasard » ou ajoute des neurones.', 'warn');
         },
         draw(ctx, w, h, t) {
           bg(ctx, w, h, '#f1f4ff', '#e6ecff');
@@ -774,22 +774,22 @@ export const ENCOUNTERS = [
             const right = (fwd(x, y).o > 0.5 ? 1 : 0) === l;
             circle(ctx, px, py, 5, l ? '#e53935' : '#2e7d32', right ? '#fff' : '#000', right ? 1.5 : 3);
           });
-          txt(ctx, '阴影大小 →', box.x + box.s / 2, box.y + box.s + 14, 11, '#556');
+          txt(ctx, 'Taille de l’ombre →', box.x + box.s / 2, box.y + box.s + 14, 11, '#556');
           // 网络结构
           const nx = 350;
-          txt(ctx, '网络结构', nx + 90, 30, 13, '#334');
+          txt(ctx, 'Structure du réseau', nx + 90, 30, 13, '#334');
           const inY = [90, 150], hy = (j) => 50 + (j + 0.5) * (180 / Math.max(1, H));
           inY.forEach((y) => circle(ctx, nx + 10, y, 10, '#ffd23f'));
           for (let j = 0; j < H; j++) { inY.forEach((y) => line(ctx, nx + 10, y, nx + 90, hy(j), '#7a5cff66', 1.5)); line(ctx, nx + 90, hy(j), nx + 170, 120, '#7a5cff66', 1.5); circle(ctx, nx + 90, hy(j), 9, '#b9a8ff'); }
           if (H === 0) inY.forEach((y) => line(ctx, nx + 10, y, nx + 170, 120, '#7a5cff66', 2));
           circle(ctx, nx + 170, 120, 12, '#ff8a3d');
-          txt(ctx, '输入', nx + 10, 175, 11, '#556'); txt(ctx, '隐藏层 ' + H, nx + 90, 245, 11, '#556'); txt(ctx, '肺炎?', nx + 170, 145, 11, '#556');
+          txt(ctx, 'Entrées', nx + 10, 175, 11, '#556'); txt(ctx, 'Couche cachée ' + H, nx + 90, 245, 11, '#556'); txt(ctx, 'Pneumonie ?', nx + 170, 145, 11, '#556');
           // 指标
-          txt(ctx, '正确率 ' + Math.round(acc * 100) + '%', nx + 90, 272, 18, acc >= 0.95 ? '#2a8a3a' : '#334', 'center', '800');
+          txt(ctx, 'Réussite ' + Math.round(acc * 100) + '%', nx + 90, 272, 18, acc >= 0.95 ? '#2a8a3a' : '#334', 'center', '800');
           bar(ctx, nx, 288, 180, 10, acc, acc >= 0.95 ? '#36b37e' : '#7a5cff');
           line(ctx, nx + 180 * 0.95, 284, nx + 180 * 0.95, 302, '#e55', 2);
-          if (losses.length > 1) { const mx = Math.max(...losses); ctx.strokeStyle = '#ff5d5d'; ctx.lineWidth = 2; ctx.beginPath(); losses.forEach((v, i) => { const x = nx + i / 200 * 180, y = 345 - v / mx * 30; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); txt(ctx, '错误（越低越好）', nx + 90, 352, 10, '#a55'); }
-          circle(ctx, 30, 340, 5, '#e53935'); txt(ctx, '肺炎', 40, 340, 11, '#334', 'left'); circle(ctx, 90, 340, 5, '#2e7d32'); txt(ctx, '健康', 100, 340, 11, '#334', 'left');
+          if (losses.length > 1) { const mx = Math.max(...losses); ctx.strokeStyle = '#ff5d5d'; ctx.lineWidth = 2; ctx.beginPath(); losses.forEach((v, i) => { const x = nx + i / 200 * 180, y = 345 - v / mx * 30; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); txt(ctx, 'Erreur (plus c’est bas, mieux c’est)', nx + 90, 352, 10, '#a55'); }
+          circle(ctx, 30, 340, 5, '#e53935'); txt(ctx, 'Pneumonie', 40, 340, 11, '#334', 'left'); circle(ctx, 90, 340, 5, '#2e7d32'); txt(ctx, 'En forme', 100, 340, 11, '#334', 'left');
         },
       };
     },
@@ -797,10 +797,10 @@ export const ENCOUNTERS = [
 
   // 12 ─ 数字生物学①
   {
-    id: 'db1', icon: '💻', title: '电脑里的药物实验', tech: '数字生物学', level: 1, zone: 'lab',
-    npc: '实验室猫头鹰博士', intro: '我们有一种新药能杀死坏细菌，可是药太多会伤害好细胞，太少又杀不死细菌。先在电脑里做“虚拟实验”，找到最合适的用法！',
-    goal: '选择药量和吃药天数，在电脑里模拟：细菌清零，同时好细胞保持在 70% 以上。',
-    note: { title: '数字生物学 = 在电脑里做生物实验', text: '把细胞和药物写成数学模型，电脑一秒钟就能试几千次，再把最好的方案拿去真实实验。', real: '药厂用电脑模拟筛选新药、预测药物剂量，节省很多时间和动物实验。' },
+    id: 'db1', icon: '💻', title: 'Le test de médicament dans l’ordinateur', tech: 'Biologie numérique', level: 1, zone: 'lab',
+    npc: 'Professeur Hibou du labo', intro: 'Nous avons un nouveau médicament qui tue les mauvaises bactéries. Mais trop de médicament abîme les bonnes cellules, et pas assez ne tue pas les bactéries. Faisons d’abord une « expérience virtuelle » dans l’ordinateur pour trouver le bon dosage !',
+    goal: 'Choisis la dose et le nombre de jours, puis simule : zéro bactérie, et les bonnes cellules restent au-dessus de 70 %.',
+    note: { title: 'Biologie numérique = faire des expériences de biologie dans l’ordinateur', text: 'On décrit les cellules et le médicament avec un modèle mathématique : l’ordinateur fait des milliers d’essais en une seconde, puis on teste la meilleure idée pour de vrai.', real: 'Les laboratoires pharmaceutiques simulent sur ordinateur pour trier de nouveaux médicaments et prévoir les doses, ce qui économise du temps et des expériences sur les animaux.' },
     create(api) {
       let dose = 2, di = 0, res = null, scan = null, anim = 0;
       const daysOpt = [3, 5, 7];
@@ -815,22 +815,22 @@ export const ENCOUNTERS = [
       };
       const run = () => {
         res = sim(dose, daysOpt[di]); anim = 0;
-        if (res.ok) { api.status(`细菌清零，好细胞最低 ${Math.round(res.minH)}%。找到好方案了！`, 'ok'); setTimeout(() => api.win('新药的用法找到了，可以安全地帮助病人！'), 2200); }
-        else if (!res.cured) api.status(`细菌没杀完，又长回来了！药量太少或天数太短。`, 'warn');
-        else api.status(`细菌杀死了，可好细胞只剩 ${Math.round(res.minH)}%，药太猛了！`, 'warn');
+        if (res.ok) { api.status(`Zéro bactérie, bonnes cellules au minimum à ${Math.round(res.minH)} %. Bon traitement trouvé !`, 'ok'); setTimeout(() => api.win('Le bon usage du médicament est trouvé : il peut aider les malades sans danger !'), 2200); }
+        else if (!res.cured) api.status(`Les bactéries ne sont pas toutes mortes et elles repoussent ! Dose trop faible ou pas assez de jours.`, 'warn');
+        else api.status(`Les bactéries sont mortes, mais il ne reste que ${Math.round(res.minH)} % de bonnes cellules : le médicament est trop fort !`, 'warn');
       };
       return {
         controls: [
-          { type: 'slider', label: '💊 每天药量（毫克）', min: 0, max: 10, step: 1, get: () => dose, set: (v) => { dose = v; } },
-          { type: 'choice', label: '📅 吃药天数', options: () => daysOpt.map((d) => d + ' 天'), get: () => di, set: (v) => { di = v; } },
-          { type: 'button', label: '💻 电脑模拟', primary: true, press: run },
-          { type: 'button', label: '🔍 一次模拟所有药量', press: () => { scan = Array.from({ length: 11 }, (_, d) => sim(d, daysOpt[di])); api.status('电脑一下子试了 11 种药量！看看哪个是绿色的 ✔，再选它去模拟。', ''); } },
+          { type: 'slider', label: '💊 Dose par jour (mg)', min: 0, max: 10, step: 1, get: () => dose, set: (v) => { dose = v; } },
+          { type: 'choice', label: '📅 Nombre de jours', options: () => daysOpt.map((d) => d + ' j'), get: () => di, set: (v) => { di = v; } },
+          { type: 'button', label: '💻 Simuler', primary: true, press: run },
+          { type: 'button', label: '🔍 Simuler toutes les doses d’un coup', press: () => { scan = Array.from({ length: 11 }, (_, d) => sim(d, daysOpt[di])); api.status('L’ordinateur a essayé 11 doses d’un coup ! Regarde laquelle est verte ✔, puis choisis-la pour la simuler.', ''); } },
         ],
         update(dt) { anim += dt; },
         draw(ctx, w, h, t) {
           bg(ctx, w, h, '#f3f0ff', '#e7f6ff');
           const P = plotter({ x: 50, y: 20, w: 300, h: 220 }, 0, 14, 0, 100);
-          P.axes(ctx, '天', '数量', 2, 25);
+          P.axes(ctx, 'Jours', 'Quantité', 2, 25);
           line(ctx, P.X(0), P.Y(70), P.X(14), P.Y(70), '#36b37e', 1.5, [5, 4]); txt(ctx, '70%', P.X(14) + 4, P.Y(70), 10, '#2a8a3a', 'left');
           if (res) {
             const n = Math.min(14, Math.floor(anim * 8) + 1);
@@ -840,7 +840,7 @@ export const ENCOUNTERS = [
             }
             ctx.fillStyle = '#7a5cff22'; ctx.fillRect(P.X(0), P.Y(100), P.X(daysOpt[di]) - P.X(0), P.Y(0) - P.Y(100));
           }
-          txt(ctx, '🦠 坏细菌', 380, 40, 13, '#e53935', 'left'); txt(ctx, '💚 好细胞', 380, 62, 13, '#2e7d32', 'left'); txt(ctx, '紫色 = 吃药的日子', 380, 84, 12, '#7a5cff', 'left');
+          txt(ctx, '🦠 Mauvaises bactéries', 380, 40, 13, '#e53935', 'left'); txt(ctx, '💚 Bonnes cellules', 380, 62, 13, '#2e7d32', 'left'); txt(ctx, 'Violet = jours de traitement', 380, 84, 12, '#7a5cff', 'left');
           // 细胞小动画
           for (let i = 0; i < 12; i++) {
             const bad = res ? (res.tr[Math.min(13, Math.floor(anim * 8))][0] > i * 6) : i < 6;
@@ -848,11 +848,11 @@ export const ENCOUNTERS = [
             emoji(ctx, bad ? '🦠' : '🟢', x, y, 22);
           }
           if (scan) {
-            txt(ctx, `${daysOpt[di]} 天，不同药量的模拟结果：`, 20, 275, 12, '#334', 'left');
+            txt(ctx, `${daysOpt[di]} jours, résultats pour chaque dose :`, 20, 275, 12, '#334', 'left');
             scan.forEach((s, d) => {
               const x = 30 + d * 47;
               rr(ctx, x, 290, 40, 40, 8, s.ok ? '#c8f7c5' : '#ffd6d6', d === dose ? '#7a5cff' : '#0002', d === dose ? 3 : 1);
-              txt(ctx, d + 'mg', x + 20, 302, 11, '#334'); txt(ctx, s.ok ? '✔' : (s.cured ? '伤' : '✘'), x + 20, 320, 13, s.ok ? '#2a8a3a' : '#c33', 'center', '800');
+              txt(ctx, d + 'mg', x + 20, 302, 11, '#334'); txt(ctx, s.ok ? '✔' : (s.cured ? '!' : '✘'), x + 20, 320, 13, s.ok ? '#2a8a3a' : '#c33', 'center', '800');
             });
           }
         },
@@ -862,35 +862,35 @@ export const ENCOUNTERS = [
 
   // 13 ─ DNA② / 基因工程②
   {
-    id: 'dna2', icon: '🧬', title: '修好出错的基因', tech: 'DNA · 基因编辑', level: 2, zone: 'clinic',
-    npc: '基因诊所熊猫医生', intro: '小兔子乐乐生病了，因为它的一个基因里有两个“字母”写错了。我们用基因剪刀（CRISPR）找到错的地方，把它改正确！',
-    goal: '对比健康的基因和乐乐的基因，找到 2 个不一样的字母，改成正确的。',
-    note: { title: '基因编辑 = 修改 DNA 上的字母', text: '一个字母写错，就可能让身体生病。CRISPR 像一把精确的剪刀，能找到那个位置，剪开并换上正确的字母。', real: '科学家已经用基因编辑治疗镰刀型贫血症等遗传病。' },
+    id: 'dna2', icon: '🧬', title: 'Réparer un gène abîmé', tech: 'ADN · Édition génétique', level: 2, zone: 'clinic',
+    npc: 'Docteur Panda de la clinique génétique', intro: 'Le petit lapin Lulu est malade, parce que deux « lettres » d’un de ses gènes sont mal écrites. Avec les ciseaux génétiques (CRISPR), trouvons les erreurs et corrigeons-les !',
+    goal: 'Compare le gène sain et le gène de Lulu, trouve les 2 lettres différentes et remplace-les par les bonnes.',
+    note: { title: 'Édition génétique = corriger des lettres de l’ADN', text: 'Une seule lettre fausse peut rendre malade. CRISPR est comme une paire de ciseaux très précise : elle trouve l’endroit, coupe et remplace par la bonne lettre.', real: 'Les scientifiques utilisent déjà l’édition génétique pour soigner des maladies héréditaires comme la drépanocytose.' },
     create(api) {
       const good = 'ATGGCTTACGATCGTA'.split('');
       const pat = good.slice(); pat[4] = 'A'; pat[11] = 'G';
       let pos = 0, mag = false, fixed = 0, done = false, cut = -1, cutT = 0;
       const put = (b) => {
         if (done) return;
-        if (pat[pos] === good[pos]) { api.sfx.bad(); api.status(`第 ${pos + 1} 个字母本来就是对的，不用改哦。`, 'warn'); return; }
-        if (b !== good[pos]) { api.sfx.bad(); api.status(`改成 ${b} 不对，看看上面健康基因这个位置是什么？`, 'warn'); return; }
+        if (pat[pos] === good[pos]) { api.sfx.bad(); api.status(`La lettre n°${pos + 1} était déjà correcte, pas besoin de la changer.`, 'warn'); return; }
+        if (b !== good[pos]) { api.sfx.bad(); api.status(`${b} n’est pas la bonne lettre : regarde ce qu’il y a à cet endroit dans le gène sain, en haut.`, 'warn'); return; }
         cut = pos; cutT = 0; pat[pos] = b; fixed++; api.sfx.good();
-        if (fixed >= 2) { done = true; api.status('两个错误都修好了！', 'ok'); setTimeout(() => api.win('乐乐的病好了，蹦蹦跳跳地回家了！'), 1200); }
-        else api.status('修好一个！还有一个错误。', 'ok');
+        if (fixed >= 2) { done = true; api.status('Les deux erreurs sont réparées !', 'ok'); setTimeout(() => api.win('Lulu est guéri et rentre chez lui en sautillant !'), 1200); }
+        else api.status('Une de réparée ! Il reste une erreur.', 'ok');
       };
       return {
-        startStatus: '移动基因剪刀到写错的位置。看不出来？试试放大镜！',
+        startStatus: 'Déplace les ciseaux génétiques sur la lettre fausse. Tu ne vois pas ? Essaie la loupe !',
         controls: [
-          { type: 'slider', label: '✂ 基因剪刀的位置', min: 1, max: 16, step: 1, get: () => pos + 1, set: (v) => { pos = v - 1; } },
-          ...['A', 'T', 'C', 'G'].map((b) => ({ type: 'button', label: `改成 ${b}`, press: () => put(b) })),
-          { type: 'button', label: '🔍 放大镜（标出不同）', press: () => { mag = true; api.status('红框就是和健康基因不一样的地方！', ''); } },
+          { type: 'slider', label: '✂ Position des ciseaux', min: 1, max: 16, step: 1, get: () => pos + 1, set: (v) => { pos = v - 1; } },
+          ...['A', 'T', 'C', 'G'].map((b) => ({ type: 'button', label: `Remplacer par ${b}`, press: () => put(b) })),
+          { type: 'button', label: '🔍 Loupe (montrer les différences)', press: () => { mag = true; api.status('Les cadres rouges montrent où le gène est différent du gène sain !', ''); } },
         ],
         update(dt) { cutT += dt; },
         draw(ctx, w, h, t) {
           bg(ctx, w, h, '#f0fff8', '#e5f3ff');
           const gap = 32, x0 = w / 2 - 7.5 * gap;
-          txt(ctx, '健康的基因', 20, 50, 13, '#2a8a3a', 'left');
-          txt(ctx, '乐乐的基因', 20, 150, 13, '#b33', 'left');
+          txt(ctx, 'Gène sain', 20, 50, 13, '#2a8a3a', 'left');
+          txt(ctx, 'Gène de Lulu', 20, 150, 13, '#b33', 'left');
           for (let i = 0; i < 16; i++) {
             const x = x0 + i * gap;
             baseTile(ctx, good[i], x, 80, 28);
@@ -904,7 +904,7 @@ export const ENCOUNTERS = [
           line(ctx, sx, 160, sx, 215, '#ff3d7f88', 2, [3, 3]);
           rr(ctx, 30, 270, w - 60, 70, 12, '#ffffffcc');
           emoji(ctx, done ? '🐰' : '🤒', 80, 305, 40);
-          txt(ctx, done ? '乐乐恢复健康啦！' : `已修好 ${fixed} / 2`, 120, 305, 16, done ? '#2a8a3a' : '#445', 'left');
+          txt(ctx, done ? 'Lulu est guéri !' : `Réparées : ${fixed} / 2`, 120, 305, 16, done ? '#2a8a3a' : '#445', 'left');
         },
       };
     },
@@ -912,24 +912,24 @@ export const ENCOUNTERS = [
 
   // 14 ─ 强化学习③（双人合作）
   {
-    id: 'rl3', icon: '⛰️', title: '山里的救援机器人', tech: '强化学习', level: 3, zone: 'mountain',
-    npc: '登山队鹿队长', intro: '山上有小动物受伤了！救援机器人要找到路，还要躲开落石区。小蓝负责设计奖励，小黄负责安排训练，你们一起把它训练好！',
-    goal: '让机器人到达伤员 🆘，而且一次都不经过落石区 🪨。（双人时：小蓝调奖励，小黄调训练）',
-    note: { title: '团队合作训练 AI', text: '奖励告诉 AI 什么是好、什么是危险；“探索”让它敢去试新路；训练次数够多它才学得会。三样都要调好。', real: '救援机器人、火星车、无人机送药，都要在危险环境中学会安全地找路。' },
+    id: 'rl3', icon: '⛰️', title: 'Le robot sauveteur de la montagne', tech: 'Apprentissage par renforcement', level: 3, zone: 'mountain',
+    npc: 'Capitaine Cerf de l’équipe de montagne', intro: 'Un petit animal est blessé dans la montagne ! Le robot sauveteur doit trouver le chemin en évitant les chutes de pierres. Bleuet s’occupe des récompenses, Citron de l’entraînement : entraînez-le ensemble !',
+    goal: 'Le robot doit atteindre le blessé 🆘 sans jamais passer par les chutes de pierres 🪨. (À deux : Bleuet règle les récompenses, Citron l’entraînement.)',
+    note: { title: 'Entraîner une IA en équipe', text: 'La récompense dit à l’IA ce qui est bien et ce qui est dangereux ; l’« exploration » lui donne le courage d’essayer de nouveaux chemins ; et il faut assez d’entraînement pour qu’elle apprenne. Il faut bien régler les trois.', real: 'Robots sauveteurs, rovers sur Mars, drones qui livrent des médicaments : tous doivent apprendre à trouver un chemin sûr dans des endroits dangereux.' },
     create(api) {
       const grid = ['S....#...', '.RRR.#.#.', '.R.R...#.', '...RRR.#.', '.#.....RG', '.#.#####.'];
       const rw = { goal: 10, step: -0.2, wall: -1, rock: 0 };
       let eps = 0.1, eps2 = 20, res = null, anim = 0, state = 'idle';
       return {
-        startStatus: '现在落石区不扣分，训练次数也很少。先试试看？',
+        startStatus: 'Pour l’instant, les pierres ne coûtent aucun point et il y a très peu d’entraînement. Essaie pour voir ?',
         controls: [
-          { type: 'slider', label: '🆘 找到伤员奖励', min: 0, max: 20, step: 1, owner: 1, get: () => rw.goal, set: (v) => { rw.goal = v; } },
-          { type: 'slider', label: '🪨 落石区惩罚', min: -10, max: 0, step: 1, owner: 1, get: () => rw.rock, set: (v) => { rw.rock = v; } },
-          { type: 'slider', label: '🧭 探索程度', min: 0, max: 0.6, step: 0.05, owner: 2, get: () => eps, set: (v) => { eps = v; }, fmt: (v) => Math.round(v * 100) + '%' },
-          { type: 'slider', label: '🏋 训练次数', min: 20, max: 1500, step: 20, owner: 2, get: () => eps2, set: (v) => { eps2 = v; } },
-          { type: 'button', label: '🚁 开始训练并出发', primary: true, disabled: () => state === 'run', press: () => {
+          { type: 'slider', label: '🆘 Récompense : trouver le blessé', min: 0, max: 20, step: 1, owner: 1, get: () => rw.goal, set: (v) => { rw.goal = v; } },
+          { type: 'slider', label: '🪨 Punition : chute de pierres', min: -10, max: 0, step: 1, owner: 1, get: () => rw.rock, set: (v) => { rw.rock = v; } },
+          { type: 'slider', label: '🧭 Exploration', min: 0, max: 0.6, step: 0.05, owner: 2, get: () => eps, set: (v) => { eps = v; }, fmt: (v) => Math.round(v * 100) + '%' },
+          { type: 'slider', label: '🏋 Nombre d’entraînements', min: 20, max: 1500, step: 20, owner: 2, get: () => eps2, set: (v) => { eps2 = v; } },
+          { type: 'button', label: '🚁 S’entraîner et partir', primary: true, disabled: () => state === 'run', press: () => {
             res = qlearn(grid, rw, { episodes: eps2, eps, maxSteps: 60, alpha: 0.5, gamma: 0.95, seed: 13 });
-            anim = 0; state = 'run'; api.status(`训练了 ${eps2} 次，出发！`, '');
+            anim = 0; state = 'run'; api.status(`Entraîné ${eps2} fois, c’est parti !`, '');
           } },
         ],
         update(dt) {
@@ -937,9 +937,9 @@ export const ENCOUNTERS = [
           anim += dt * 5;
           if (anim >= res.path.length - 1) {
             anim = res.path.length - 1; state = 'done';
-            if (res.reached && res.rocks === 0) { api.status('安全到达！你们配合得太好了！', 'ok'); setTimeout(() => api.win('受伤的小动物得救了！'), 700); }
-            else if (res.reached) { api.sfx.bad(); api.status(`找到伤员了，可是经过了 ${res.rocks} 次落石区，太危险！给落石区加点惩罚。`, 'warn'); }
-            else { api.sfx.bad(); api.status(eps2 < 100 ? '训练次数太少，它还没学会。小黄，多训练几次！' : '还没找到伤员，调一调奖励和探索程度试试。', 'warn'); }
+            if (res.reached && res.rocks === 0) { api.status('Arrivé sain et sauf ! Quelle belle équipe !', 'ok'); setTimeout(() => api.win('Le petit animal blessé est sauvé !'), 700); }
+            else if (res.reached) { api.sfx.bad(); api.status(`Il a trouvé le blessé, mais il est passé ${res.rocks} fois par les chutes de pierres : trop dangereux ! Ajoute une punition pour les pierres.`, 'warn'); }
+            else { api.sfx.bad(); api.status(eps2 < 100 ? 'Pas assez d’entraînement, il n’a pas encore appris. Citron, entraîne-le plus !' : 'Il n’a pas encore trouvé le blessé : règle les récompenses et l’exploration.', 'warn'); }
           }
         },
         draw(ctx, w, h, t) {
@@ -952,7 +952,7 @@ export const ENCOUNTERS = [
           if (res) { ctx.strokeStyle = '#ff8a3d99'; ctx.lineWidth = 4; ctx.beginPath(); p.slice(0, i + 1).forEach(([x, y], j) => { const px = ox + x * cs + cs / 2, py = oy + y * cs + cs / 2; j ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.stroke(); }
           emoji(ctx, '🤖', ox + (a[0] + (b[0] - a[0]) * f) * cs + cs / 2, oy + (a[1] + (b[1] - a[1]) * f) * cs + cs / 2, 32);
           rr(ctx, 14, 330, w - 28, 26, 8, '#ffffffcc');
-          txt(ctx, `小蓝：伤员 +${rw.goal}  落石 ${rw.rock}    小黄：探索 ${Math.round(eps * 100)}%  训练 ${eps2} 次    每一步 -0.2`, w / 2, 343, 12, '#334');
+          txt(ctx, `Bleuet : blessé +${rw.goal}  pierres ${rw.rock}    Citron : exploration ${Math.round(eps * 100)} %  entraînement ${eps2} fois    chaque pas -0,2`, w / 2, 343, 12, '#334');
         },
       };
     },
@@ -960,10 +960,10 @@ export const ENCOUNTERS = [
 
   // 15 ─ 最终挑战：综合
   {
-    id: 'final', icon: '🌍', title: '打败新病毒', tech: 'AI + 数字生物学 + 合成生物学', level: 3, zone: 'plaza',
-    npc: '市长大象爷爷', intro: '不好了！城里出现了一种新病毒。我们要用学过的所有本领：AI 预测传播，电脑设计疫苗，再让细胞工厂大量生产！',
-    goal: '完成三步：① 预测并控制传播 ② 设计能抓住病毒的抗体 ③ 搭建疫苗工厂。',
-    note: { title: '科技一起合作，保护所有人', text: 'AI 帮我们看见未来，数字生物学帮我们在电脑里设计，合成生物学帮我们制造。科学让世界更美好！', real: '新冠疫苗的研发就用到了传播预测模型、电脑设计蛋白质和细胞大规模生产。' },
+    id: 'final', icon: '🌍', title: 'Vaincre le nouveau virus', tech: 'IA + biologie numérique + biologie synthétique', level: 3, zone: 'plaza',
+    npc: 'Papi Éléphant le maire', intro: 'Catastrophe ! Un nouveau virus est apparu en ville. Utilisons tout ce que nous avons appris : l’IA prévoit la contagion, l’ordinateur conçoit le vaccin, et une usine de cellules le fabrique en grande quantité !',
+    goal: 'Trois étapes : ① prévoir et freiner la contagion ② concevoir un anticorps qui attrape le virus ③ construire l’usine de vaccins.',
+    note: { title: 'Les sciences s’unissent pour protéger tout le monde', text: 'L’IA nous aide à voir l’avenir, la biologie numérique à concevoir dans l’ordinateur, la biologie synthétique à fabriquer. La science rend le monde meilleur !', real: 'Pour les vaccins contre la Covid, on a utilisé des modèles de contagion, la conception de protéines sur ordinateur et la production en masse par des cellules.' },
     create(api) {
       let stage = 0;
       // ① 传播预测（SIR 模型）
@@ -975,60 +975,60 @@ export const ENCOUNTERS = [
       const ab = [0, 0, 0, 0];
       // ③ 工厂
       let prom = 0, gene = 0, tanks = 2;
-      const proms = ['弱启动子（慢慢做）', '强启动子（快快做）'], genes = ['💡 发光基因', '💉 疫苗蛋白基因'];
+      const proms = ['Promoteur faible (lentement)', 'Promoteur fort (rapidement)'], genes = ['💡 Gène lumineux', '💉 Gène de la protéine vaccinale'];
       const doses = () => (gene === 1 ? (prom ? 12 : 3) : 0) * tanks;
       let anim = 0;
       const next = () => { stage++; anim = 0; api.sfx.good(); api.rebuild(); };
       return {
-        startStatus: '第一步：调整防护措施，让生病的人数不超过医院床位。',
+        startStatus: 'Étape 1 : règle les mesures de protection pour que le nombre de malades ne dépasse pas les lits de l’hôpital.',
         controls: [
-          { type: 'slider', label: '😷 戴口罩·勤洗手（%）', min: 0, max: 100, step: 5, owner: 1, get: () => mask, set: (v) => { mask = v; }, hidden: () => stage !== 0 },
-          { type: 'button', label: '✅ 确认防护方案', primary: true, hidden: () => stage !== 0, press: () => {
+          { type: 'slider', label: '😷 Masque et lavage des mains (%)', min: 0, max: 100, step: 5, owner: 1, get: () => mask, set: (v) => { mask = v; }, hidden: () => stage !== 0 },
+          { type: 'button', label: '✅ Valider les mesures', primary: true, hidden: () => stage !== 0, press: () => {
             const peak = Math.max(...sir(mask));
-            if (mask > 85) { api.sfx.bad(); api.status('要求太严格了，大家没法上学上班，坚持不下去。找一个刚刚好的数字！', 'warn'); }
-            else if (peak > 120) { api.sfx.bad(); api.status(`AI 预测最多会有 ${Math.round(peak)} 人同时生病，医院只有 120 张床，不够！`, 'warn'); }
-            else { api.status(`AI 预测最多 ${Math.round(peak)} 人同时生病，医院忙得过来！第二步：设计抗体。`, 'ok'); next(); }
+            if (mask > 85) { api.sfx.bad(); api.status('C’est trop strict : plus personne ne peut aller à l’école ou au travail, on ne tiendra pas. Trouve le bon niveau !', 'warn'); }
+            else if (peak > 120) { api.sfx.bad(); api.status(`L’IA prévoit jusqu’à ${Math.round(peak)} malades en même temps, mais l’hôpital n’a que 120 lits : pas assez !`, 'warn'); }
+            else { api.status(`L’IA prévoit au maximum ${Math.round(peak)} malades en même temps : l’hôpital peut suivre ! Étape 2 : concevoir l’anticorps.`, 'ok'); next(); }
           } },
-          ...[0, 1, 2, 3].map((i) => ({ type: 'choice', label: `抗体第 ${i + 1} 个凹槽`, owner: i < 2 ? 1 : 2, options: () => SH.map((s) => '凹 ' + s), get: () => ab[i], set: (v) => { ab[i] = v; }, hidden: () => stage !== 1 })),
-          { type: 'button', label: '💻 电脑模拟结合', primary: true, hidden: () => stage !== 1, press: () => {
+          ...[0, 1, 2, 3].map((i) => ({ type: 'choice', label: `Creux n°${i + 1} de l’anticorps`, owner: i < 2 ? 1 : 2, options: () => SH.map((s) => 'Creux ' + s), get: () => ab[i], set: (v) => { ab[i] = v; }, hidden: () => stage !== 1 })),
+          { type: 'button', label: '💻 Simuler l’accrochage', primary: true, hidden: () => stage !== 1, press: () => {
             const m = ab.filter((v, i) => v === virus[i]).length;
-            if (m === 4) { api.status('结合度 100%！抗体牢牢抓住了病毒！第三步：建疫苗工厂。', 'ok'); next(); }
-            else { api.sfx.bad(); api.status(`结合度 ${m * 25}%。凹槽形状要和病毒的凸起一模一样。`, 'warn'); }
+            if (m === 4) { api.status('Accrochage 100 % ! L’anticorps tient le virus bien serré ! Étape 3 : l’usine de vaccins.', 'ok'); next(); }
+            else { api.sfx.bad(); api.status(`Accrochage ${m * 25} %. Chaque creux doit avoir exactement la forme de la bosse du virus.`, 'warn'); }
           } },
-          { type: 'choice', label: '启动子', owner: 1, options: () => proms, get: () => prom, set: (v) => { prom = v; }, hidden: () => stage !== 2 },
-          { type: 'choice', label: '基因', owner: 1, options: () => genes, get: () => gene, set: (v) => { gene = v; }, hidden: () => stage !== 2 },
-          { type: 'slider', label: '🏭 发酵罐数量', min: 1, max: 10, step: 1, owner: 2, get: () => tanks, set: (v) => { tanks = v; }, hidden: () => stage !== 2 },
-          { type: 'button', label: '🏭 开始生产疫苗', primary: true, hidden: () => stage !== 2, press: () => {
-            if (gene !== 1) { api.sfx.bad(); api.status('工厂做出了一堆会发光的东西……要放“疫苗蛋白基因”！', 'warn'); return; }
-            if (doses() < 100) { api.sfx.bad(); api.status(`只能做 ${doses()} 万份，全城需要 100 万份。换强启动子或者多建几个发酵罐！`, 'warn'); return; }
-            stage = 3; anim = 0; api.rebuild(); api.status(`每天生产 ${doses()} 万份疫苗，全城的人都能打上！`, 'ok');
-            setTimeout(() => api.win('病毒被打败了！小鸭未来城成为了最健康、最美丽的城市！'), 1600);
+          { type: 'choice', label: 'Promoteur', owner: 1, options: () => proms, get: () => prom, set: (v) => { prom = v; }, hidden: () => stage !== 2 },
+          { type: 'choice', label: 'Gène', owner: 1, options: () => genes, get: () => gene, set: (v) => { gene = v; }, hidden: () => stage !== 2 },
+          { type: 'slider', label: '🏭 Nombre de cuves', min: 1, max: 10, step: 1, owner: 2, get: () => tanks, set: (v) => { tanks = v; }, hidden: () => stage !== 2 },
+          { type: 'button', label: '🏭 Lancer la production', primary: true, hidden: () => stage !== 2, press: () => {
+            if (gene !== 1) { api.sfx.bad(); api.status('L’usine a fabriqué plein de trucs lumineux… il faut le « gène de la protéine vaccinale » !', 'warn'); return; }
+            if (doses() < 100) { api.sfx.bad(); api.status(`Seulement ${(doses() / 100).toFixed(2).replace('.', ',')} million de doses par jour, il en faut 1 million pour la ville. Prends le promoteur fort ou construis plus de cuves !`, 'warn'); return; }
+            stage = 3; anim = 0; api.rebuild(); api.status(`${(doses() / 100).toFixed(2).replace('.', ',')} million de doses par jour : tout le monde en ville peut être vacciné !`, 'ok');
+            setTimeout(() => api.win('Le virus est vaincu ! La Cité des Canetons est devenue la ville la plus saine et la plus belle !'), 1600);
           } },
         ],
         update(dt) { anim += dt; },
         draw(ctx, w, h, t) {
           bg(ctx, w, h, '#fff7e6', '#e8f4ff');
-          ['① 预测传播', '② 设计抗体', '③ 疫苗工厂'].forEach((s, i) => { rr(ctx, 20 + i * 178, 10, 168, 28, 14, i < stage ? '#36b37e' : i === stage ? '#ffd23f' : '#0001'); txt(ctx, (i < stage ? '✔ ' : '') + s, 104 + i * 178, 24, 13, i <= stage ? '#223' : '#889'); });
+          ['① Prévoir la contagion', '② Concevoir l’anticorps', '③ Usine de vaccins'].forEach((s, i) => { rr(ctx, 20 + i * 178, 10, 168, 28, 14, i < stage ? '#36b37e' : i === stage ? '#ffd23f' : '#0001'); txt(ctx, (i < stage ? '✔ ' : '') + s, 104 + i * 178, 24, 13, i <= stage ? '#223' : '#889'); });
           if (stage === 0) {
             const P = plotter({ x: 60, y: 55, w: 470, h: 250 }, 0, 120, 0, 400);
-            P.axes(ctx, '天', '同时生病的人', 20, 100);
-            line(ctx, P.X(0), P.Y(120), P.X(120), P.Y(120), '#e53935', 2, [6, 4]); txt(ctx, '🏥 医院床位 120', P.X(118), P.Y(120) - 10, 12, '#e53935', 'right');
+            P.axes(ctx, 'Jours', 'Malades en même temps', 20, 100);
+            line(ctx, P.X(0), P.Y(120), P.X(120), P.Y(120), '#e53935', 2, [6, 4]); txt(ctx, '🏥 120 lits d’hôpital', P.X(118), P.Y(120) - 10, 12, '#e53935', 'right');
             const base = sir(0), cur = sir(mask);
             ctx.strokeStyle = '#aaa'; ctx.lineWidth = 2; ctx.beginPath(); base.forEach((v, i) => { i ? ctx.lineTo(P.X(i), P.Y(v)) : ctx.moveTo(P.X(i), P.Y(v)); }); ctx.stroke();
             ctx.strokeStyle = '#7a5cff'; ctx.lineWidth = 4; ctx.beginPath(); cur.forEach((v, i) => { i ? ctx.lineTo(P.X(i), P.Y(v)) : ctx.moveTo(P.X(i), P.Y(v)); }); ctx.stroke();
-            txt(ctx, '灰线：什么都不做    紫线：AI 预测你的方案', w / 2, 345, 12, '#556');
+            txt(ctx, 'Gris : sans rien faire    Violet : prévision de l’IA pour ton plan', w / 2, 345, 12, '#556');
           } else if (stage === 1) {
             // 病毒
             const cx = 150, cy = 200;
             circle(ctx, cx, cy, 60 + Math.sin(t * 2) * 2, '#c2185b');
             virus.forEach((s, i) => { const an = -Math.PI / 2 + i * Math.PI / 2; txt(ctx, SH[s], cx + Math.cos(an) * 78, cy + Math.sin(an) * 78, 30, '#c2185b', 'center', '800'); });
             emoji(ctx, '😈', cx, cy, 44);
-            txt(ctx, '病毒表面的凸起', cx, 315, 13, '#7a1040');
+            txt(ctx, 'Les bosses du virus', cx, 315, 13, '#7a1040');
             // 抗体
             const ax = 420;
             rr(ctx, ax - 70, 100, 140, 200, 20, '#e3f2fd', '#1e88e5', 3);
-            ab.forEach((s, i) => { const y = 130 + i * 46; const ok = s === virus[i]; rr(ctx, ax - 50, y - 18, 100, 36, 8, ok ? '#c8f7c5' : '#fff', '#1e88e5'); txt(ctx, '凹 ' + SH[s], ax, y, 18, '#1565c0', 'center', '800'); txt(ctx, ['上', '右', '下', '左'][i], ax - 62, y, 11, '#556'); });
-            txt(ctx, '抗体的凹槽', ax, 315, 13, '#1565c0');
+            ab.forEach((s, i) => { const y = 130 + i * 46; const ok = s === virus[i]; rr(ctx, ax - 50, y - 18, 100, 36, 8, ok ? '#c8f7c5' : '#fff', '#1e88e5'); txt(ctx, 'Creux ' + SH[s], ax, y, 18, '#1565c0', 'center', '800'); txt(ctx, ['haut', 'droite', 'bas', 'gauche'][i], ax - 62, y, 11, '#556'); });
+            txt(ctx, 'Les creux de l’anticorps', ax, 315, 13, '#1565c0');
           } else {
             const d = doses();
             for (let i = 0; i < tanks; i++) {
@@ -1038,7 +1038,7 @@ export const ENCOUNTERS = [
               rr(ctx, x + 8, y + 82 - 70 * fill, 54, 70 * fill, 10, gene ? '#81d4fa' : '#fff59d');
               emoji(ctx, gene ? '💉' : '💡', x + 35, y + 45, 22);
             }
-            txt(ctx, `每天产量：${d} 万份 / 需要 100 万份`, w / 2, 330, 16, d >= 100 && gene ? '#2a8a3a' : '#c33', 'center', '800');
+            txt(ctx, `Production par jour : ${(d / 100).toFixed(2).replace('.', ',')} million / il faut 1 million`, w / 2, 330, 16, d >= 100 && gene ? '#2a8a3a' : '#c33', 'center', '800');
             if (stage === 3) for (let i = 0; i < 20; i++) emoji(ctx, ['🎉', '✨', '💉', '🎊'][i % 4], (i * 97 + t * 80) % w, (i * 53 + t * 120) % h, 20);
           }
         },

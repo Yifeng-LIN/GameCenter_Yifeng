@@ -5,38 +5,38 @@ const $ = (id) => document.getElementById(id);
 
 const PADS = {
   xbox: {
-    label: 'Xbox 手柄',
-    pair: ['按住手柄中间的 <b>Xbox 徽标键</b> 开机（徽标亮起）。', '按住手柄<b>顶部、USB 口旁边的小“配对键”</b> 3 秒，直到徽标<b>快速闪烁</b>，表示进入配对模式。'],
-    name: '“Xbox Wireless Controller”',
+    label: 'Manette Xbox',
+    pair: ['Appuie sur le <b>bouton Xbox</b> au centre pour allumer la manette (le logo s’allume).', 'Maintiens le petit <b>bouton d’appairage</b> (sur le dessus, à côté du port USB) 3 secondes, jusqu’à ce que le logo <b>clignote vite</b> : la manette est en mode appairage.'],
+    name: '« Xbox Wireless Controller »',
   },
   ps: {
-    label: 'PS4 / PS5 手柄',
-    pair: ['手柄先关机（光条熄灭）。', '同时按住 <b>PS 键</b> 和 <b>Share 键</b>（PS5 叫 <b>Create 键</b>，在触摸板左上方）约 3 秒，直到光条<b>快速双闪</b>。'],
-    name: '“Wireless Controller” 或 “DualSense Wireless Controller”',
+    label: 'Manette PS4 / PS5',
+    pair: ['Éteins d’abord la manette (la barre lumineuse est éteinte).', 'Maintiens en même temps le <b>bouton PS</b> et le bouton <b>Share</b> (sur PS5 : <b>Create</b>, en haut à gauche du pavé tactile) environ 3 secondes, jusqu’à ce que la barre <b>clignote deux fois de suite</b>.'],
+    name: '« Wireless Controller » ou « DualSense Wireless Controller »',
   },
   switch: {
-    label: 'Switch Pro 手柄',
-    pair: ['按住手柄顶部、USB-C 口旁边的<b>小圆同步键</b>约 1 秒，直到底部 4 个灯<b>来回跑动</b>。'],
-    name: '“Pro Controller”',
+    label: 'Manette Switch Pro',
+    pair: ['Maintiens le petit <b>bouton rond de synchronisation</b> (sur le dessus, à côté du port USB-C) environ 1 seconde, jusqu’à ce que les 4 voyants <b>défilent</b>.'],
+    name: '« Pro Controller »',
   },
   other: {
-    label: '8BitDo / 其他手柄',
-    pair: ['8BitDo：按 <b>Start + X</b> 开机（进入 X-input 模式，按键最准），再按住<b>配对键</b> 3 秒，灯快闪。', '其他手柄：看说明书里“蓝牙配对 / PC 模式”，一般是长按 Home 或配对键直到指示灯快闪。'],
-    name: '手柄的名字（例如“8BitDo SN30 Pro”）',
+    label: '8BitDo / autre manette',
+    pair: ['8BitDo : allume avec <b>Start + X</b> (mode X-input, le plus fiable), puis maintiens le <b>bouton d’appairage</b> 3 secondes : le voyant clignote vite.', 'Autre manette : cherche « appairage Bluetooth / mode PC » dans la notice ; en général il faut maintenir Home ou le bouton d’appairage jusqu’à ce que le voyant clignote vite.'],
+    name: 'le nom de la manette (par ex. « 8BitDo SN30 Pro »)',
   },
 };
 const OSES = {
   win: {
     label: 'Windows',
-    steps: (n) => ['点<b>开始菜单 → 设置 → 蓝牙和其他设备</b>，确认蓝牙是<b>开</b>的。', '点<b>“添加设备” → “蓝牙”</b>。', `在列表里点 ${n}，等它显示“<b>已连接</b>”。`],
+    steps: (n) => ['Ouvre <b>Démarrer → Paramètres → Bluetooth et appareils</b> et vérifie que le Bluetooth est <b>activé</b>.', 'Clique sur <b>« Ajouter un appareil » → « Bluetooth »</b>.', `Clique sur ${n} dans la liste et attends « <b>Connecté</b> ».`],
   },
   mac: {
     label: 'Mac',
-    steps: (n) => ['点屏幕左上角 <b> → 系统设置 → 蓝牙</b>，确认蓝牙是<b>开</b>的。', `在“附近的设备”里找到 ${n}，点<b>“连接”</b>。`, '等它出现在“我的设备”里并显示“<b>已连接</b>”。'],
+    steps: (n) => ['Clique sur <b> (en haut à gauche) → Réglages Système → Bluetooth</b> et vérifie que le Bluetooth est <b>activé</b>.', `Dans « Appareils à proximité », trouve ${n} et clique sur <b>« Se connecter »</b>.`, 'Attends qu’elle apparaisse dans « Mes appareils » avec « <b>Connecté</b> ».'],
   },
 };
 
-const NEED = [['A', 'confirm'], ['B', 'back'], ['X', 'jump'], ['Y', 'book'], ['↑', 'su'], ['↓', 'sd'], ['←', 'sl'], ['→', 'sr'], ['右摇杆', 'rs']];
+const NEED = [['A', 'confirm'], ['B', 'back'], ['X', 'jump'], ['Y', 'book'], ['↑', 'su'], ['↓', 'sd'], ['←', 'sl'], ['→', 'sr'], ['Stick droit', 'rs']];
 
 export function createPadGuide({ onClose, sfx }) {
   let padSel = 'xbox', osSel = /Mac/i.test(navigator.platform || navigator.userAgent) ? 'mac' : 'win';
@@ -49,9 +49,9 @@ export function createPadGuide({ onClose, sfx }) {
     $('pgPad').querySelectorAll('button').forEach((b) => b.onclick = () => { padSel = b.dataset.k; sfx && sfx.click(); renderSteps(); });
     $('pgOs').querySelectorAll('button').forEach((b) => b.onclick = () => { osSel = b.dataset.k; sfx && sfx.click(); renderSteps(); });
     const P = PADS[padSel], O = OSES[osSel];
-    $('pgSteps').innerHTML = `<h3>让手柄进入配对模式</h3><ol>${P.pair.map((x) => `<li>${x}</li>`).join('')}</ol>
-      <h3>在${O.label}里配对</h3><ol>${O.steps(P.name).map((x) => `<li>${x}</li>`).join('')}</ol>
-      <h3>回到这里测试</h3><ol><li>点一下这个网页（让它在最前面）。</li><li><b>按手柄上的 A 键</b>，右边会出现手柄图。</li><li>把每个按键和两个摇杆都试一下，全部变绿就成功啦！</li><li>两个人玩就再连第二个手柄，重复上面的步骤。</li></ol>`;
+    $('pgSteps').innerHTML = `<h3>Mettre la manette en mode appairage</h3><ol>${P.pair.map((x) => `<li>${x}</li>`).join('')}</ol>
+      <h3>Appairer sur ${O.label}</h3><ol>${O.steps(P.name).map((x) => `<li>${x}</li>`).join('')}</ol>
+      <h3>Revenir ici pour tester</h3><ol><li>Clique une fois sur cette page (pour qu’elle soit au premier plan).</li><li><b>Appuie sur le bouton A de la manette</b> : son dessin apparaît à droite.</li><li>Essaie chaque bouton et les deux sticks : quand tout est vert, c’est gagné !</li><li>Pour jouer à deux, connecte une deuxième manette de la même façon.</li></ol>`;
   }
 
   function drawPad(cv, gp) {
@@ -113,13 +113,13 @@ export function createPadGuide({ onClose, sfx }) {
       prevCount = pads.length;
       $('padSlots').innerHTML = pads.length
         ? pads.map((g, i) => `<div class="pslot ${i === 0 ? 'p1' : i === 1 ? 'p2' : ''}" data-i="${g.index}">
-            <div class="ph2">${i === 0 ? '🔵 玩家1 · 小蓝' : i === 1 ? '🟡 玩家2 · 小黄' : '⚪ 多出来的手柄（不用）'}<span class="sp" style="flex:1"></span>
-              ${g.vibrationActuator ? '<button class="vib">📳 震动测试</button>' : ''}</div>
-            <div class="pid">${g.id.replace(/[<>&]/g, '')} · ${g.mapping === 'standard' ? '✅ 标准布局' : '⚠️ 非标准布局（建议切 X-input 模式）'}</div>
+            <div class="ph2">${i === 0 ? '🔵 Joueur 1 · Bleuet' : i === 1 ? '🟡 Joueur 2 · Citron' : '⚪ Manette en trop (non utilisée)'}<span class="sp" style="flex:1"></span>
+              ${g.vibrationActuator ? '<button class="vib">📳 Test de vibration</button>' : ''}</div>
+            <div class="pid">${g.id.replace(/[<>&]/g, '')} · ${g.mapping === 'standard' ? '✅ disposition standard' : '⚠️ disposition non standard (passe en mode X-input)'}</div>
             <canvas width="400" height="225"></canvas>
             <div class="chk"></div></div>`).join('')
-          + (pads.length === 1 ? '<div class="pempty">想两个人玩？再连第二个手柄，然后按它的 A 键。</div>' : '')
-        : `<div class="pempty"><div class="wave">🎮</div><b>还没有看到手柄</b><br>按左边的步骤配对好以后，<br><b>在这个页面里按一下手柄的 A 键</b>。<br><small style="color:#888">没有手柄也没关系，可以用键盘玩。</small></div>`;
+          + (pads.length === 1 ? '<div class="pempty">Pour jouer à deux : connecte une deuxième manette et appuie sur son bouton A.</div>' : '')
+        : `<div class="pempty"><div class="wave">🎮</div><b>Aucune manette détectée</b><br>Une fois appairée (étapes à gauche),<br><b>appuie sur le bouton A de la manette sur cette page</b>.<br><small style="color:#888">Pas de manette ? Pas grave, on peut jouer au clavier.</small></div>`;
       $('padSlots').querySelectorAll('.vib').forEach((b) => b.onclick = () => {
         const g = padSnapshot().find((x) => x.index === +b.closest('.pslot').dataset.i);
         try { g && g.vibrationActuator.playEffect('dual-rumble', { duration: 400, strongMagnitude: 0.8, weakMagnitude: 0.6 }); } catch (e) { /* 不支持就算了 */ }
@@ -133,11 +133,11 @@ export function createPadGuide({ onClose, sfx }) {
       const s = checkTests(g.index + g.id, g);
       const done = NEED.every(([, k]) => s.has(k));
       if (!done) allOk = false;
-      const html = NEED.map(([l, k]) => `<span class="${s.has(k) ? 'ok' : ''}">${s.has(k) ? '✓' : '○'} ${l}</span>`).join('') + (done ? ' <span class="ok-all">🎉 全部正常！</span>' : '');
+      const html = NEED.map(([l, k]) => `<span class="${s.has(k) ? 'ok' : ''}">${s.has(k) ? '✓' : '○'} ${l}</span>`).join('') + (done ? ' <span class="ok-all">🎉 Tout fonctionne !</span>' : '');
       const chk = el.querySelector('.chk');
       if (chk.innerHTML !== html) chk.innerHTML = html;
     });
-    $('pgState').textContent = !pads.length ? '⏳ 等待手柄…' : allOk ? `✅ ${pads.length} 个手柄都测试通过，可以开始玩了！` : `🎮 已连接 ${pads.length} 个，把每个按键都按一下吧`;
+    $('pgState').textContent = !pads.length ? '⏳ En attente d’une manette…' : allOk ? `✅ ${pads.length} manette(s) testée(s) avec succès : on peut jouer !` : `🎮 ${pads.length} connectée(s) : appuie sur chaque bouton`;
   }
 
   function show() { open = true; lastSig = '#'; prevCount = -1; renderSteps(); $('padguide').classList.add('show'); update(); }
