@@ -7,31 +7,27 @@ import { ENCOUNTERS } from './encounters.js';
 import { buildWorld, updateZones, zones, isWater } from './world.js';
 import { buildStations } from './stations.js';
 import { Duck } from './duck.js';
+import { Renderer } from './render.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- 渲染器 / 场景 ----------
-const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene();
-const SKY_DULL = new THREE.Color(0xb9c6cf), SKY_BRIGHT = new THREE.Color(0x8fd3ff);
-scene.background = SKY_DULL.clone();
-scene.fog = new THREE.Fog(SKY_DULL.clone(), 90, 260);
-const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.5, 700);
-addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+scene.fog = new THREE.Fog(0xc9dbe6, 140, 520);
+const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.5, 1400);
+const R = new Renderer($('view'), scene, camera);
+const renderer = R.r;
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+if (settings.quality) R.setQuality(settings.quality);
 
-const hemi = new THREE.HemisphereLight(0xdff3ff, 0x7aa05a, 1.25); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff1d6, 2.3);
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 220 });
-sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
+const hemi = new THREE.HemisphereLight(0xdff3ff, 0x6f9a52, 0.45); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d8, 3.1);
+sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 260 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05; sun.shadow.radius = 3;
 scene.add(sun, sun.target);
+const SUN_OFF = R.sunDir.clone().multiplyScalar(110);
 
 const W = buildWorld(scene);
 const S = buildStations(scene, W);
@@ -103,11 +99,11 @@ function updateCamera(dt, instant) {
   else { tx = a.x; tz = a.z; sep = 0; }
   const k = instant ? 1 : Math.min(1, dt * 3);
   camTarget.x += (tx - camTarget.x) * k; camTarget.z += (tz - camTarget.z) * k; camTarget.y = 1.5;
-  const want = (game.state === 'panel' ? 24 : 30) + sep * 0.7;
+  const want = (game.state === 'panel' ? 22 : 27) + sep * 0.7;
   camDist += (want - camDist) * (instant ? 1 : Math.min(1, dt * 2));
   camera.position.set(camTarget.x, camTarget.y + camDist * 0.78, camTarget.z + camDist * 0.82);
   camera.lookAt(camTarget);
-  sun.position.set(camTarget.x + 40, 80, camTarget.z + 30); sun.target.position.copy(camTarget);
+  sun.position.copy(camTarget).add(SUN_OFF); sun.target.position.copy(camTarget);
 }
 
 // ---------- 标记：下一个目标的光柱、“！”与箭头 ----------
@@ -189,6 +185,7 @@ function updateHUD() {
   $('padinfo').textContent = padCount ? `🎮 已连接 ${padCount} 个手柄` : '⌨ 键盘模式（插上手柄按任意键即可）';
   $('btnSound').textContent = settings.sound ? '🔊' : '🔈';
   $('btnVoice').textContent = settings.voice ? '🗣 朗读开' : '🗣 朗读关';
+  $('btnQ').textContent = '✨ 画质：' + { high: '高', medium: '中', low: '低' }[R.quality];
 }
 
 function openBook() {
@@ -240,6 +237,7 @@ $('btnBook').addEventListener('click', () => (game.state === 'book' ? closeBook(
 $('bookClose').addEventListener('click', closeBook);
 $('btnSound').addEventListener('click', () => { settings.sound = !settings.sound; saveSettings(); updateHUD(); });
 $('btnVoice').addEventListener('click', () => { settings.voice = !settings.voice; saveSettings(); if (!settings.voice) stopSay(); updateHUD(); });
+$('btnQ').addEventListener('click', () => { const order = ['high', 'medium', 'low']; const q = order[(order.indexOf(R.quality) + 1) % 3]; R.setQuality(q); settings.quality = q; saveSettings(); updateHUD(); });
 $('btnHelp').addEventListener('click', () => $('help').classList.toggle('show'));
 $('helpClose').addEventListener('click', () => $('help').classList.remove('show'));
 $('btnFull').addEventListener('click', () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch (e) { /* ignore */ } });
@@ -268,12 +266,25 @@ function openEncounter(i) {
   panel.show(ENCOUNTERS[i], { twoPlayer: game.twoP, replay: i < game.solved });
 }
 game.openEncounter = openEncounter;
-game.panel = panel; game.ducks = ducks; game.S = S;
+game.panel = panel; game.ducks = ducks; game.S = S; game.R = R; game.W = W; game.scene = scene;
 
 // ---------- 主循环 ----------
 const timer = new THREE.Timer();
 const v3 = new THREE.Vector3();
-let hudT = 0;
+let hudT = 0, envDirty = false, envT = 0;
+// 自动画质：开头几秒太卡就降一档
+let fpsAcc = 0, fpsN = 0, fpsDone = false;
+function autoQuality(dt) {
+  if (fpsDone || game.state !== 'play' || settings.quality) return;
+  fpsAcc += dt; fpsN++;
+  if (fpsAcc > 4) {
+    const fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0;
+    if (fps < 32 && R.quality === 'high') { R.setQuality('medium'); toast('画面自动调到“中”，让游戏更流畅'); }
+    else if (fps < 24 && R.quality === 'medium') { R.setQuality('low'); toast('画面自动调到“低”，让游戏更流畅'); fpsDone = true; }
+    else fpsDone = true;
+    updateHUD();
+  }
+}
 function frame() {
   requestAnimationFrame(frame);
   timer.update(); const dt = Math.min(0.05, timer.getDelta());
@@ -285,12 +296,16 @@ function frame() {
   W.anim.forEach((f) => f(dt));
   S.forEach((s, i) => { if (s.update) s.update(dt, t, i < game.solved); });
   updateZones(dt);
-  // 天空随城市活力变亮
+  // 城市越有活力，画面越鲜艳、天空越清澈
   const prog = game.solved / 15;
-  scene.background.copy(SKY_DULL).lerp(SKY_BRIGHT, Math.min(1, prog * 1.3));
-  scene.fog.color.copy(scene.background);
-  hemi.intensity = 1.1 + prog * 0.4;
+  R.saturation += ((0.82 + prog * 0.33) - R.saturation) * Math.min(1, dt);
+  const turb = 6 - prog * 4;
+  const su = R.sky.material.uniforms;
+  if (Math.abs(su.turbidity.value - turb) > 0.01) { su.turbidity.value += (turb - su.turbidity.value) * Math.min(1, dt); R.sky2.material.uniforms.turbidity.value = su.turbidity.value; envDirty = true; }
+  if (envDirty && (envT += dt) > 1.5) { envT = 0; envDirty = false; R.updateEnv(); }
   W.lampM.emissiveIntensity = 0.15 + prog * 1.2;
+  W.windU.value = t;
+  autoQuality(dt);
 
   const st = game.state;
   if (st === 'menu') {
@@ -304,7 +319,7 @@ function frame() {
     const a = t * 0.05;
     camera.position.set(Math.cos(a) * 150, 85, Math.sin(a) * 150);
     camera.lookAt(0, 0, 0);
-    sun.position.set(40, 120, 30); sun.target.position.set(0, 0, 0);
+    sun.position.copy(SUN_OFF); sun.target.position.set(0, 0, 0);
     if ((hudT += dt) > 0.5) { hudT = 0; $('menuPad').textContent = padCount ? `🎮 已连接 ${padCount} 个手柄，用摇杆选择，按 A 开始` : '⌨ 键盘：W/S 选择，空格开始  ·  🎮 蓝牙手柄：连接后按任意键'; }
   } else {
     if (st === 'intro') { if (players.some((p) => p.pressed.confirm || p.pressed.start)) startPlay(); }
@@ -399,7 +414,7 @@ function frame() {
     if ((hudT += dt) > 0.25) { hudT = 0; drawMinimap(); updateHUD(); }
   }
   updateConfetti(dt);
-  renderer.render(scene, camera);
+  R.render(camera);
 }
 
 // ---------- 小地图 ----------

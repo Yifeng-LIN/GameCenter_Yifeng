@@ -299,10 +299,10 @@ const BUILD = [
   // 15 未来广场
   (S, g, scene, W) => {
     const z = 'plaza';
-    mesh(G.cyl, mat(0xe0e0e0, z), 0, 0.15, 0, 14, 0.3, 14, g).receiveShadow = true;
+    { const pm = mat(0xf0e2c8, z); pm.map = W.tex.road.clone(); pm.map.repeat.set(5, 5); pm.normalMap = W.tex.roadN.clone(); pm.normalMap.repeat.set(5, 5); mesh(G.cyl, pm, 0, 0.15, 0, 14, 0.3, 14, g).receiveShadow = true; mesh(G.tor, mat(0xd8c7a6, z), 0, 0.3, 0, 14, 14, 1.2, g).rotation.x = Math.PI / 2; }
     mesh(G.cyl, mat(0x90caf9, z), 0, 0.6, 0, 4, 0.8, 4, g);
     mesh(G.cyl, mat(0xffffff, z), 0, 1.8, 0, 0.6, 2.4, 0.6, g);
-    const water = []; for (let k = 0; k < 8; k++) { const w = mesh(G.sph, mat(0x4fc3f7, z, { opacity: 0.8 }), 0, 3, 0, 0.25, 0.25, 0.25, g); w.castShadow = false; water.push(w); }
+    const water = []; for (let k = 0; k < 8; k++) { const w = mesh(G.sph, mat(0x7fd3ff, z, { emissive: 0x2a8ad0, ei: 0.4 }), 0, 3, 0, 0.25, 0.25, 0.25, g); w.castShadow = false; water.push(w); }
     addCol(W, S, 0, 0, 4.5);
     // 两只鸭子雕像（金色）
     const gold = mat(0xffc107, z, { metal: 0.6, rough: 0.3 });
