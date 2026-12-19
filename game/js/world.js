@@ -1,5 +1,8 @@
 // 3D 世界：一座连续的城市。从城郊农场出发，过河、进城、到港口、医院、山区，最后到未来广场。
 import * as THREE from '../lib/three.module.js';
+import { RoundedBoxGeometry } from '../lib/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js';
+import { makeTextures } from './render.js';
 
 export const riverX = (z) => 5 + 6 * Math.sin(z / 28);
 const R1 = riverX(62), R2 = riverX(-20);
@@ -53,6 +56,7 @@ export function updateZones(dt) {
 
 const G = {
   box: new THREE.BoxGeometry(1, 1, 1),
+  rbox: new RoundedBoxGeometry(1, 1, 1, 3, 0.08),
   sph: new THREE.SphereGeometry(1, 20, 14),
   sphLow: new THREE.IcosahedronGeometry(1, 1),
   cyl: new THREE.CylinderGeometry(1, 1, 1, 18),
@@ -83,49 +87,57 @@ export function buildWorld(scene) {
   const samples = curve.getSpacedPoints(900);
   W.roadPts = samples;
 
-  // 地面
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(420, 420, 1, 1), new THREE.MeshStandardMaterial({ color: 0x8fd16a, roughness: 1 }));
+  // 地面（程序生成的草地纹理 + 法线凹凸）
+  const TX = makeTextures();
+  W.tex = TX;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(420, 420, 1, 1), new THREE.MeshStandardMaterial({ color: 0x7fc25a, map: TX.grass, normalMap: TX.grassN, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.95 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
   W.groundMat = ground.material;
-  // 草地上的颜色斑块
-  const patchM = new THREE.MeshStandardMaterial({ color: 0x7cc45a, roughness: 1 });
-  for (let i = 0; i < 40; i++) {
-    const p = new THREE.Mesh(new THREE.CircleGeometry(6 + Math.random() * 10, 20), patchM);
-    p.rotation.x = -Math.PI / 2; p.position.set(Math.random() * 300 - 150, 0.01, Math.random() * 300 - 150); p.receiveShadow = true; scene.add(p);
-  }
 
   // 道路带
   {
-    const pos = [], idx = [], wid = 3.4;
+    const pos = [], idx = [], uvs = [], wid = 3.4; let vlen = 0;
     for (let i = 0; i < samples.length; i++) {
+      if (i) vlen += samples[i].distanceTo(samples[i - 1]);
+      uvs.push(0, vlen / 6.8, 1, vlen / 6.8);
       const p = samples[i], q = samples[Math.min(i + 1, samples.length - 1)], o = samples[Math.max(i - 1, 0)];
       const t = new THREE.Vector3().subVectors(q, o).normalize();
       const n = new THREE.Vector3(-t.z, 0, t.x);
       pos.push(p.x + n.x * wid, 0.04, p.z + n.z * wid, p.x - n.x * wid, 0.04, p.z - n.z * wid);
       if (i < samples.length - 1) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const road = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xf2dfb4, roughness: 0.95, side: THREE.DoubleSide }));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals();
+    const road = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xfff1d6, map: TX.road, normalMap: TX.roadN, roughness: 0.85, side: THREE.DoubleSide }));
+    // 路边的石头路沿
+    {
+      const cp = [], ci = [];
+      for (const sd of [1, -1]) {
+        const base = cp.length / 3;
+        for (let i = 0; i < samples.length; i++) {
+          const p = samples[i], q = samples[Math.min(i + 1, samples.length - 1)], o = samples[Math.max(i - 1, 0)];
+          const t = new THREE.Vector3().subVectors(q, o).normalize(); const nx = -t.z * sd, nz = t.x * sd;
+          cp.push(p.x + nx * (wid + 0.05), 0.02, p.z + nz * (wid + 0.05), p.x + nx * (wid + 0.05), 0.2, p.z + nz * (wid + 0.05), p.x + nx * (wid + 0.45), 0.2, p.z + nz * (wid + 0.45), p.x + nx * (wid + 0.55), 0.02, p.z + nz * (wid + 0.55));
+          if (i < samples.length - 1) { const a = base + i * 4; for (let k = 0; k < 3; k++) { const A = a + k, B = a + k + 1, C = a + 4 + k, D = a + 5 + k; sd > 0 ? ci.push(A, C, B, B, C, D) : ci.push(A, B, C, B, D, C); } }
+        }
+      }
+      const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); cg.setIndex(ci); cg.computeVertexNormals();
+      const curb = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ color: 0xd9d2c3, roughness: 0.8, side: THREE.DoubleSide })); curb.receiveShadow = true; scene.add(curb);
+    }
     road.receiveShadow = true; scene.add(road);
-    // 路边小石子
-    const dotM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
-    const dots = new THREE.InstancedMesh(new THREE.CircleGeometry(0.35, 8), dotM, Math.floor(samples.length / 6));
-    const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
-    for (let i = 0; i < dots.count; i++) { const p = samples[i * 6]; m4.compose(new THREE.Vector3(p.x, 0.06, p.z), qq, new THREE.Vector3(1, 1, 1)); dots.setMatrixAt(i, m4); }
-    scene.add(dots);
   }
 
   // 河流与大海
-  const waterM = new THREE.MeshStandardMaterial({ color: 0x4fb8ee, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.92 });
+  const waterM = new THREE.MeshPhysicalMaterial({ color: 0x1769ad, roughness: 0.22, metalness: 0, normalMap: TX.waterN, normalScale: new THREE.Vector2(0.3, 0.3), clearcoat: 0.3, clearcoatRoughness: 0.2, envMapIntensity: 0.25, specularIntensity: 0.35 });
   W.waterM = waterM;
+  anim.push((dt) => { TX.waterN.offset.x += dt * 0.012; TX.waterN.offset.y += dt * 0.007; });
   {
-    const pos = [], idx = []; let n = 0;
-    for (let z = 152; z >= -66; z -= 2) { const x = riverX(z); pos.push(x - 6.5, 0.08, z, x + 6.5, 0.08, z); if (n) { const a = (n - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } n++; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const pos = [], idx = [], uv = []; let n = 0;
+    for (let z = 152; z >= -66; z -= 2) { const x = riverX(z); pos.push(x - 6.5, 0.08, z, x + 6.5, 0.08, z); uv.push((x - 6.5) / 240, z / 240, (x + 6.5) / 240, z / 240); if (n) { const a = (n - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } n++; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     const river = new THREE.Mesh(g, waterM); river.receiveShadow = true; scene.add(river);
     const bankM = new THREE.MeshStandardMaterial({ color: 0xe9d9a6, roughness: 1 });
     const pos2 = []; const idx2 = []; n = 0;
-    for (let z = 152; z >= -66; z -= 2) { const x = riverX(z); pos2.push(x - 8, 0.03, z, x + 8, 0.03, z); if (n) { const a = (n - 1) * 2; idx2.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } n++; }
+    for (let z = 152; z >= -66; z -= 2) { const x = riverX(z); pos2.push(x - 8, 0.03, z, x + 8, 0.03, z); if (n) { const a = (n - 1) * 2; idx2.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } n++; }
     const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pos2, 3)); g2.setIndex(idx2); g2.computeVertexNormals();
     const bank = new THREE.Mesh(g2, bankM); bank.receiveShadow = true; scene.add(bank);
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(240, 160), waterM); sea.rotation.x = -Math.PI / 2; sea.position.set(108, 0.08, -142); scene.add(sea);
@@ -163,17 +175,18 @@ export function buildWorld(scene) {
   W.stations = stations;
 
   const nearRoad = (x, z, r) => { for (let i = 0; i < samples.length; i += 3) { const p = samples[i]; if ((p.x - x) ** 2 + (p.z - z) ** 2 < r * r) return true; } return false; };
-  const nearStation = (x, z, r) => stations.some((s) => (s.pos.x - x) ** 2 + (s.pos.z - z) ** 2 < r * r);
+  const nearStation = (x, z, r) => stations.some((s) => (s.pos.x - x) ** 2 + (s.pos.z - z) ** 2 < r * r || (s.pos.x + s.nrm.x * 18 - x) ** 2 + (s.pos.z + s.nrm.z * 18 - z) ** 2 < r * r);
   W.nearRoad = nearRoad;
 
   // 树（实例化，数量多也流畅）
   {
     const trunkG = new THREE.CylinderGeometry(0.35, 0.5, 2.4, 8); trunkG.translate(0, 1.2, 0);
-    const leafG = new THREE.IcosahedronGeometry(1.8, 1); leafG.translate(0, 3.6, 0);
-    const pineG = new THREE.ConeGeometry(1.8, 4.6, 8); pineG.translate(0, 4.2, 0);
+    const blob = (r, x, y, z) => { const g = new THREE.IcosahedronGeometry(r, 2); g.translate(x, y, z); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + Math.sin(p.getX(i) * 3.1 + p.getY(i) * 2.3) * 0.06 + Math.cos(p.getZ(i) * 2.7) * 0.05; p.setXYZ(i, x + (p.getX(i) - x) * k, y + (p.getY(i) - y) * k, z + (p.getZ(i) - z) * k); } g.computeVertexNormals(); return g; };
+    const leafG = mergeGeometries([blob(1.7, 0, 3.7, 0), blob(1.25, 0.95, 3.1, 0.3), blob(1.2, -0.9, 3.25, -0.25), blob(1.1, 0.15, 4.7, -0.2), blob(1.05, -0.2, 3.2, 1.0)]);
+    const pineG = mergeGeometries([0, 1, 2].map((k) => { const g = new THREE.ConeGeometry(2.1 - k * 0.5, 2.6, 10); g.translate(0, 3 + k * 1.45, 0); return g; }));
     const N = 260;
     const trunks = new THREE.InstancedMesh(trunkG, new THREE.MeshStandardMaterial({ color: 0x9b6b43, roughness: 1 }), N);
-    const leaves = new THREE.InstancedMesh(leafG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, flatShading: true }), N);
+    const leaves = new THREE.InstancedMesh(leafG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), N);
     const pines = new THREE.InstancedMesh(pineG, new THREE.MeshStandardMaterial({ color: 0x3f9b5a, roughness: 0.9, flatShading: true }), N);
     trunks.castShadow = leaves.castShadow = pines.castShadow = true;
     const m4 = new THREE.Matrix4(); const col = new THREE.Color();
@@ -187,13 +200,50 @@ export function buildWorld(scene) {
       m4.makeRotationY(Math.random() * 6).scale(new THREE.Vector3(s, s, s)).setPosition(x, 0, z);
       trunks.setMatrixAt(n, m4);
       if (z < -40 && x < -60 || Math.random() < 0.25) { pines.setMatrixAt(np++, m4); leaves.setMatrixAt(n, new THREE.Matrix4().makeScale(0, 0, 0)); }
-      else { leaves.setMatrixAt(n, m4); leaves.setColorAt(n, col.setHSL(0.25 + Math.random() * 0.08, 0.55, 0.45 + Math.random() * 0.1)); }
+      else { leaves.setMatrixAt(n, m4); leaves.setColorAt(n, col.setHSL(0.24 + Math.random() * 0.08, 0.62, 0.3 + Math.random() * 0.08)); }
       colliders.push({ x, z, r: 0.9 * s });
       n++;
     }
     trunks.count = n; leaves.count = n; pines.count = np;
     if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
     scene.add(trunks, leaves, pines);
+  }
+
+  // 草丛（会随风摆动）+ 野花
+  {
+    const blade = (a) => { const g = new THREE.BufferGeometry(); const w = 0.09; g.setAttribute('position', new THREE.Float32BufferAttribute([-w, 0, 0, w, 0, 0, 0, 1, 0], 3)); g.rotateY(a); return g; };
+    const tuftG = mergeGeometries([0, 1, 2, 3, 4].map((k) => { const g = blade(k * 1.25); g.scale(1, 0.7 + (k % 3) * 0.25, 1); g.translate(Math.cos(k * 2.1) * 0.12, 0, Math.sin(k * 2.1) * 0.12); g.rotateZ((k - 2) * 0.12); return g; }));
+    tuftG.computeVertexNormals();
+    const cols = new Float32Array(tuftG.attributes.position.count * 3);
+    for (let i = 0; i < tuftG.attributes.position.count; i++) { const y = tuftG.attributes.position.getY(i); const c = new THREE.Color(0x5e9e3a).lerp(new THREE.Color(0xb2dc78), Math.min(1, y)); cols.set([c.r, c.g, c.b], i * 3); }
+    tuftG.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    const gm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
+    const wind = { value: 0 }; W.windU = wind;
+    gm.onBeforeCompile = (sh) => {
+      sh.uniforms.uTime = wind;
+      sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec3 ip = vec3(instanceMatrix[3][0], 0.0, instanceMatrix[3][2]);
+        float sw = sin(uTime * 1.8 + ip.x * 0.25 + ip.z * 0.18) * 0.18 + sin(uTime * 3.7 + ip.x) * 0.05;
+        transformed.x += sw * position.y; transformed.z += sw * 0.5 * position.y;`);
+    };
+    const N = 17000;
+    const tufts = new THREE.InstancedMesh(tuftG, gm, N); tufts.receiveShadow = true;
+    const fl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.16, 1), new THREE.MeshStandardMaterial({ roughness: 0.6 }), 2500);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+    const fcols = [0xffffff, 0xffe066, 0xff8fab, 0xc39bff, 0xff6b6b];
+    let n = 0, nf = 0, tries = 0;
+    while (n < N && tries < N * 3) {
+      tries++;
+      const x = Math.random() * 296 - 148, z = Math.random() * 296 - 148;
+      if (isWater(x, z) || Math.abs(x - riverX(z)) < 8.5) continue;
+      if (nearRoad(x, z, 4.4) || nearStation(x, z, 15)) continue;
+      const s2 = 0.6 + Math.random() * 0.9;
+      q.setFromAxisAngle(up, Math.random() * 6.28); sc.set(s2, s2 * (0.7 + Math.random() * 0.6), s2); ps.set(x, 0, z);
+      tufts.setMatrixAt(n++, m4.compose(ps, q, sc));
+      if (nf < fl.count && Math.random() < 0.1) { ps.y = 0.5 + Math.random() * 0.3; sc.setScalar(0.8 + Math.random() * 0.6); fl.setMatrixAt(nf, m4.compose(ps, q, sc)); fl.setColorAt(nf, c.set(fcols[nf % fcols.length])); nf++; }
+    }
+    tufts.count = n; fl.count = nf;
+    scene.add(tufts, fl);
   }
 
   // 小房子（城里多一点）
@@ -203,10 +253,17 @@ export function buildWorld(scene) {
     const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; g.scale.setScalar(s);
     const c = houseCols[Math.floor(Math.random() * houseCols.length)], rc = roofCols[Math.floor(Math.random() * roofCols.length)];
     const h = 3 + Math.random() * 3;
-    mesh(G.box, mat(c, zn), 0, h / 2, 0, 6, h, 5, g);
-    const roof = mesh(G.cone4, mat(rc, zn, { flat: true }), 0, h + 1.4, 0, 5, 2.8, 4.2, g); roof.rotation.y = Math.PI / 4;
-    mesh(G.box, mat(0x8a5a3a, zn), 0, 1, 2.51, 1.3, 2, 0.1, g);
-    for (const wx of [-1.9, 1.9]) mesh(G.box, mat(0xbfe9ff, zn, { emissive: 0x000000 }), wx, h * 0.6, 2.51, 1.1, 1.1, 0.1, g);
+    mesh(G.rbox, mat(c, zn), 0, h / 2, 0, 6, h, 5, g);
+    mesh(G.rbox, mat(0xf3efe6, zn), 0, 0.25, 0, 6.3, 0.5, 5.3, g);
+    const roof = mesh(G.cone4, mat(rc, zn, { rough: 0.6 }), 0, h + 1.4, 0, 5.2, 2.8, 4.4, g); roof.rotation.y = Math.PI / 4;
+    mesh(G.rbox, mat(0xb58a6a, zn), 1.6, h + 1.6, -0.8, 0.8, 2.2, 0.8, g);
+    mesh(G.rbox, mat(0x8a5a3a, zn), 0, 1.05, 2.52, 1.3, 2.1, 0.14, g);
+    mesh(G.sph, mat(0xffd23f, zn, { metal: 0.8, rough: 0.3 }), 0.4, 1.05, 2.62, 0.07, 0.07, 0.07, g);
+    for (const wx of [-1.9, 1.9]) {
+      mesh(G.rbox, mat(0xffffff, zn), wx, h * 0.6, 2.52, 1.35, 1.35, 0.12, g);
+      mesh(G.box, new THREE.MeshPhysicalMaterial({ color: 0x9fd4f0, roughness: 0.05, metalness: 0.1, clearcoat: 1 }), wx, h * 0.6, 2.6, 1.05, 1.05, 0.04, g);
+      mesh(G.rbox, mat(0x7cc45a, zn), wx, h * 0.6 - 0.8, 2.75, 1.3, 0.3, 0.35, g);
+    }
     scene.add(g); colliders.push({ x, z, r: 3.8 * s });
     return g;
   };

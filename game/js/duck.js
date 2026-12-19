@@ -2,7 +2,7 @@
 import * as THREE from '../lib/three.module.js';
 import { G } from './world.js';
 
-function m(color, opts = {}) { return new THREE.MeshStandardMaterial({ color, roughness: opts.r ?? 0.55, metalness: 0, emissive: opts.e || 0, emissiveIntensity: opts.ei ?? 1 }); }
+function m(color, opts = {}) { return new THREE.MeshPhysicalMaterial({ color, roughness: opts.r ?? 0.55, metalness: 0, emissive: opts.e || 0, emissiveIntensity: opts.ei ?? 1, sheen: opts.sheen ?? 0, sheenRoughness: 0.45, sheenColor: 0xffffff, clearcoat: opts.cc ?? 0, clearcoatRoughness: 0.08 }); }
 function part(geo, mt, x, y, z, sx, sy, sz, parent) {
   const o = new THREE.Mesh(geo, mt); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; parent.add(o); return o;
 }
@@ -12,8 +12,8 @@ export class Duck {
     this.name = name;
     this.root = new THREE.Group();
     this.model = new THREE.Group(); this.root.add(this.model);
-    const B = m(body), Be = m(belly), O = m(0xff9a1f, { r: 0.45 }), W = m(0xffffff, { r: 0.2 }), K = m(0x1d2330, { r: 0.2 });
-    const A = m(accent, { e: accent, ei: 0.7 });
+    const B = m(body, { r: 0.7, sheen: 1 }), Be = m(belly, { r: 0.75, sheen: 1 }), O = m(0xff9a1f, { r: 0.35, cc: 0.6 }), W = m(0xffffff, { r: 0.1, cc: 1 }), K = m(0x10141d, { r: 0.05, cc: 1 });
+    const A = m(accent, { e: accent, ei: 0.9, cc: 1 });
     const md = this.model;
     // 身体
     this.body = part(G.sph, B, 0, 1.15, 0, 1.05, 0.9, 1.2, md);
