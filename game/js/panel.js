@@ -22,7 +22,7 @@ export class Panel {
     this.onSolved = null;
     this.won = false;
     $('pclose').addEventListener('click', () => this.close());
-    $('psay').addEventListener('click', () => this.def && say(this.def.npc + '说：' + this.def.intro));
+    $('psay').addEventListener('click', () => this.def && say(this.def.npc + ' dit : ' + this.def.intro));
     $('pwinbtn').addEventListener('click', () => this.finishWin());
   }
 
@@ -31,8 +31,8 @@ export class Panel {
     this.won = false; this.t = 0; this.cursor = [0, 0];
     $('picon').textContent = def.icon;
     $('ptitle').textContent = def.title;
-    $('ptech').textContent = def.tech + ' · 第' + ['', '一', '二', '三'][def.level] + '次';
-    $('pnpc').innerHTML = `<b>${esc(def.npc)}：</b>${esc(def.intro)}`;
+    $('ptech').textContent = def.tech + ' · ' + ['', '1re', '2e', '3e'][def.level] + ' fois';
+    $('pnpc').innerHTML = `<b>${esc(def.npc)} : </b>${esc(def.intro)}`;
     $('pgoal').innerHTML = '🎯 ' + esc(def.goal);
     $('pwin').classList.remove('show');
     const api = {
@@ -43,12 +43,12 @@ export class Panel {
       win: (msg) => this.win(msg),
     };
     this.inst = def.create(api);
-    api.status(this.inst.startStatus || '用 ↑↓ 选择，←→ 调整，A / 空格 确认', '');
+    api.status(this.inst.startStatus || '↑↓ pour choisir, ←→ pour régler, A / Espace pour valider', '');
     this.render();
     this.el.classList.add('show');
     this.open = true;
     sfx.open();
-    say(def.npc + '说：' + def.intro);
+    say(def.npc + ' dit : ' + def.intro);
   }
 
   close() {
@@ -69,8 +69,8 @@ export class Panel {
     sfx.win();
     const n = this.def.note;
     $('pwintext').textContent = msg || '';
-    $('pwinnote').innerHTML = `<div class="nt">📒 ${esc(n.title)}</div><div>${esc(n.text)}</div><div class="real">🌍 现实中：${esc(n.real)}</div>`;
-    setTimeout(() => { if (this.open && this.won) { $('pwin').classList.add('show'); say((msg || '') + '。' + n.text); } }, 900);
+    $('pwinnote').innerHTML = `<div class="nt">📒 ${esc(n.title)}</div><div>${esc(n.text)}</div><div class="real">🌍 Dans la vraie vie : ${esc(n.real)}</div>`;
+    setTimeout(() => { if (this.open && this.won) { $('pwin').classList.add('show'); say((msg || '') + '. ' + n.text); } }, 900);
     if (this.onSolved) this.onSolved(this.def);
   }
 
@@ -84,7 +84,7 @@ export class Panel {
     const cs = this.visibleControls();
     this.cursor = this.cursor.map((i) => Math.min(i, Math.max(0, cs.length - 1)));
     this.ctrlEl.innerHTML = cs.map((c, i) => {
-      const own = this.twoPlayer && c.owner ? `<span class="own o${c.owner}">${c.owner === 1 ? '小蓝' : '小黄'}</span>` : '';
+      const own = this.twoPlayer && c.owner ? `<span class="own o${c.owner}">${c.owner === 1 ? 'Bleuet' : 'Citron'}</span>` : '';
       const dis = c.disabled && c.disabled() ? ' disabled' : '';
       if (c.type === 'slider') {
         const v = c.get();
@@ -210,7 +210,7 @@ export class Panel {
 
   ownerHint(c) {
     const s = document.getElementById('pstatus');
-    s.textContent = `这个要让${c.owner === 1 ? '小蓝（玩家1）' : '小黄（玩家2）'}来操作哦，两只鸭子要合作！`;
+    s.textContent = `Ce réglage est pour ${c.owner === 1 ? 'Bleuet (joueur 1)' : 'Citron (joueur 2)'} : les deux canards doivent coopérer !`;
     s.className = 'warn';
   }
 }

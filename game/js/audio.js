@@ -45,11 +45,13 @@ export const sfx = {
   step() { tone(140 + Math.random() * 40, 0.04, 'sine', 0.03); },
 };
 
-let zhVoice = null;
+let frVoice = null;
 function pickVoice() {
   if (!('speechSynthesis' in window)) return;
   const vs = speechSynthesis.getVoices();
-  zhVoice = vs.find((v) => /zh[-_]CN/i.test(v.lang)) || vs.find((v) => /^zh/i.test(v.lang)) || null;
+  // 法语语音：优先法国法语里比较自然的声音（Google / Microsoft 在线语音）
+  const fr = vs.filter((v) => /^fr/i.test(v.lang));
+  frVoice = fr.find((v) => /fr[-_]FR/i.test(v.lang) && /Google|Natural|Online|Amélie|Thomas|Denise/i.test(v.name)) || fr.find((v) => /fr[-_]FR/i.test(v.lang)) || fr[0] || null;
 }
 if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 
@@ -59,8 +61,8 @@ export function say(text) {
     speechSynthesis.cancel();
     const clean = text.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '').replace(/<[^>]+>/g, '');
     const u = new SpeechSynthesisUtterance(clean);
-    u.lang = 'zh-CN'; u.rate = 1.0; u.pitch = 1.15;
-    if (zhVoice) u.voice = zhVoice;
+    u.lang = 'fr-FR'; u.rate = 1.0; u.pitch = 1.1;
+    if (frVoice) u.voice = frVoice;
     speechSynthesis.speak(u);
   } catch (e) { /* ignore */ }
 }

@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>小鸭未来城</title>
-<meta name="claude:search" content="小鸭未来城是一个三维儿童科普冒险游戏。蓝色和黄色两只小鸭子在一座连续的城市里散步，用强化学习、线性回归、决策树、神经网络、DNA、基因工程、合成生物学和数字生物学帮助居民解决问题。支持一到两人和蓝牙游戏手柄。">
+<title>La Cité des Canetons</title>
+<meta name="claude:search" content="La Cité des Canetons est un jeu d’aventure scientifique en 3D pour enfants. Deux canetons robots, Bleuet et Citron, se promènent dans une ville et aident les habitants grâce à l’apprentissage par renforcement, la régression linéaire, les arbres de décision, les réseaux de neurones, l’ADN, le génie génétique, la biologie synthétique et la biologie numérique. Jeu à 1 ou 2 joueurs, clavier ou manettes Bluetooth.">
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 <style>
 :root{--blue:#2f8cff;--yel:#ffd23f;--ink:#1f2a44;--card:#fffdf7;--accent:#ff6b3d}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:#b9c6cf;font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#b9c6cf;font-family:"Nunito","Segoe UI",system-ui,"Helvetica Neue",Arial,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none}
 canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;cursor:pointer}
 .ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:30}
@@ -39,10 +39,11 @@ button{font:inherit;cursor:pointer}
 #stars{font-size:20px;font-weight:900}
 .pb{height:12px;background:#0001;border-radius:8px;overflow:hidden}
 #pbar{height:100%;width:0;background:linear-gradient(90deg,#5cc96b,#ffd23f);transition:width .8s}
-#quest{font-size:15px;max-width:420px}
+#quest{font-size:14.5px;max-width:440px;min-width:230px;flex:1 1 440px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35;max-height:62px}
+.hb{flex-shrink:0}
 #quest .qi{font-size:20px}
 .spacer{flex:1}
-.hb{border:0;background:#ffffffe6;border-radius:16px;padding:10px 14px;font-weight:800;box-shadow:0 4px 14px #0002;font-size:15px}
+.hb{white-space:nowrap;border:0;background:#ffffffe6;border-radius:16px;padding:10px 14px;font-weight:800;box-shadow:0 4px 14px #0002;font-size:15px}
 .hb:hover{background:#fff}
 #minimap{position:fixed;right:14px;bottom:14px;width:190px;height:190px;z-index:10;border-radius:14px;box-shadow:0 4px 16px #0003}
 #padinfo{position:fixed;left:14px;bottom:14px;z-index:10;font-size:13px}
@@ -64,7 +65,7 @@ kbd{background:var(--yel);border-radius:6px;padding:0 6px;font-family:inherit;fo
 #ptitle{font-size:26px;font-weight:900}
 #ptech{background:#7a5cff;color:#fff;border-radius:999px;padding:4px 12px;font-weight:800;font-size:14px}
 .ph .sp{flex:1}
-.pbtn{border:0;border-radius:12px;padding:8px 12px;background:#eef;font-weight:800}
+.pbtn{white-space:nowrap;border:0;border-radius:12px;padding:8px 12px;background:#eef;font-weight:800}
 #pnpc{margin:10px 0 6px;background:#fff3c4;border-radius:16px;padding:10px 14px;font-size:16px;line-height:1.55}
 #pgoal{font-size:15px;font-weight:700;color:#5a3fd1;margin-bottom:8px}
 .pbody{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:start}
@@ -110,56 +111,105 @@ kbd{background:var(--yel);border-radius:6px;padding:0 6px;font-family:inherit;fo
 #help .card{font-size:16px;line-height:1.8}
 #help table{border-collapse:collapse;width:100%}
 #help td{padding:4px 8px;border-bottom:1px solid #0001}
+
+/* 右侧操作指南抽屉 */
+#helpTab{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:35;writing-mode:vertical-rl;text-orientation:mixed;border:0;border-radius:16px 0 0 16px;padding:16px 9px;font-weight:900;font-size:16px;background:#fffffff0;box-shadow:-4px 4px 14px #0003;letter-spacing:2px;cursor:pointer}
+#helpTab:hover{background:#fff7d6}
+#helpDrawer{position:fixed;top:0;right:0;bottom:0;width:min(400px,92vw);z-index:36;background:#fffdf6f7;backdrop-filter:blur(6px);box-shadow:-10px 0 40px #0004;transform:translateX(105%);transition:transform .28s ease;display:flex;flex-direction:column;border-left:5px solid #fff}
+#helpDrawer.open{transform:none}
+#helpDrawer .hdh{display:flex;align-items:center;gap:8px;padding:14px 16px 8px;font-size:22px;font-weight:900}
+#helpDrawer .hdh .sp{flex:1}
+#helpDrawer .hdb{overflow-y:auto;padding:0 16px 20px;font-size:14.5px;line-height:1.55}
+#helpDrawer details{background:#fff;border-radius:14px;margin:8px 0;box-shadow:0 2px 8px #0001;padding:2px 12px}
+#helpDrawer summary{font-weight:900;font-size:16px;padding:9px 0;cursor:pointer}
+#helpDrawer table{border-collapse:collapse;width:100%;margin-bottom:8px}
+#helpDrawer td{padding:4px 5px;border-bottom:1px solid #0001;vertical-align:top}
+#helpDrawer td:first-child{font-weight:800;white-space:nowrap}
+kbd{display:inline-block;min-width:20px;text-align:center;padding:1px 6px;border-radius:6px;background:#f1f3f8;border:1px solid #c9cfdc;border-bottom-width:3px;font:800 12.5px/1.5 system-ui,sans-serif;margin:1px}
+kbd.pad{background:#2d3550;color:#fff;border-color:#151a2a}
+.close-x{border:0;background:#eee;border-radius:12px;padding:6px 12px;font-weight:900;font-size:15px}
+/* 手柄连接向导 */
+#padguide .card{width:min(1100px,96vw);max-width:none;max-height:92vh;display:flex;flex-direction:column;padding:22px 26px}
+#padguide .pgw{display:grid;grid-template-columns:1fr 1.05fr;gap:18px;overflow:hidden;min-height:0}
+#padguide .pgl,#padguide .pgr{overflow-y:auto;min-height:0}
+#padguide .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+#padguide .tabs button{border:0;border-radius:999px;padding:7px 13px;font-weight:800;background:#eef0f6;font-size:14px}
+#padguide .tabs button.on{background:var(--yel);box-shadow:0 3px 0 #c99a00}
+#padguide ol{margin:6px 0;padding-left:22px;font-size:15px;line-height:1.6}
+#padguide ol li{margin:3px 0}
+#padguide .tip{background:#eaf6ff;border-radius:12px;padding:8px 12px;font-size:14px;margin:8px 0;line-height:1.5}
+#padguide .warn{background:#fff3c4}
+#padguide h3{margin:10px 0 2px;font-size:18px}
+#padSlots{display:grid;gap:10px}
+.pslot{background:#fff;border-radius:16px;box-shadow:0 2px 10px #0001;padding:10px 12px;border:3px solid #eee}
+.pslot.p1{border-color:#5fb8ff}.pslot.p2{border-color:#ffc400}
+.pslot .ph2{font-weight:900;font-size:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pslot .pid{font-size:11.5px;color:#777;word-break:break-all;margin:2px 0 4px}
+.pslot canvas{width:100%;height:auto;display:block;background:#f6f7fb;border-radius:12px}
+.pslot .chk{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.pslot .chk span{font-size:12.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:#eee;color:#666}
+.pslot .chk span.ok{background:#c9f5d2;color:#11632a}
+.pslot .ok-all{color:#11632a;font-weight:900}
+.pslot button{border:0;border-radius:10px;padding:5px 10px;font-weight:800;background:#eef0f6}
+.pempty{background:#fff;border-radius:16px;padding:18px;text-align:center;font-size:16px;line-height:1.6;border:3px dashed #ccd}
+.pempty .wave{font-size:40px;animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+#padguide .pgf{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:10px;flex-wrap:wrap}
+#padguide .pgf .go{margin-top:0;font-size:19px;padding:11px 26px}
+#padguide .pgf .go.alt{background:#e7ebf3;box-shadow:0 6px 0 #b9c0cf;color:#333}
+@media(max-width:900px){#padguide .pgw{grid-template-columns:1fr;overflow-y:auto}}
 #ending{background:#0003}
 body.inmenu #hud,body.inmenu #minimap,body.inmenu #padinfo{display:none}
+body.inmenu #helpTab{top:auto;bottom:90px;transform:none}
 #ending h2{font-size:40px}
 @media(max-width:800px){.pbody{grid-template-columns:1fr}#minimap{width:120px;height:120px}#quest{display:none}.mi{min-width:260px;font-size:19px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body class="inmenu">
-<div id="loading">🐤 小鸭未来城 加载中…</div>
+<div id="loading">🐤 La Cité des Canetons se charge…</div>
 <canvas id="view"></canvas>
 
 <div id="hud">
   <div class="chip" id="prog"><div id="stars">⭐ 0 / 15</div><div class="pb"><div id="pbar"></div></div></div>
   <div class="chip" id="quest"></div>
   <div class="spacer"></div>
-  <button class="hb" id="btnBook" title="笔记本（Q / 手柄 Y）">📒 笔记本</button>
-  <button class="hb" id="btnQ">✨ 画质：高</button>
-  <button class="hb" id="btnVoice">🗣 朗读开</button>
+  <button class="hb" id="btnPad" title="Connecter / tester une manette Bluetooth">🎮 Manette</button>
+  <button class="hb" id="btnBook" title="Carnet (N / manette Y)">📒 Carnet</button>
+  <button class="hb" id="btnQ" title="Qualité de l’image">✨ Haute</button>
+  <button class="hb" id="btnVoice" title="Lecture à voix haute">🗣 Voix ✓</button>
   <button class="hb" id="btnSound">🔊</button>
-  <button class="hb" id="btnHelp">❓</button>
-  <button class="hb" id="btnFull" title="全屏">⛶</button>
+  <button class="hb" id="btnHelp" title="Commandes (H / manette Select)">❓ Commandes</button>
+  <button class="hb" id="btnFull" title="Plein écran">⛶</button>
 </div>
 <canvas id="minimap" width="380" height="380"></canvas>
 <div class="chip" id="padinfo"></div>
-<div class="tag" id="tag1" style="display:none">小蓝</div><div class="tag" id="tag2" style="display:none">小黄</div>
+<div class="tag" id="tag1" style="display:none">Bleuet</div><div class="tag" id="tag2" style="display:none">Citron</div>
 <div id="prompt"></div>
 <div id="toast"></div>
-<div id="leash">两只小鸭子不能离得太远哦！</div>
+<div id="leash">Les deux canetons ne doivent pas trop s’éloigner !</div>
 
 <div class="ov" id="menu">
   <div class="title">
-    <h1>小鸭<span>未来城</span></h1>
-    <p>和小蓝、小黄一起，用人工智能和生物科技帮助城市！</p>
+    <h1>La Cité <span>des Canetons</span></h1>
+    <p>Avec Bleuet et Citron, aide la ville grâce à l’intelligence artificielle et aux biotechnologies !</p>
     <div id="menuList"></div>
     <div id="menuPad"></div>
-    <div class="keys">玩家1：WASD 走路 · 空格 跳 · E 互动　｜　玩家2：方向键 走路 · 右Shift 跳 · Enter 互动<br>手柄：左摇杆 走路 · A 互动/确认 · X 跳 · B 返回 · Y 笔记本</div>
+    <div class="keys">Joueur 1 : <kbd data-k="KeyW">W</kbd><kbd data-k="KeyA">A</kbd><kbd data-k="KeyS">S</kbd><kbd data-k="KeyD">D</kbd> marcher · Espace sauter · E agir · <kbd data-k="KeyQ">Q</kbd>/<kbd data-k="KeyR">R</kbd> tourner la caméra　｜　Joueur 2 : flèches marcher · Maj droite sauter · Entrée agir<br>Manette : stick gauche marcher · stick droit caméra · A agir · X sauter · B retour · Y carnet · Select commandes</div>
   </div>
 </div>
 
 <div class="ov" id="intro">
   <div class="card">
-    <h2>🐤 小鸭未来城的故事</h2>
-    <div class="big" id="introText">蓝色的小蓝和黄色的小黄是两只爱科学的 Micro Duck 小鸭子。城市里的居民遇到了好多难题：机器狗不会走路、河水上涨、海里有塑料、有人生病了……沿着小路往前走，找到头上有“！”的居民，用人工智能和生物科技帮助他们吧！每帮一次，城市就会变得更漂亮。</div>
-    <button class="go" id="introGo">出发！（A / 空格）</button>
+    <h2>🐤 L’histoire de la Cité des Canetons</h2>
+    <div class="big" id="introText">Bleuet le bleu et Citron le jaune sont deux petits canards robots Microduck qui adorent la science. Les habitants de la ville ont plein de problèmes : un chien-robot qui ne sait pas marcher, une rivière qui monte, du plastique dans la mer, des malades… Suivez le chemin, trouvez les habitants avec un « ! » au-dessus de la tête, et aidez-les avec l’intelligence artificielle et les biotechnologies ! À chaque problème résolu, la ville devient plus belle.</div>
+    <button class="go" id="introGo">C’est parti ! (A / Espace)</button>
   </div>
 </div>
 
 <div id="panel">
   <div class="ph"><span id="picon"></span><span id="ptitle"></span><span id="ptech"></span><span class="sp"></span>
-    <button class="pbtn" id="psay">🗣 再听一遍</button><button class="pbtn" id="pclose">✕ 先离开（B / Esc）</button></div>
+    <button class="pbtn" id="psay">🗣 Réécouter</button><button class="pbtn" id="pclose">✕ Partir (B / Échap)</button></div>
   <div id="pnpc"></div>
   <div id="pgoal"></div>
   <div class="pbody">
@@ -167,30 +217,96 @@ body.inmenu #hud,body.inmenu #minimap,body.inmenu #padinfo{display:none}
     <div id="pcontrols"></div>
   </div>
   <div id="pstatus"></div>
-  <div class="phint">↑↓ 选择 · ←→ 调整 · A / 空格 / Enter 确认 · 鼠标也可以点 · 两个人可以同时操作（蓝框 = 小蓝，黄框 = 小黄）</div>
-  <div id="pwin"><h3>🎉 成功啦！</h3><div id="pwintext"></div><div id="pwinnote"></div><button class="go" id="pwinbtn">继续冒险（A / 空格）</button></div>
+  <div class="phint">↑↓ choisir · ←→ régler · A / Espace / Entrée valider · la souris marche aussi · on peut jouer à deux en même temps (cadre bleu = Bleuet, cadre jaune = Citron)</div>
+  <div id="pwin"><h3>🎉 Réussi !</h3><div id="pwintext"></div><div id="pwinnote"></div><button class="go" id="pwinbtn">Continuer l’aventure (A / Espace)</button></div>
 </div>
 
-<div class="ov" id="book"><div class="card"><h2>📒 鸭子笔记本</h2><div id="bookList"></div><button class="go" id="bookClose">合上笔记本（B）</button></div></div>
+<div class="ov" id="book"><div class="card"><h2>📒 Le carnet des canetons</h2><div id="bookList"></div><button class="go" id="bookClose">Fermer le carnet (B)</button></div></div>
 
-<div class="ov" id="help"><div class="card">
-  <h2>❓ 怎么玩</h2>
-  <table>
-    <tr><td></td><td><b>玩家1 小蓝</b></td><td><b>玩家2 小黄</b></td><td><b>蓝牙手柄</b></td></tr>
-    <tr><td>走路</td><td>W A S D</td><td>方向键</td><td>左摇杆 / 十字键</td></tr>
-    <tr><td>跳</td><td>空格</td><td>右 Shift</td><td>X</td></tr>
-    <tr><td>互动 / 确认</td><td>E 或 空格</td><td>Enter</td><td>A</td></tr>
-    <tr><td>返回</td><td>Esc</td><td>Backspace</td><td>B</td></tr>
-    <tr><td>笔记本</td><td>Q</td><td>/</td><td>Y</td></tr>
-  </table>
-  <p>第 1 个连接的手柄控制小蓝，第 2 个控制小黄。单人模式下，小黄由电脑控制跟着你。<br>在问题面板里：↑↓ 选择控件，←→ 调整数值，A 按下按钮。两个人各有一个光标，可以同时操作。</p>
-  <button class="go" id="helpClose">知道啦</button>
+<button id="helpTab" title="Commandes (H)">❓ Commandes</button>
+<aside id="helpDrawer" aria-label="Commandes">
+  <div class="hdh">❓ Commandes<span class="sp"></span><button class="close-x" id="helpClose" title="Replier (H / Échap)">Replier ▶</button></div>
+  <div class="hdb">
+    <details open><summary>🚶 Marcher · sauter · agir</summary>
+      <table>
+        <tr><td></td><td>Joueur 1 Bleuet</td><td>Joueur 2 Citron</td><td>Manette</td></tr>
+        <tr><td>Marcher</td><td><kbd data-k="KeyW">W</kbd><kbd data-k="KeyA">A</kbd><kbd data-k="KeyS">S</kbd><kbd data-k="KeyD">D</kbd></td><td><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></td><td><kbd class="pad">stick gauche</kbd> ou <kbd class="pad">croix</kbd></td></tr>
+        <tr><td>Sauter</td><td><kbd>Espace</kbd></td><td><kbd>Maj droite</kbd></td><td><kbd class="pad">X</kbd></td></tr>
+        <tr><td>Agir / valider</td><td><kbd>E</kbd> <kbd>Espace</kbd></td><td><kbd>Entrée</kbd></td><td><kbd class="pad">A</kbd></td></tr>
+        <tr><td>Retour</td><td><kbd>Échap</kbd></td><td><kbd>Retour arrière</kbd></td><td><kbd class="pad">B</kbd></td></tr>
+        <tr><td>Carnet</td><td><kbd data-k="KeyN">N</kbd> <kbd>Tab</kbd></td><td><kbd data-k="Slash">/</kbd></td><td><kbd class="pad">Y</kbd></td></tr>
+      </table>
+      Approche-toi d’un habitant avec un <b>!</b> au-dessus de la tête et appuie sur « agir » pour l’aider. Suis la <b>flèche jaune</b> au sol pour ne pas te perdre.
+    </details>
+    <details open><summary>🎥 Tourner et zoomer la caméra</summary>
+      <table>
+        <tr><td>Tourner gauche/droite</td><td><kbd data-k="KeyQ">Q</kbd> <kbd data-k="KeyR">R</kbd> (joueur 2 : <kbd data-k="Comma">,</kbd> <kbd data-k="Period">.</kbd>)</td></tr>
+        <tr><td>À la manette</td><td><kbd class="pad">stick droit ←→</kbd> ou <kbd class="pad">LB</kbd> <kbd class="pad">RB</kbd></td></tr>
+        <tr><td>Zoomer / dézoomer</td><td><kbd data-k="KeyZ">Z</kbd> <kbd data-k="KeyX">X</kbd> (joueur 2 : <kbd data-k="BracketRight">]</kbd> <kbd data-k="BracketLeft">[</kbd>)</td></tr>
+        <tr><td>Zoom manette</td><td><kbd class="pad">stick droit ↑↓</kbd> ou <kbd class="pad">LT</kbd> <kbd class="pad">RT</kbd></td></tr>
+        <tr><td>Souris</td><td>clic gauche maintenu et <b>glisser</b> pour tourner, <b>molette</b> pour zoomer</td></tr>
+      </table>
+      Même après avoir tourné la caméra, « avancer » va toujours vers le fond de l’écran : impossible de se tromper de sens.
+    </details>
+    <details><summary>🧩 Dans un défi</summary>
+      <table>
+        <tr><td>Choisir</td><td><kbd data-k="KeyW">W</kbd><kbd data-k="KeyS">S</kbd> / <kbd>↑</kbd><kbd>↓</kbd> / <kbd class="pad">stick haut/bas</kbd></td></tr>
+        <tr><td>Régler</td><td><kbd data-k="KeyA">A</kbd><kbd data-k="KeyD">D</kbd> / <kbd>←</kbd><kbd>→</kbd> / <kbd class="pad">stick gauche/droite</kbd></td></tr>
+        <tr><td>Appuyer</td><td><kbd>E</kbd> <kbd>Espace</kbd> / <kbd>Entrée</kbd> / <kbd class="pad">A</kbd></td></tr>
+        <tr><td>Partir</td><td><kbd>Échap</kbd> / <kbd>Retour arrière</kbd> / <kbd class="pad">B</kbd></td></tr>
+      </table>
+      Chaque joueur a son curseur (cadre bleu = Bleuet, cadre jaune = Citron) : on peut agir en même temps. On peut aussi cliquer avec la souris.
+    </details>
+    <details><summary>🎮 Manettes et jeu à deux</summary>
+      La 1re manette connectée contrôle <b>Bleuet</b>, la 2e contrôle <b>Citron</b>. Sans manette, on joue aussi : l’un avec <kbd data-k="KeyW">W</kbd><kbd data-k="KeyA">A</kbd><kbd data-k="KeyS">S</kbd><kbd data-k="KeyD">D</kbd>, l’autre avec les flèches. En solo, Citron te suit tout seul.<br>
+      La manette ne répond pas ? Clique sur <b>🎮 Manette</b> en haut à droite pour l’assistant de connexion et le test.
+    </details>
+    <details><summary>⚙️ Boutons en haut à droite</summary>
+      <b>📒 Carnet</b> revoir ce qu’on a appris · <b>✨ Qualité</b> à baisser si le jeu rame · <b>🗣 Voix</b> lecture à voix haute · <b>🔊</b> son · <b>⛶</b> plein écran
+    </details>
+    <p style="text-align:center;color:#888;margin-top:12px">Appuie sur <kbd>H</kbd> ou <kbd class="pad">Select</kbd> à tout moment pour ouvrir / replier cette fenêtre</p>
+    <p class="kbnote" id="kbNote" style="text-align:center;color:#888;font-size:12.5px"></p>
+  </div>
+</aside>
+
+<div class="ov" id="padguide"><div class="card">
+  <h2>🎮 Connecter une manette Bluetooth · Test</h2>
+  <div class="pgw">
+    <div class="pgl">
+      <div>① Choisis ta manette :</div>
+      <div class="tabs" id="pgPad"></div>
+      <div>② Choisis ton ordinateur :</div>
+      <div class="tabs" id="pgOs"></div>
+      <div id="pgSteps"></div>
+      <div class="tip warn">⚠️ Règle de sécurité du navigateur : une fois la manette connectée, il faut <b>appuyer sur un de ses boutons sur cette page</b> pour que le jeu la « voie ».</div>
+      <details><summary><b>❔ Ça ne marche pas ?</b></summary>
+        <ol>
+          <li><b>Rien n’apparaît à droite</b> : vérifie que les réglages Bluetooth affichent « Connecté », puis appuie sur A sur cette page. Sinon, recharge la page et réessaie.</li>
+          <li><b>Utilise Chrome ou Edge</b> (Safari et Firefox gèrent moins bien les manettes).</li>
+          <li><b>L’appairage échoue</b> : dans les réglages Bluetooth, « supprime l’appareil », éteins la manette, remets-la en mode appairage et ajoute-la à nouveau. Reste à moins d’1 mètre, manette chargée.</li>
+          <li><b>La manette se connecte ailleurs</b> (console, téléphone, tablette) : coupe d’abord le Bluetooth de ces appareils.</li>
+          <li><b>Les boutons sont mélangés</b> (« disposition non standard » à droite) : passe les manettes 8BitDo en <b>mode X-input</b> ; pour Switch, préfère la manette Pro à un Joy-Con seul.</li>
+          <li><b>Qui est le joueur 1 ?</b> La première manette qui appuie sur un bouton contrôle Bleuet. Pour échanger, déconnecte-la puis rappuie.</li>
+          <li>En dernier recours, branche la manette avec un câble USB : ça marche aussi bien.</li>
+        </ol>
+      </details>
+    </div>
+    <div class="pgr">
+      <h3 style="margin-top:0">③ Test en direct (appuie sur les boutons)</h3>
+      <div id="padSlots"></div>
+    </div>
+  </div>
+  <div class="pgf">
+    <span id="pgState" style="font-weight:800;flex:1"></span>
+    <button class="go alt" id="pgKeys">Pas de manette : jouer au clavier</button>
+    <button class="go" id="pgDone">C’est bon (B / Échap)</button>
+  </div>
 </div></div>
 
 <div class="ov" id="ending"><div class="card" style="text-align:center">
-  <h2>🎉 恭喜！城市得救啦！</h2>
-  <div class="big">小蓝和小黄学会了<b>强化学习、线性回归、决策树、神经网络</b>，还有<b>DNA、基因工程、合成生物学、数字生物学</b>。<br>科学让世界变得更美好。你们是小鸭未来城的小英雄！</div>
-  <button class="go" id="endGo">继续在城里逛逛</button>
+  <h2>🎉 Bravo ! La ville est sauvée !</h2>
+  <div class="big">Bleuet et Citron ont appris <b>l’apprentissage par renforcement, la régression linéaire, les arbres de décision et les réseaux de neurones</b>, mais aussi <b>l’ADN, le génie génétique, la biologie synthétique et la biologie numérique</b>.<br>La science rend le monde meilleur. Vous êtes les petits héros de la Cité des Canetons !</div>
+  <button class="go" id="endGo">Continuer à se promener en ville</button>
 </div></div>
 
 <script type="module" src="./js/main.js"></script>
