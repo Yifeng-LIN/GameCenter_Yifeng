@@ -3,6 +3,7 @@ import * as THREE from '../lib/three.module.js';
 import { RoundedBoxGeometry } from '../lib/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js';
 import { makeTextures } from './render.js';
+import { makeHouseBuilder } from './houses.js';
 
 export const riverX = (z) => 5 + 6 * Math.sin(z / 28);
 const R1 = riverX(62), R2 = riverX(-20);
@@ -249,24 +250,9 @@ export function buildWorld(scene) {
   // 小房子（城里多一点）
   const houseCols = [0xffb3b3, 0xffe0a3, 0xb5e3ff, 0xc9f2c0, 0xe6ccff, 0xfff1c9];
   const roofCols = [0xe85d5d, 0x5d8de8, 0xf2a03d, 0x7a5cff, 0x3fae6a];
-  const house = (x, z, rot, s = 1, zn) => {
-    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; g.scale.setScalar(s);
-    const c = houseCols[Math.floor(Math.random() * houseCols.length)], rc = roofCols[Math.floor(Math.random() * roofCols.length)];
-    const h = 3 + Math.random() * 3;
-    mesh(G.rbox, mat(c, zn), 0, h / 2, 0, 6, h, 5, g);
-    mesh(G.rbox, mat(0xf3efe6, zn), 0, 0.25, 0, 6.3, 0.5, 5.3, g);
-    const roof = mesh(G.cone4, mat(rc, zn, { rough: 0.6 }), 0, h + 1.4, 0, 5.2, 2.8, 4.4, g); roof.rotation.y = Math.PI / 4;
-    mesh(G.rbox, mat(0xb58a6a, zn), 1.6, h + 1.6, -0.8, 0.8, 2.2, 0.8, g);
-    mesh(G.rbox, mat(0x8a5a3a, zn), 0, 1.05, 2.52, 1.3, 2.1, 0.14, g);
-    mesh(G.sph, mat(0xffd23f, zn, { metal: 0.8, rough: 0.3 }), 0.4, 1.05, 2.62, 0.07, 0.07, 0.07, g);
-    for (const wx of [-1.9, 1.9]) {
-      mesh(G.rbox, mat(0xffffff, zn), wx, h * 0.6, 2.52, 1.35, 1.35, 0.12, g);
-      mesh(G.box, new THREE.MeshPhysicalMaterial({ color: 0x9fd4f0, roughness: 0.05, metalness: 0.1, clearcoat: 1 }), wx, h * 0.6, 2.6, 1.05, 1.05, 0.04, g);
-      mesh(G.rbox, mat(0x7cc45a, zn), wx, h * 0.6 - 0.8, 2.75, 1.3, 0.3, 0.35, g);
-    }
-    scene.add(g); colliders.push({ x, z, r: 3.8 * s });
-    return g;
-  };
+  const hb = makeHouseBuilder(scene, colliders, mat);
+  W.houses = [];
+  const house = (...a) => { const g = hb(...a); W.houses.push(g); return g; };
   W.house = house;
   {
     let placed = 0, tries = 0;
