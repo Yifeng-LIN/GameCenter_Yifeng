@@ -4,6 +4,8 @@
 // 技术从“Hello World”开始，每项技术出现 2~3 次，一次比一次难。
 
 // ---------- 画图小工具 ----------
+import { NEW_ENCOUNTERS } from './encounters2.js';
+import { FOREST_ENCOUNTERS, OCEAN_ENCOUNTERS } from './encounters3.js';
 const FONT = '"Nunito","Segoe UI","Helvetica Neue",Arial,sans-serif';
 function bg(ctx, w, h, c1, c2) {
   const g = ctx.createLinearGradient(0, 0, 0, h);
@@ -124,7 +126,8 @@ function drawArrows(ctx, res, grid, ox, oy, cs) {
   }
 }
 
-// ---------- 15 个问题 ----------
+// ---------- 问题列表 ----------
+export const H = { bg, txt, rr, circle, line, bar, rng, gauss, emoji, plotter, baseTile };
 export const ENCOUNTERS = [
   // 1 ─ 强化学习①
   {
@@ -249,7 +252,7 @@ export const ENCOUNTERS = [
 
   // 3 ─ DNA①
   {
-    id: 'dna1', icon: '🌸', title: 'Le code couleur des fleurs', tech: 'DNA', level: 1, zone: 'flower',
+    id: 'dna1', icon: '🌸', title: 'Le code couleur des fleurs', tech: 'ADN', level: 1, zone: 'flower',
     npc: 'Mlle Chat la fleuriste', intro: 'La couleur des fleurs est écrite dans l’ADN ! Ce morceau d’ADN a perdu une moitié : aide-moi à reconstituer l’autre brin !',
     goal: 'Retiens la règle : A avec T, C avec G. Trouve l’ami de chaque lettre.',
     note: { title: 'ADN = le mode d’emploi du vivant', text: 'L’ADN est écrit avec quatre « lettres » A, T, C, G. Deux brins s’assemblent comme une fermeture éclair : A avec T, C avec G.', real: 'Les scientifiques lisent l’ADN pour comprendre le vivant, par exemple pourquoi une fleur est rouge ou pourquoi les yeux ont des couleurs différentes.' },
@@ -979,6 +982,9 @@ export const ENCOUNTERS = [
   },
 
   // 15 ─ 最终挑战：综合
+  ...NEW_ENCOUNTERS,
+  ...FOREST_ENCOUNTERS,
+  ...OCEAN_ENCOUNTERS,
   {
     id: 'final', icon: '🌍', title: 'Vaincre le nouveau virus', tech: 'IA + biologie numérique + biologie synthétique', level: 3, zone: 'plaza',
     npc: 'Papi Éléphant le maire', intro: 'Catastrophe ! Un nouveau virus est apparu en ville. Utilisons tout ce que nous avons appris : l’IA prévoit la contagion, l’ordinateur conçoit le vaccin, et une usine de cellules le fabrique en grande quantité !',

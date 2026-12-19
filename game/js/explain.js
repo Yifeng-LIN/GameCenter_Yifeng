@@ -1,0 +1,186 @@
+// « Comprendre » : explications en mots simples, étape par étape, avant chaque défi.
+// Chaque étape = [illustration en émojis, texte].
+export const EXPLAIN = {
+  rl1: [
+    ['🐶🦴', 'Tu sais comment on apprend un tour à un chien ? Quand il fait le bon geste, on lui donne une friandise. Quand il se trompe, on dit « non ».'],
+    ['🤖🐕', 'Un robot peut apprendre pareil ! Au début, il essaie des gestes au hasard, parce qu’il ne sait rien.'],
+    ['👍➕', 'Chaque fois que tu dis 👍, le robot se dit : « Ce geste-là, c’est bien, je vais le refaire plus souvent. »'],
+    ['📊⬆️', 'Les barres montrent combien il a envie de faire chaque geste. Récompense le bon geste, et regarde sa barre grandir !'],
+  ],
+  lr1: [
+    ['🍎📅', 'Mamie Lapin a cueilli 2 paniers le jour 1, et 4 paniers le jour 2. Elle veut deviner les jours suivants.'],
+    ['📈✏️', 'Une astuce : on dessine les points sur un graphique, puis on trace une droite qui passe dessus. On peut alors suivre la droite pour deviner la suite.'],
+    ['📐', 'La « pente », c’est de combien la droite monte chaque jour. Le « départ », c’est sa hauteur au jour 0.'],
+    ['🔴➡️🟢', 'Les pointillés rouges montrent l’erreur entre la droite et chaque pomme. Rends-les tout petits, puis appuie sur « Vérifier ».'],
+  ],
+  dna1: [
+    ['📖🌸', 'Chaque être vivant a un livre de recettes dans ses cellules : l’ADN. Il dit par exemple de quelle couleur sera une fleur.'],
+    ['🔤', 'Ce livre est écrit avec seulement 4 lettres : A, T, C et G.'],
+    ['🤝', 'L’ADN a deux côtés qui se tiennent la main comme une fermeture éclair. A tient toujours la main de T, et C celle de G.'],
+    ['🧩', 'Un côté est cassé : regarde chaque lettre du haut et donne-lui son ami en bas.'],
+  ],
+  dt1: [
+    ['🗑️❓', 'Pour trier des déchets, une machine peut poser des questions : « Est-ce que c’est… ? » Oui ou non.'],
+    ['🌳', 'Une suite de questions oui/non, ça s’appelle un arbre de décision : chaque question est une branche qui sépare les objets.'],
+    ['🎯', 'Une bonne question sépare bien : tous les plastiques d’un côté, tout le reste de l’autre.'],
+    ['🤔', 'Essaie chaque question et regarde : laquelle met TOUS les plastiques dans le bon bac ? Puis lance le tri.'],
+  ],
+  lr2: [
+    ['🌊📏', 'Le maire mesure la rivière chaque jour. Les mesures montent, mais elles sont un peu en désordre.'],
+    ['📈', 'Même si les points ne sont pas bien alignés, on peut trouver la droite qui passe « au milieu » : celle qui fait la plus petite erreur au total.'],
+    ['🤖🔁', 'L’ordinateur sait le faire tout seul : il bouge la droite un tout petit peu, regarde si l’erreur baisse, et recommence. C’est la « descente de gradient ».'],
+    ['⚠️', 'Ensuite on suit la droite jusqu’à la ligne rouge de 9 mètres : c’est le jour où il faudra partir. Appuie sur « Vérifier » quand l’erreur est petite.'],
+  ],
+  rl2: [
+    ['🏆', 'Un robot qui apprend avec des récompenses cherche à gagner le PLUS de points possible. Il ne comprend pas ce qu’on veut, seulement les points.'],
+    ['🔄😅', 'Si chaque pas rapporte un point, le robot découvre une ruse : tourner en rond pour toujours, ça rapporte plein de points !'],
+    ['✍️', 'C’est à nous d’écrire de bonnes règles : beaucoup de points à la porte, et un petit point en moins à chaque pas, pour qu’il se dépêche.'],
+    ['🏋️', 'Change les règles, puis appuie sur « S’entraîner » et regarde ce que le robot a appris.'],
+  ],
+  ge1: [
+    ['🧬📦', 'Un gène, c’est un petit morceau de l’ADN qui donne une instruction, par exemple « boire très peu d’eau ».'],
+    ['🌵💧', 'Le cactus a un gène qui l’aide à vivre quand il fait sec. Le riz ne l’a pas.'],
+    ['✂️📌', 'Les scientifiques peuvent découper un gène utile et le coller dans une autre plante, comme on découpe une image pour la coller dans un cahier.'],
+    ['⚠️', 'Attention à deux choses : choisir le bon gène (pas celui des épines !) et le coller dans un espace libre, sinon on abîme un autre gène.'],
+  ],
+  nn1: [
+    ['🧠', 'Dans notre cerveau, il y a des milliards de neurones. Un ordinateur peut imiter un neurone tout simple.'],
+    ['🍂🟡', 'Notre neurone regarde une seule chose : à quel point la feuille est jaune. Puis il donne une note.'],
+    ['⚖️', 'Le « poids » dit si le jaune compte beaucoup. Le « biais » déplace la limite entre « malade » et « en forme ».'],
+    ['✅', 'Règle les deux pour que toutes les feuilles jaunes soient « malades » et les vertes « en forme ». Puis appuie sur « Vérifier ».'],
+  ],
+  dt2: [
+    ['🏭', 'Au centre de recyclage, il y a 4 bacs : plastique, papier, métal, autres. Une seule question ne suffit plus.'],
+    ['🌳🌿', 'On fait un arbre à plusieurs étages : une première question, puis une deuxième question sur chaque branche.'],
+    ['🥇', 'L’ordre compte ! On pose d’abord la question qui enlève le plus de problèmes (par exemple, les choses sales vont dans « autres »).'],
+    ['🧪', 'Choisis une question pour chaque nœud, puis teste le tri.'],
+  ],
+  sb1: [
+    ['🧱', 'La biologie synthétique, c’est construire avec des briques de vie, comme avec des LEGO.'],
+    ['💡▶️', 'Il faut d’abord un « promoteur » : c’est l’interrupteur qui dit à la cellule « commence à lire ici ».'],
+    ['🍽️', 'Ensuite le gène qui fait le travail, ici : manger le plastique.'],
+    ['⏹️', 'Enfin un « terminateur », comme le point à la fin d’une phrase. Dans le bon ordre, la bactérie fait ce qu’on veut !'],
+  ],
+  nn2: [
+    ['🩻', 'Pour lire une radio, il faut regarder plusieurs choses en même temps : la taille de l’ombre, sa luminosité…'],
+    ['📏❌', 'Parfois une seule droite ne peut pas séparer les malades des personnes en forme : les points sont mélangés.'],
+    ['🧠🧠🧠', 'En reliant plusieurs neurones, le réseau peut dessiner des frontières toutes courbées.'],
+    ['🏋️', 'Ajoute des neurones cachés et lance l’entraînement : le réseau corrige ses erreurs encore et encore.'],
+  ],
+  db1: [
+    ['💊', 'Un médicament, c’est comme la sauce piquante : un peu, c’est bien ; beaucoup trop, ça fait mal.'],
+    ['🦠💚', 'Il faut tuer les mauvaises bactéries sans abîmer les bonnes cellules du corps.'],
+    ['💻', 'Au lieu d’essayer sur de vrais malades, on fait des milliers d’essais dans l’ordinateur. C’est rapide et sans danger.'],
+    ['🔍', 'Choisis une dose et un nombre de jours, simule, et regarde les deux courbes. Le bouton loupe essaie toutes les doses d’un coup !'],
+  ],
+  dna2: [
+    ['🐰🤒', 'Lulu est malade parce que deux lettres de son ADN sont mal écrites, comme une faute d’orthographe.'],
+    ['🔍', 'Compare son gène avec un gène en bonne santé, lettre par lettre, pour trouver les différences.'],
+    ['✂️', 'CRISPR, ce sont des ciseaux très précis : on les place sur la mauvaise lettre et on la remplace par la bonne.'],
+    ['💡', 'Si tu n’y arrives pas, la loupe montre où sont les différences.'],
+  ],
+  rl3: [
+    ['⛰️🤖', 'Le robot sauveteur doit trouver un chemin dans la montagne. Il apprend en essayant, comme le chien-robot.'],
+    ['🆘🪨', 'Trois réglages comptent : la récompense pour le blessé, la punition pour les chutes de pierres…'],
+    ['🧭', '… et l’exploration : oser essayer de nouveaux chemins au lieu de toujours refaire le même.'],
+    ['🤝', 'Il faut aussi assez d’entraînement. À deux, Bleuet règle les récompenses et Citron l’entraînement !'],
+  ],
+  pr1: [
+    ['🎒🟡⚪', 'Dans un sac, il y a des billes dorées et des billes grises. On en prend une sans regarder.'],
+    ['🎲', 'On ne peut pas savoir à l’avance laquelle sortira : c’est le hasard. Mais on peut savoir si on a BEAUCOUP ou PEU de chances.'],
+    ['🍕', 'L’astuce : regarde quelle PART du sac est dorée. 1 dorée sur 2 billes, c’est la moitié du sac. 2 dorées sur 10 billes, c’est une toute petite part.'],
+    ['⚠️', 'Piège : le sac avec le plus de billes dorées n’est pas toujours le meilleur, s’il a aussi plein de billes grises !'],
+  ],
+  pr2: [
+    ['🎲', 'Un dé normal a 6 faces. Chaque face a la même chance : à peu près 1 fois sur 6.'],
+    ['🤏😵', 'Si on lance seulement 10 fois, le hasard fait des bêtises : on peut avoir trois 6 de suite sans que le dé soit truqué !'],
+    ['📊', 'Mais si on lance 100 ou 1000 fois, chaque face sort presque exactement 1 fois sur 6. Les barres deviennent bien régulières.'],
+    ['🕵️', 'Un dé truqué fait 6 beaucoup plus souvent. Lance beaucoup, regarde la barre du 6, et tu le démasqueras !'],
+  ],
+  rk1: [
+    ['🤕', 'Un danger, on le mesure avec deux questions. Un : est-ce que ça arrive souvent ?'],
+    ['🚑', 'Deux : si ça arrive, est-ce que c’est un petit bobo ou quelque chose de grave ?'],
+    ['✖️', 'On multiplie les deux : risque = probabilité × gravité. Souvent (3) mais un petit bobo (1) → 3. Rarement (1) mais grave (3) → 3 aussi !'],
+    ['🔧', 'On répare d’abord ce qui a le plus grand risque : la case la plus rouge du tableau.'],
+  ],
+  pr3: [
+    ['🌦️', 'À la météo, on entend « 20 % de chances de pluie ». Qu’est-ce que ça veut dire ?'],
+    ['💯', '« % » veut dire « sur 100 ». 20 %, c’est 20 sur 100.'],
+    ['📅', 'Imagine 100 journées qui ressemblent exactement à demain. Il pleuvrait à peu près 20 de ces journées, et il ferait beau les 80 autres.'],
+    ['☂️', 'Donc même avec 20 %, il peut pleuvoir ! On choisit le jour le moins risqué, et on prévoit quand même un plan B.'],
+  ],
+  rk2: [
+    ['🌉🚚', 'Un pont doit porter des camions. Mais certains jours, il y a plus de camions que d’habitude !'],
+    ['💪✖️', 'Alors les ingénieurs construisent plus solide que nécessaire. Le « coefficient de sécurité » dit combien de fois plus : × 2 veut dire deux fois plus solide.'],
+    ['⚖️', 'Plus la casse serait grave, plus le coefficient doit être grand : une étagère qui casse, ce n’est pas grave ; un pont qui casse, c’est très grave.'],
+    ['💰', 'Mais plus solide = plus cher. Avec ton budget, mets les gros coefficients là où c’est le plus dangereux.'],
+  ],
+  final: [
+    ['🦠🏙️', 'Un nouveau virus arrive en ville. Il faut utiliser tout ce que tu as appris !'],
+    ['📈🤖', 'D’abord l’IA prévoit combien de personnes vont tomber malades en même temps, selon les gestes de protection.'],
+    ['🔑🔒', 'Ensuite on dessine un anticorps : il doit s’emboîter dans le virus comme une clé dans une serrure.'],
+    ['🏭', 'Enfin, une usine de cellules fabrique beaucoup de vaccins, grâce aux bonnes briques de gènes.'],
+  ],
+  // ── La Forêt ──
+  fo1: [
+    ['🌲🌲🌲', 'La forêt a 300 arbres. Les examiner un par un prendrait des jours ! Heureusement, il existe une astuce de mathématicien.'],
+    ['🍪', 'Imagine un grand gâteau aux pépites bien mélangé. Si dans ta part, 1 bouchée sur 5 a une pépite, alors dans tout le gâteau, c’est à peu près pareil : 1 bouchée sur 5.'],
+    ['🎲🔍', 'C’est pareil ici : on examine des arbres pris AU HASARD. Si 1 arbre sur 5 est malade dans ton échantillon, environ 1 sur 5 est malade dans toute la forêt.'],
+    ['⚠️', 'Attention : avec seulement 2 ou 3 arbres, le hasard peut te tromper. Examine-en au moins 30, puis calcule : le pourcentage × 3 (car 300 arbres).'],
+  ],
+  fo2: [
+    ['🐾', 'Le pisteur veut reconnaître 4 animaux grâce à leurs empreintes : renard, lynx, ours et blaireau.'],
+    ['❓🌳', 'Un arbre de décision, c’est une suite de questions. La 1re question sépare les animaux en groupes, la 2e sépare chaque groupe.'],
+    ['✂️', 'Une bonne question coupe le groupe en morceaux bien différents. Le bout de chaque branche s’appelle une « feuille » : chaque feuille doit garder un seul animal.'],
+    ['🧐', 'Astuce : regarde le tableau. Quelle question met un animal tout seul tout de suite ? Teste plusieurs ordres : vert = réussi, rouge = mélangé.'],
+  ],
+  fo3: [
+    ['🔥🌲', 'Un feu peut arriver souvent ou rarement : c’est la PROBABILITÉ. Et il peut être sans conséquence ou très grave : c’est la GRAVITÉ.'],
+    ['✖️', 'Pour comparer les dangers, on multiplie : risque = probabilité × gravité. Par exemple 3 × 1 = 3, mais 2 × 3 = 6.'],
+    ['🪨🏫', 'Un feu dans les rochers arrive souvent, mais il n’y a rien à protéger. Un feu près de l’école est moins fréquent, mais bien plus grave !'],
+    ['🗼🗼', 'Tu n’as que 2 tours de guet. Calcule le risque de chaque zone et mets les tours là où il est le plus grand.'],
+  ],
+  fo4: [
+    ['📷🤖', 'Le piège photo a une petite IA : un réseau de neurones qui a appris avec des milliers de photos. Elle ne dit pas juste « loup » ou « pas loup » : elle donne un score de 0 à 100.'],
+    ['📏', 'C’est nous qui choisissons le SEUIL : au-dessus, on envoie une alerte aux bergers ; en dessous, on ne fait rien.'],
+    ['⚖️', 'Seuil trop haut : un loup peut passer sans alerte. Seuil trop bas : on donne l’alerte pour un lapin, et les bergers courent pour rien.'],
+    ['🎯', 'Trouve le seuil qui attrape TOUS les loups avec au plus 1 fausse alerte. Une IA n’est presque jamais parfaite : il faut faire un compromis.'],
+  ],
+  fo5: [
+    ['🧬🌳', 'Chaque sorte d’arbre a ses propres gènes. Une maladie peut attaquer une sorte, mais pas les autres.'],
+    ['🦠', 'Si tu plantes 10 chênes et que la maladie des chênes arrive, tu perds les 10 arbres d’un coup !'],
+    ['🧺🥚', 'C’est comme les œufs : on ne les met pas tous dans le même panier. En mélangeant les sortes, une maladie n’en touche qu’une partie.'],
+    ['🌱', 'Le chêne pousse vite : il en faut au moins 4. Mais choisis tes 10 graines pour qu’une maladie ne tue jamais plus de la moitié des arbres.'],
+  ],
+  // ── Le Monde sous-marin ──
+  oc1: [
+    ['🪸🌡️', 'Le corail, ce sont de petits animaux qui vivent avec des algues colorées. Quand l’eau est trop chaude, les algues partent et le corail devient blanc : il est malade.'],
+    ['📊', 'La biologiste a mesuré : à 26 °C, peu de corail blanc ; à 30 °C, presque la moitié. Les points montent presque en ligne droite.'],
+    ['📈✏️', 'Règle la pente pour que la droite passe tout près des points. Elle dit de combien le corail blanc augmente à chaque degré.'],
+    ['🔮', 'Ensuite, suis la droite jusqu’à 32 °C : c’est ta prévision. Prévoir à l’avance permet d’agir avant qu’il soit trop tard.'],
+  ],
+  oc2: [
+    ['🤖🌊', 'Le robot ne sait pas quelle zone a le plus de plastique. Il doit apprendre en essayant, comme toi à un nouveau jeu.'],
+    ['🎰', 'Chaque plongée donne un peu plus ou un peu moins : il y a du hasard. Une seule plongée peut être un coup de chance !'],
+    ['🔍➡️⭐', 'D’abord on EXPLORE : on essaie chaque zone plusieurs fois. Ensuite on EXPLOITE : on va surtout là où la moyenne est la meilleure.'],
+    ['📊', 'Fais au moins 12 plongées (3 par zone minimum), compare les moyennes, puis choisis la meilleure zone.'],
+  ],
+  oc3: [
+    ['🐢🐢🐢', 'Les tortues bougent tout le temps : impossible de les compter une par une. Les scientifiques ont une astuce géniale.'],
+    ['🏷️', 'Lundi, on met une étiquette sur 20 tortues et on les relâche. Elles se mélangent avec toutes les autres.'],
+    ['👀', 'Mardi, on regarde 30 tortues au hasard. Si 6 ont une étiquette, ça fait 6 sur 30, donc 1 sur 5.'],
+    ['🍕', 'Alors nos 20 tortues étiquetées sont 1 part sur 5 de toutes les tortues. Pour avoir les 5 parts : 20 × 5 = ?'],
+  ],
+  oc4: [
+    ['💧🧬', 'Chaque animal perd de minuscules morceaux de peau ou de mucus dans l’eau. Dedans, il y a son ADN !'],
+    ['🏷️', 'L’ADN est comme un code-barres écrit avec 4 lettres : A, T, C, G. Chaque espèce a son propre code.'],
+    ['🔬', 'On compare le code trouvé dans l’eau avec ceux de la bibliothèque, lettre par lettre. Le plus ressemblant gagne.'],
+    ['❗', 'La machine fait parfois une petite erreur de lecture : il n’y aura peut-être pas 12 lettres sur 12. Cherche le plus grand nombre de lettres identiques.'],
+  ],
+  oc5: [
+    ['🐟🐟', 'Les poissons font des bébés : chaque bonne année, il y en a 20 % de plus. Avec 1000 poissons, ça fait 200 bébés.'],
+    ['🌧️', 'Mais 1 année sur 4 est mauvaise : pas de bébés du tout. Et parfois, deux mauvaises années arrivent de suite !'],
+    ['🎣', 'Si on pêche trop, il reste trop peu de parents pour faire des bébés, et les poissons peuvent disparaître pour toujours.'],
+    ['🛟', 'On garde donc une MARGE de sécurité. Simule 100 futurs possibles et choisis un quota qui nourrit le village (100 poissons minimum) avec un risque de 5 % au plus de tomber sous 300 poissons.'],
+  ],
+};

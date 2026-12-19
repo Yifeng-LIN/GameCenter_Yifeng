@@ -113,7 +113,18 @@ export class Duck {
     this.onGround = true; this.talk = 0; this.look = 0;
   }
 
-  jump() { if (this.onGround) { this.vy = 11; this.onGround = false; this.talk = 0.4; return true; } return false; }
+  // sous l’eau : casque-bulle de plongée, sauts plus lents (on flotte !)
+  setUnderwater(on) {
+    if (on && !this.helmet) {
+      const hm = new THREE.MeshPhysicalMaterial({ color: 0xe6fbff, roughness: 0.02, transmission: 0.8, transparent: true, opacity: 0.28, thickness: 0.2, depthWrite: false });
+      this.helmet = new THREE.Mesh(new THREE.SphereGeometry(1.15, 28, 20), hm); this.helmet.position.set(0, 0.05, 0.1); this.head.add(this.helmet);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.09, 10, 28), new THREE.MeshStandardMaterial({ color: 0xffc107, metalness: 0.6, roughness: 0.3 }));
+      rim.rotation.x = Math.PI / 2; rim.position.set(0, -0.85, 0.1); this.head.add(rim); this.rim = rim;
+    }
+    if (this.helmet) { this.helmet.visible = on; this.rim.visible = on; }
+    this.water = on;
+  }
+  jump() { if (this.onGround) { this.vy = this.water ? 8 : 11; this.onGround = false; this.talk = 0.4; return true; } return false; }
   quack() { this.talk = 0.5; }
 
   update(dt, mx, mz, t, tryMove) {
@@ -127,10 +138,13 @@ export class Duck {
       const target = Math.atan2(mx, mz);
       let d = target - this.facing; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
       this.facing += d * Math.min(1, dt * 10);
-    }
+      this.turn = d;
+    } else this.turn = 0;
+    this.lean = (this.lean || 0) + (Math.max(-0.5, Math.min(0.5, this.turn || 0)) * 0.35 - (this.lean || 0)) * Math.min(1, dt * 6);
     this.root.rotation.y = this.facing;
-    this.vy -= 30 * dt; this.y += this.vy * dt;
-    if (this.y <= 0) { this.y = 0; this.vy = 0; this.onGround = true; }
+    this.vy -= (this.water ? 11 : 30) * dt; this.y += this.vy * dt;
+    if (this.y <= 0) { if (!this.onGround && this.vy < -6) this.squash = 0.25; this.y = 0; this.vy = 0; this.onGround = true; }
+    this.squash = Math.max(0, (this.squash || 0) - dt);
 
     // 两足走路：抬腿、弯膝盖、脚掌保持水平
     const moving = sp > 0.6;
@@ -148,10 +162,18 @@ export class Duck {
     });
     const idle = 1 - amp;
     this.torso.position.y = 1.92 - 0.08 * amp + Math.sin(w * 2) * 0.04 * amp + Math.sin(t * 2) * 0.015 * idle - (this.onGround ? 0 : 0.05);
-    this.torso.rotation.z = Math.sin(w) * 0.08 * amp;
-    this.torso.rotation.x = 0.06 * amp;
+    // 重心左右换脚 + 胯部扭动 + 转弯侧倾，像真的小机器人鸭
+    this.torso.rotation.z = Math.sin(w) * 0.1 * amp - this.lean;
+    this.torso.rotation.y = Math.sin(w) * 0.12 * amp;
+    this.torso.position.x = Math.sin(w) * 0.06 * amp;
+    this.torso.rotation.x = 0.06 * amp + (this.onGround ? 0 : -0.12);
+    // 空闲时偶尔低头啄一下地面
+    const peck = idle > 0.9 ? Math.max(0, Math.sin(t * 0.9 + this.facing * 3) - 0.93) * 12 : 0;
+    const sq = this.squash > 0 ? Math.sin(this.squash / 0.25 * Math.PI) * 0.12 : 0;
+    this.model.scale.set(1.25 * (1 + sq * 0.6), 1.25 * (1 - sq), 1.25 * (1 + sq * 0.6));
     this.look += ((Math.sin(t * 0.7) * 0.5 + Math.sin(t * 1.9) * 0.15) * idle - this.look) * Math.min(1, dt * 2);
-    this.neck.rotation.x = -0.1 * amp + Math.sin(w * 2 + 0.6) * 0.05 * amp;
+    this.neck.rotation.x = -0.1 * amp + Math.sin(w * 2 + 0.6) * 0.05 * amp + peck * 0.5;
+    this.head.rotation.z = -Math.sin(w) * 0.06 * amp;
     this.head.rotation.y = this.look;
     this.head.rotation.x = Math.sin(t * 1.3) * 0.04 * idle - Math.sin(w * 2 + 1.2) * 0.06 * amp;
     this.talk = Math.max(0, this.talk - dt);

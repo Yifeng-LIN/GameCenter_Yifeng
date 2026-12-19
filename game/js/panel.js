@@ -2,6 +2,9 @@
 // 两位玩家各有一个光标（蓝框 / 黄框），可以同时操作不同的控件。
 import { players } from './input.js';
 import { sfx, say, stopSay } from './audio.js';
+import { EXPLAIN } from './explain.js';
+// typographie française : espace insécable avant ! ? : ; » et après «
+const fr = (t) => String(t).replace(/ ([!?:;»])/g, '\u202f$1').replace(/« /g, '«\u202f');
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,6 +27,10 @@ export class Panel {
     $('pclose').addEventListener('click', () => this.close());
     $('psay').addEventListener('click', () => this.def && say(this.def.npc + ' dit : ' + this.def.intro));
     $('pwinbtn').addEventListener('click', () => this.finishWin());
+    this.exp = -1;
+    $('pexpBtn').addEventListener('click', () => this.showExplain(0));
+    $('pexpNext').addEventListener('click', () => this.expStep(1));
+    $('pexpPrev').addEventListener('click', () => this.expStep(-1));
   }
 
   show(def, { twoPlayer, replay }) {
@@ -32,13 +39,13 @@ export class Panel {
     $('picon').textContent = def.icon;
     $('ptitle').textContent = def.title;
     $('ptech').textContent = def.tech + ' · ' + ['', '1re', '2e', '3e'][def.level] + ' fois';
-    $('pnpc').innerHTML = `<b>${esc(def.npc)} : </b>${esc(def.intro)}`;
-    $('pgoal').innerHTML = '🎯 ' + esc(def.goal);
+    $('pnpc').innerHTML = `<b>${esc(def.npc)}\u00a0: </b>${esc(fr(def.intro))}`;
+    $('pgoal').innerHTML = '🎯 ' + esc(fr(def.goal));
     $('pwin').classList.remove('show');
     const api = {
       sfx, say,
       twoPlayer,
-      status: (text, kind = '') => { const s = $('pstatus'); s.textContent = text; s.className = kind; },
+      status: (text, kind = '') => { const s = $('pstatus'); s.textContent = fr(text); s.className = kind; },
       rebuild: () => this.render(),
       win: (msg) => this.win(msg),
     };
@@ -49,10 +56,42 @@ export class Panel {
     this.open = true;
     sfx.open();
     say(def.npc + ' dit : ' + def.intro);
+    // première visite : on explique d’abord avec des mots simples
+    this.exp = -1; $('pexp').classList.remove('show');
+    if (!replay && EXPLAIN[def.id]) setTimeout(() => { if (this.open && this.def === def) this.showExplain(0, true); }, 50);
+  }
+
+  showExplain(i, quiet) {
+    const st = EXPLAIN[this.def && this.def.id]; if (!st) return;
+    this.exp = Math.max(0, Math.min(st.length - 1, i));
+    const [e, t] = st[this.exp];
+    $('pexpN').textContent = `étape ${this.exp + 1} / ${st.length}`;
+    $('pexpE').textContent = e; $('pexpT').textContent = fr(t);
+    // relancer l’animation
+    for (const id of ['pexpE', 'pexpT']) { const el = $(id); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
+    $('pexpD').innerHTML = st.map((_, k) => `<i class="${k === this.exp ? 'on' : ''}"></i>`).join('');
+    $('pexpPrev').style.visibility = this.exp ? 'visible' : 'hidden';
+    $('pexpNext').textContent = this.exp === st.length - 1 ? 'J’ai compris, à moi de jouer ! (A)' : 'Suivant ▶ (A)';
+    $('pexp').classList.add('show');
+    if (!quiet) sfx.click();
+    say(t);
+  }
+
+  expStep(d) {
+    const st = EXPLAIN[this.def && this.def.id]; if (!st || this.exp < 0) return;
+    if (this.exp + d >= st.length) { this.hideExplain(); return; }
+    if (this.exp + d < 0) return;
+    this.showExplain(this.exp + d);
+  }
+
+  hideExplain() {
+    this.exp = -1; $('pexp').classList.remove('show'); sfx.click(); stopSay();
+    say('À toi : ' + this.def.goal);
   }
 
   close() {
     if (!this.open) return;
+    this.exp = -1; $('pexp').classList.remove('show');
     this.open = false;
     this.el.classList.remove('show');
     stopSay();
@@ -172,6 +211,11 @@ export class Panel {
       if (players[0].pressed.confirm || players[1].pressed.confirm || players[0].pressed.back || players[1].pressed.back) {
         if ($('pwin').classList.contains('show')) this.finishWin();
       }
+    } else if (this.exp >= 0) {
+      const pr = (k) => players[0].pressed[k] || players[1].pressed[k];
+      if (pr('confirm') || pr('right') || pr('start')) this.expStep(1);
+      else if (pr('left')) this.expStep(-1);
+      else if (pr('back')) this.hideExplain();
     } else {
       const cs = this.visibleControls();
       const nP = this.twoPlayer ? 2 : 2; // 单人模式也允许键盘2/手柄2操作光标1
