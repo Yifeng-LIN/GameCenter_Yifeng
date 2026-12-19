@@ -58,11 +58,11 @@ export class Panel {
     say(def.npc + ' dit : ' + def.intro);
     // première visite : on explique d’abord avec des mots simples
     this.exp = -1; $('pexp').classList.remove('show');
-    if (!replay && EXPLAIN[def.id]) setTimeout(() => { if (this.open && this.def === def) this.showExplain(0, true); }, 50);
+    if (!replay && (EXPLAIN[def.id] || def.explain)) setTimeout(() => { if (this.open && this.def === def) this.showExplain(0, true); }, 50);
   }
 
   showExplain(i, quiet) {
-    const st = EXPLAIN[this.def && this.def.id]; if (!st) return;
+    const st = this.def && (EXPLAIN[this.def.id] || this.def.explain); if (!st) return;
     this.exp = Math.max(0, Math.min(st.length - 1, i));
     const [e, t] = st[this.exp];
     $('pexpN').textContent = `étape ${this.exp + 1} / ${st.length}`;
@@ -78,7 +78,7 @@ export class Panel {
   }
 
   expStep(d) {
-    const st = EXPLAIN[this.def && this.def.id]; if (!st || this.exp < 0) return;
+    const st = this.def && (EXPLAIN[this.def.id] || this.def.explain); if (!st || this.exp < 0) return;
     if (this.exp + d >= st.length) { this.hideExplain(); return; }
     if (this.exp + d < 0) return;
     this.showExplain(this.exp + d);

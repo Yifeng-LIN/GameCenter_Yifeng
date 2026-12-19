@@ -12,17 +12,27 @@ export const WORLDS = {
 };
 export function worldAt(x) { return x > 600 ? 'forest' : x < -600 ? 'ocean' : 'city'; }
 
-// chemins (coordonnées locales au centre du monde) ; 's' = problème
-const FOREST_WP = [
-  [-86, 78], [-84, 62, 's'], [-62, 42], [-32, 40], [-12, 56, 's'], [14, 62], [40, 48], [56, 22, 's'], [50, -4], [26, -20],
-  [2, -30, 's'], [-22, -50], [-14, -76], [14, -88, 's'], [40, -92], [58, -86],
-];
-const FOREST_SIDE = [1, -1, 1, -1, 1];
-const OCEAN_WP = [
-  [-112, -104], [-92, -82], [-76, -56, 's'], [-54, -36], [-24, -36], [-4, -52, 's'], [22, -46], [42, -24, 's'], [46, 2], [30, 22],
-  [6, 30, 's'], [-20, 46], [-14, 72], [12, 88, 's'], [42, 94], [74, 100],
-];
-const OCEAN_SIDE = [-1, 1, -1, 1, -1];
+// chemins (coordonnées locales au centre du monde) ; 's' = problème.
+// Chaque monde a 20 problèmes : le chemin serpente en 5 allées de 4 problèmes.
+// Les décors de toutes les allées sont du même côté (dir), pour que chaque espace entre deux allées
+// n’accueille les décors que d’une seule allée.
+function serpentine(start, rows, xs, turn, end, dir) {
+  const wp = [...start], side = [];
+  rows.forEach((z, r) => {
+    const east = r % 2 === 0, X = east ? xs : [...xs].reverse(), sgn = east ? 1 : -1;
+    wp.push([-turn * sgn, z]);
+    X.forEach((x) => { wp.push([x - sgn * 9, z]); wp.push([x, z, 's']); side.push(east ? dir : -dir); });
+    if (r < rows.length - 1) { const zn = rows[r + 1]; wp.push([turn * sgn, z]); wp.push([(turn + 14) * sgn, (z + zn) / 2]); }
+  });
+  wp.push(...end);
+  return { wp, side };
+}
+// forêt : on arrive en train en haut à gauche, on finit au lac (sous-marin) en bas à droite ; décors vers le nord (+z)
+const FP = serpentine([[-110, 90], [-114, 78]], [72, 36, 0, -36, -72], [-75, -25, 25, 75], 104, [[92, -76], [74, -88]], 1);
+const FOREST_WP = FP.wp, FOREST_SIDE = FP.side;
+// mer : on arrive en sous-marin en bas à gauche, on finit à la bulle-ascenseur en haut à droite ; décors vers le sud (−z)
+const OP = serpentine([[-112, -100], [-110, -84]], [-72, -36, 0, 36, 72], [-66, -22, 22, 66], 100, [[90, 80], [86, 98]], -1);
+const OCEAN_WP = OP.wp, OCEAN_SIDE = OP.side;
 
 function roadStrip(scene, samples, wid, material, y = 0.05) {
   const pos = [], idx = [], uvs = []; let vlen = 0;
@@ -131,18 +141,18 @@ export function buildForest(scene, W, TX) {
   // chemin de terre
   roadStrip(scene, samples, 2.8, new THREE.MeshStandardMaterial({ color: 0xb08a5a, map: TX.road, normalMap: TX.roadN, roughness: 1 }));
   // lac au bout du chemin (avec le sous-marin)
-  const lake = new THREE.Mesh(new THREE.CircleGeometry(19, 48), W.waterM); lake.rotation.x = -Math.PI / 2; lake.position.set(cx + 80, 0.08, cz - 96); scene.add(lake);
-  const shore = new THREE.Mesh(new THREE.RingGeometry(18.5, 23, 48), new THREE.MeshStandardMaterial({ color: 0xcdb98a, roughness: 1 })); shore.rotation.x = -Math.PI / 2; shore.position.set(cx + 80, 0.04, cz - 96); scene.add(shore);
-  for (let a = 0; a < Math.PI * 2; a += 0.2) colliders.push({ x: cx + 80 + Math.cos(a) * 15, z: cz - 96 + Math.sin(a) * 15, r: 3.5 });
-  const lakeHit = (x, z) => (x - cx - 80) ** 2 + (z - cz + 96) ** 2 < 24 * 24;
+  const lake = new THREE.Mesh(new THREE.CircleGeometry(19, 48), W.waterM); lake.rotation.x = -Math.PI / 2; lake.position.set(cx + 88, 0.08, cz - 110); scene.add(lake);
+  const shore = new THREE.Mesh(new THREE.RingGeometry(18.5, 23, 48), new THREE.MeshStandardMaterial({ color: 0xcdb98a, roughness: 1 })); shore.rotation.x = -Math.PI / 2; shore.position.set(cx + 88, 0.04, cz - 110); scene.add(shore);
+  for (let a = 0; a < Math.PI * 2; a += 0.2) colliders.push({ x: cx + 88 + Math.cos(a) * 15, z: cz - 110 + Math.sin(a) * 15, r: 3.5 });
+  const lakeHit = (x, z) => (x - cx - 88) ** 2 + (z - cz + 110) ** 2 < 24 * 24;
   // gare (arrivée du train venant de la ville)
-  const hub = buildStationHub(scene, cx - 100, cz + 92, Math.PI * 0.25, 'Gare de la Forêt', colliders, 0x2e7d32);
+  const hub = buildStationHub(scene, cx - 114, cz + 102, Math.PI * 0.25, 'Gare de la Forêt', colliders, 0x2e7d32);
   // ponton du sous-marin
-  const dock = new THREE.Group(); dock.position.set(cx + 66, 0, cz - 84); scene.add(dock);
+  const dock = new THREE.Group(); dock.position.set(cx + 74, 0, cz - 98); scene.add(dock);
   mesh(G.box, mat(0x8d6e63), 4, 0.5, -4, 4, 0.3, 14, dock).rotation.y = -0.8;
-  const sub = makeSub(); sub.position.set(cx + 78, 0.6, cz - 94); sub.rotation.y = -0.8; scene.add(sub);
+  const sub = makeSub(); sub.position.set(cx + 86, 0.6, cz - 108); sub.rotation.y = -0.8; scene.add(sub);
   anim.push(() => { const t = performance.now() / 1000; sub.position.y = 0.6 + Math.sin(t * 1.3) * 0.15; sub.rotation.z = Math.sin(t * 0.9) * 0.04; });
-  const extra = [[cx - 100, cz + 92, 24], [cx + 80, cz - 96, 28], [cx + 66, cz - 84, 10]];
+  const extra = [[cx - 114, cz + 102, 24], [cx + 88, cz - 110, 28], [cx + 74, cz - 98, 10]];
   const free = clearOf(samples, stations, extra);
 
   // grands arbres : pins géants, chênes, bouleaux
@@ -248,7 +258,7 @@ export function buildForest(scene, W, TX) {
     const mM = new THREE.MeshStandardMaterial({ color: 0x5e7f5a, roughness: 1, flatShading: true });
     for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; const r = 198 + (i % 3) * 8; const h = 40 + (i * 37 % 30); mesh(new THREE.ConeGeometry(1, 1, 7), mM, cx + Math.cos(a) * r, h / 2, cz + Math.sin(a) * r, 32, h, 32, scene); }
   }
-  return { samples, stations, hub: { ...hub, label: 'train' }, subDock: new THREE.Vector3(cx + 64, 0, cz - 80), subFace: Math.atan2(-16, 16) };
+  return { samples, stations, hub: { ...hub, label: 'train' }, subDock: new THREE.Vector3(cx + 72, 0, cz - 94), subFace: Math.atan2(-16, 16) };
 }
 
 // petit sous-marin jaune
