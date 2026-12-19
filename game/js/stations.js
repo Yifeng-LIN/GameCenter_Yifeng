@@ -4,8 +4,14 @@ import { mat, mesh, G, zones, isWater } from './world.js';
 import { makeNPC } from './npc.js';
 import { spawn } from './creatures.js';
 import { FOREST_BUILD, OCEAN_BUILD } from './stations2.js';
+import { forestBuild2, oceanBuild2 } from './stations3.js';
+import { FOREST2, OCEAN2 } from './encounters4.js';
 
 const NPCS = [['cow', 0xffffff], ['rabbit', 0xf6e6ff], ['cat', 0xffc58a], ['bear', 0xa57a5a], ['goose', 0xffffff], ['fox', 0xff8a3d], ['goat', 0xf2efe6], ['squirrel', 0xc77a45], ['raccoon', 0x9aa0a8], ['seal', 0x8fa7bd], ['giraffe', 0xffcf6b], ['owl', 0xb08968], ['panda', 0xffffff], ['deer', 0xc8915c], ['pig', 0xffb6c1], ['koala', 0x9e9e9e], ['beaver', 0x8d5b3a], ['penguin', 0x263238], ['lion', 0xf0b34a], ['hedgehog'], ['wolf'], ['bear2'], ['owl2'], ['deer2'], ['turtle'], ['octopus'], ['dolphin'], ['crab'], ['seal2'], ['elephant', 0xa9b4c2]];
+// habitants des énigmes 6 à 20 de la forêt et de la mer (dans l’ordre de encounters4.js)
+const NPCS_F2 = ['squirrel2', 'rabbit2', 'bear3', 'doe', 'mole', 'fox2', 'owl3', 'badger', 'bee', 'boar', 'marmot', 'beaver2', 'lynx', 'bear4', 'deer3'].map((k) => [k]);
+const NPCS_O2 = ['gull', 'pelican', 'otter', 'walrus', 'starfish', 'whale', 'grouper', 'shrimp', 'turtle2', 'herring', 'seal3', 'sealion', 'dolphin2', 'crab2', 'octopus2'].map((k) => [k]);
+NPCS.splice(24, 0, ...NPCS_F2); NPCS.splice(44, 0, ...NPCS_O2);
 
 export function buildStations(scene, W, C = {}) {
   const list = [];
@@ -444,4 +450,4 @@ const CITY_BUILD = [
     };
   },
 ];
-const BUILD = [...CITY_BUILD.slice(0, -1), ...FOREST_BUILD, ...OCEAN_BUILD, CITY_BUILD[CITY_BUILD.length - 1]];
+const BUILD = [...CITY_BUILD.slice(0, -1), ...FOREST_BUILD, ...forestBuild2(FOREST2), ...OCEAN_BUILD, ...oceanBuild2(OCEAN2), CITY_BUILD[CITY_BUILD.length - 1]];

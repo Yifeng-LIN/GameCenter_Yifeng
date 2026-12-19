@@ -6,6 +6,7 @@
 // ---------- 画图小工具 ----------
 import { NEW_ENCOUNTERS } from './encounters2.js';
 import { FOREST_ENCOUNTERS, OCEAN_ENCOUNTERS } from './encounters3.js';
+import { FOREST2, OCEAN2 } from './encounters4.js';
 const FONT = '"Nunito","Segoe UI","Helvetica Neue",Arial,sans-serif';
 function bg(ctx, w, h, c1, c2) {
   const g = ctx.createLinearGradient(0, 0, 0, h);
@@ -984,7 +985,9 @@ export const ENCOUNTERS = [
   // 15 ─ 最终挑战：综合
   ...NEW_ENCOUNTERS,
   ...FOREST_ENCOUNTERS,
+  ...FOREST2,
   ...OCEAN_ENCOUNTERS,
+  ...OCEAN2,
   {
     id: 'final', icon: '🌍', title: 'Vaincre le nouveau virus', tech: 'IA + biologie numérique + biologie synthétique', level: 3, zone: 'plaza',
     npc: 'Papi Éléphant le maire', intro: 'Catastrophe ! Un nouveau virus est apparu en ville. Utilisons tout ce que nous avons appris : l’IA prévoit la contagion, l’ordinateur conçoit le vaccin, et une usine de cellules le fabrique en grande quantité !',

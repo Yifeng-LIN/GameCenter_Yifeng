@@ -64,7 +64,7 @@ kbd{background:var(--yel);border-radius:6px;padding:0 6px;font-family:inherit;fo
 /* 问题面板 */
 #panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%) scale(.96);width:min(1000px,96vw);background:#fffdf7;border-radius:28px;border:5px solid #fff;box-shadow:0 24px 70px #0006;z-index:20;padding:16px 20px 14px;display:none;opacity:0;transition:opacity .25s,transform .25s}
 #panel.show{display:block;opacity:1;transform:translate(-50%,-50%) scale(1)}
-.ph{display:flex;align-items:center;gap:12px}
+.ph{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #picon{font-size:38px}
 #ptitle{font-size:26px;font-weight:900}
 #ptech{background:#7a5cff;color:#fff;border-radius:999px;padding:4px 12px;font-weight:800;font-size:14px}
@@ -226,7 +226,7 @@ body.inmenu #helpTab{top:auto;bottom:90px;transform:none}
 
 <div id="panel">
   <div class="ph"><span id="picon"></span><span id="ptitle"></span><span id="ptech"></span><span class="sp"></span>
-    <button class="pbtn" id="pexpBtn">📖 Comprendre</button><button class="pbtn" id="psay">🗣 Réécouter</button><button class="pbtn" id="pclose">✕ Partir (B / Échap)</button></div>
+    <button class="pbtn" id="pexpBtn">📖 Comprendre</button><button class="pbtn" id="psay">🗣 Réécouter</button><button class="pbtn" id="pclose">✕ Partir</button></div>
   <div id="pnpc"></div>
   <div id="pgoal"></div>
   <div class="pbody">

@@ -354,7 +354,7 @@ export function buildWorld(scene) {
   const F = buildForest(scene, W, TX);
   const O = buildOcean(scene, W, TX);
   W.forest = F; W.ocean = O; W.WORLDS = WORLDS;
-  // ordre des problèmes : ville (19) → forêt (5) → mer (5) → grande finale sur la place de la ville
+  // ordre des problèmes : ville (19) → forêt (20) → mer (20) → grande finale sur la place de la ville
   W.stations = [...stations.slice(0, -1), ...F.stations, ...O.stations, stations[stations.length - 1]];
   // les « portes » entre les mondes : [où, vers quel monde, arrivée, direction, texte, débloqué à partir du problème n°]
   const nf = stations.length - 1, no = nf + F.stations.length, ne = no + O.stations.length;

@@ -557,7 +557,7 @@ function drawMinimap() {
     mctx.fillStyle = '#4fb8ee'; mctx.fillRect(X(-12), Y(-180), X(175) - X(-12), Y(-62) - Y(-180));
     mctx.strokeStyle = '#4fb8ee'; mctx.lineWidth = 12 * s; mctx.beginPath();
     for (let z = 150; z >= -64; z -= 4) { const x = 5 + 6 * Math.sin(z / 28); z === 150 ? mctx.moveTo(X(x), Y(z)) : mctx.lineTo(X(x), Y(z)); } mctx.stroke();
-  } else if (wn === 'forest') { mctx.fillStyle = '#4fb8ee'; mctx.beginPath(); mctx.arc(X(Wd.cx + 80), Y(Wd.cz - 96), 19 * s, 0, 7); mctx.fill(); }
+  } else if (wn === 'forest') { mctx.fillStyle = '#4fb8ee'; mctx.beginPath(); mctx.arc(X(Wd.cx + 88), Y(Wd.cz - 110), 19 * s, 0, 7); mctx.fill(); }
   const road = wn === 'city' ? W.roadPts : W[wn].samples;
   mctx.strokeStyle = '#fff3d6'; mctx.lineWidth = 3; mctx.beginPath();
   road.forEach((p, i) => (i ? mctx.lineTo(X(p.x), Y(p.z)) : mctx.moveTo(X(p.x), Y(p.z)))); mctx.stroke();
