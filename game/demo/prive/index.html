@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Accès privé</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#9cc9e8;font:20px "Segoe UI",system-ui,sans-serif;color:#1f2a44}
+form{background:#fffdf7;padding:28px;border-radius:20px;box-shadow:0 8px 30px #0003;display:grid;gap:14px;min-width:280px}
+input,button{font:inherit;padding:12px;border-radius:12px;border:2px solid #2f8cff}button{background:#ffd23f;font-weight:700;cursor:pointer}
+#err{color:#c0392b;min-height:1.2em}</style></head>
+<body><form id="f"><b>🔒 Version privée</b><label>Mot de passe <input id="pw" type="password" autofocus autocomplete="current-password"></label>
+<small>Indice : dxmingzi</small><button>Entrer</button><div id="err"></div></form>
+<script type="module">
+const f = document.getElementById('f'), err = document.getElementById('err');
+f.onsubmit = async (e) => {
+  e.preventDefault(); err.textContent = 'Vérification…';
+  const pw = document.getElementById('pw').value;
+  const u = new Uint8Array(await (await fetch('caneton_ia.bin')).arrayBuffer());
+  try {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: u.slice(4, 20), iterations: 300000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(20, 32) }, key, u.slice(32));
+    localStorage.setItem('lyf_pw', pw); location.href = '../?ia';
+  } catch { err.textContent = 'Mot de passe incorrect.'; }
+};
+</script></body></html>

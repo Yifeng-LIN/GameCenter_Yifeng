@@ -109,19 +109,31 @@ ducks[0].root.position.set(-0.7, 0, 9);
 ducks[1].root.position.set(0.7, 0, 9.6);
 ducks[0].manual = true;
 
-// ---------------- Modèle IA optionnel (test privé, jamais publié) ----------------
-// Chargé seulement si assets/ia/caneton_ia.glb existe (copie privée) : caneton fait par Hunyuan3D + squelette Blender.
+// ---------------- Modèle IA privé (Hunyuan3D + squelette) ----------------
+// Fichier chiffré (AES-GCM) : sans le mot de passe, il est illisible. Entrée : prive/ (page non listée, noindex).
 const extraMixers = [];
-if (new URLSearchParams(location.search).has('ia')) {
-  new GLTFLoader().load('assets/ia/caneton_ia.glb', (g) => {
-    const m = g.scene; m.scale.setScalar(1.0);
-    m.position.set(2.2, 0, 7.5); m.rotation.y = 0;
+async function decrypt(buf, pw) {
+  const u = new Uint8Array(buf);
+  if (String.fromCharCode(...u.slice(0, 4)) !== 'LYF1') throw new Error('format');
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: u.slice(4, 20), iterations: 300000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  return crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(20, 32) }, key, u.slice(32));
+}
+async function loadPrivate() {
+  let pw = localStorage.getItem('lyf_pw');
+  if (!pw) return;
+  try {
+    const buf = await (await fetch('prive/caneton_ia.bin')).arrayBuffer();
+    const g = await gltf.parseAsync(await decrypt(buf, pw), '');
+    const m = g.scene;
+    m.position.set(2.2, 0, 7.5);
     m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     scene.add(m);
     colliders.push({ x: 2.2, z: 7.5, r: 0.45 });
     if (g.animations.length) { const mx = new THREE.AnimationMixer(m); mx.clipAction(g.animations[0]).play(); extraMixers.push(mx); }
-  }, undefined, () => console.info('Pas de modèle IA (normal sur le site public)'));
+  } catch (e) { localStorage.removeItem('lyf_pw'); console.info('Modèle privé non chargé'); }
 }
+if (new URLSearchParams(location.search).has('ia')) loadPrivate();
 
 function joy(d) {
   d.joyT = 2.4;
