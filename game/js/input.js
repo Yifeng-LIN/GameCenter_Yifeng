@@ -2,6 +2,7 @@
 // 玩家1：WASD 移动，空格 跳/确认，E 互动/确认，Q/R 转镜头，Z/X 缩放，N 笔记本，H 操作说明，Esc 返回
 // 玩家2：方向键 移动，Enter 互动/确认，右Shift 跳，逗号/句号 转镜头，/ 笔记本，Backspace 返回
 // 手柄：第1个手柄 = 玩家1，第2个手柄 = 玩家2。左摇杆/十字键 移动，右摇杆或 LB/RB 转镜头，A 确认/互动，B 返回，X 跳，Y 笔记本，Select 操作说明
+import { touchState } from './touch.js';
 export function padSnapshot() { return (navigator.getGamepads ? Array.from(navigator.getGamepads()) : []).filter((g) => g && g.connected); }
 
 const keys = new Set();
@@ -88,6 +89,13 @@ export function pollInput(dt) {
       prevPad[p] = pb;
       st.padIndex = gp.index;
     } else st.padIndex = null;
+    // téléphone : joystick et boutons tactiles (joueur 1)
+    if (p === 0) {
+      if (touchState.x || touchState.y) { x = touchState.x; y = touchState.y; }
+      for (const n of ['confirm', 'jump', 'back', 'book']) if (touchState.pressed[n]) pressed[n] = true;
+      if (touchState.zoom) { zoom = Math.max(-3, Math.min(3, touchState.zoom * 20)); touchState.zoom = 0; }
+      touchState.pressed = {};
+    }
     // 方向“按一下”+长按重复（用于菜单）
     for (const n of ['up', 'down', 'left', 'right']) {
       if (held[n]) {
