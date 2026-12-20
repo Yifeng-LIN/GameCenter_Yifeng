@@ -13,6 +13,7 @@ import { IS_TOUCH, initTouch, touchFrame } from './touch.js';
 import { loadCreatures, addWildlife } from './creatures.js';
 import { Renderer, upgradeTextures } from './render.js';
 import { WORLDS, worldAt } from './worlds.js';
+import { keyBar, guideArrow } from '../demo/camctl.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -21,6 +22,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xc9dbe6, 140, 520);
 const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.5, 1400);
+let guide = null; // flèche-guide (étiquette + distance + flèche au bord de l'écran)
 const R = new Renderer($('view'), scene, camera);
 const renderer = R.r;
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
@@ -574,7 +576,11 @@ function frame() {
       arrow.position.set(ref.x + dx / dist * 4, 0, ref.z + dz / dist * 4);
       arrow.rotation.y = Math.atan2(dx, dz);
       arrow.children[0].material.opacity = 0.6 + Math.sin(t * 5) * 0.3;
-    } else { beam.visible = false; arrow.visible = false; }
+      if (guide) {
+        const e = ENCOUNTERS[next], portal = a !== S[next].anchor;
+        guide.update(ref, { pos: a, label: portal ? `🌀 Portail vers ${WORLDS[S[next].st.world].name}` : `${e.icon} ${e.title}` }, dt, { hidden: st !== 'play' });
+      }
+    } else { beam.visible = false; arrow.visible = false; if (guide) guide.update(ducks[0].pos, null, dt); }
 
     // 名字标签
     for (let i = 0; i < 2; i++) {
@@ -627,7 +633,16 @@ function drawMinimap() {
 }
 
 // 开始
-initKeyLabels();
+Promise.resolve(initKeyLabels()).catch(() => {}).then(() => {
+  const k = (c) => `<kbd>${keyLabel(c)}</kbd>`;
+  keyBar(IS_TOUCH
+    ? '<span>🕹️ joystick : marcher</span><span>☝️ glisser : regarder autour</span><span>🤏 pincer : zoom</span><span>💬 parler</span><span>⛶ plein écran</span>'
+    : `<span>${k('KeyW')}${k('KeyS')} avancer / reculer</span><span>${k('KeyA')}${k('KeyD')} gauche / droite</span><span>${k('KeyQ')}${k('KeyR')} ou 🖱️ glisser : regarder à gauche / droite</span><span>${k('KeyZ')}${k('KeyX')} ou molette : zoom</span><span><kbd>Espace</kbd> sauter</span><span><kbd>E</kbd> agir</span><span><kbd>F</kbd> plein écran</span><span><kbd>H</kbd> aide</span>`,
+    { parent: $('hud'), btnClass: 'hb' });
+  const kt = $('keyToggle'); $('hud').insertBefore(kt, $('btnFull')); kt.textContent = '⌨ Touches';
+});
+guide = guideArrow(THREE, scene, camera, { meshes: false });
+addEventListener('keydown', (e) => { if (e.code === 'KeyF' && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) $('btnFull').click(); });
 renderMenu();
 $('menu').classList.add('show');
 // 第一次打开游戏：先显示手柄连接向导（?nopads 跳过，测试用）

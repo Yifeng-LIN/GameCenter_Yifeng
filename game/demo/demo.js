@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-import { cameraControls } from './camctl.js';
+import { cameraControls, guideArrow } from './camctl.js';
 import { addBackpack } from './sac.js';
 
 const $ = (id) => document.getElementById(id);
@@ -193,6 +193,7 @@ function readInput() {
 
 // souris : clic au sol = Bleuet marche jusque-là
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const guide = guideArrow(THREE, scene, camera);
 const cam = cameraControls(canvas, { yaw: 0, onClick: (e) => {
   ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
@@ -473,6 +474,11 @@ function tick() {
   if (cam.fp) camera.near = 0.05; else camera.near = 0.1;
   camera.updateProjectionMatrix();
   cam.applyFP(camera, ducks[0].root);
+  { // flèche-guide vers le prochain objectif
+    const me = ducks[0].root.position; let goalT = null;
+    if (S.started && (S.phase === 'measure' || S.phase === 'fit')) goalT = currentTargets()[0] || null; // dans l'ordre, comme l'objectif affiché
+    guide.update(me, goalT, dt, { fp: cam.fp, beaconH: 2.0 });
+  }
   sun.position.set(camFocus.x + 9, 16, camFocus.z + 7); sun.target.position.copy(camFocus);
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
