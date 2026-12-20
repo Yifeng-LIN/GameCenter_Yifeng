@@ -175,3 +175,34 @@ export function makeTextures() {
     waterN: tex(normalFromHeight(S, w1, 6), 30, false),
   };
 }
+
+// Textures photo CC0 de Poly Haven (assets/ph), chargées après le démarrage : le jeu s’affiche tout de suite
+// avec les textures dessinées, puis le sol, les chemins et le sable deviennent plus réalistes.
+export function upgradeTextures(scene, TX) {
+  const L = new THREE.TextureLoader();
+  const load = (name, like, srgb) => new Promise((res) => L.load(`assets/ph/${name}.jpg`, (t) => {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.copy(like.repeat); t.anisotropy = 8;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace; res(t);
+  }, undefined, () => res(null)));
+  const white = new THREE.Color(0xffffff);
+  const jobs = [];
+  scene.traverse((o) => {
+    const m = o.material; if (!m || !m.isMeshStandardMaterial) return;
+    let kind = null;
+    if (m.map === TX.grass) kind = ['leafy_grass', 0xb8f070];
+    else if (m.map && m.map !== TX.grass && m.map.source === TX.grass.source) kind = ['forest_ground_04', 0xa6cf78];
+    else if (m.map === TX.road && m.color.r > 0.9) kind = ['cobblestone_floor_08', 0.2];
+    else if (!m.map && m.normalMap === TX.roadN) kind = ['coast_sand_01', 0.35, 40];
+    if (kind) jobs.push([m, kind]);
+  });
+  const cache = {};
+  const get = (n, like, srgb) => (cache[n + srgb] ||= load(n, like, srgb));
+  for (const [m, [name, lighten, rep]] of jobs) {
+    const like = m.map || { repeat: new THREE.Vector2(rep, rep) };
+    Promise.all([get(name + '_diff', like, true), get(name + '_nor_gl', like, false)]).then(([d, n]) => {
+      if (!d) return;
+      m.map = d; if (n) { m.normalMap = n; m.normalScale.set(0.9, 0.9); }
+      if (lighten > 1) m.color.set(lighten); else m.color.lerp(white, lighten); m.needsUpdate = true;
+    });
+  }
+}

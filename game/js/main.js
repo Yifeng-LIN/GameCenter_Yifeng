@@ -11,7 +11,7 @@ import { Duck } from './duck.js';
 import { createPadGuide } from './padguide.js';
 import { IS_TOUCH, initTouch, touchFrame } from './touch.js';
 import { loadCreatures, addWildlife } from './creatures.js';
-import { Renderer } from './render.js';
+import { Renderer, upgradeTextures } from './render.js';
 import { WORLDS, worldAt } from './worlds.js';
 
 const $ = (id) => document.getElementById(id);
@@ -35,6 +35,7 @@ scene.add(sun, sun.target);
 const SUN_OFF = R.sunDir.clone().multiplyScalar(110);
 
 const W = buildWorld(scene);
+setTimeout(() => upgradeTextures(scene, W.tex), 300);
 const CR = await loadCreatures();
 const S = buildStations(scene, W, CR);
 addWildlife(scene, W, CR);
