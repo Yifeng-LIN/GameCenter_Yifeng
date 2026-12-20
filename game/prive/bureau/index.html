@@ -105,9 +105,13 @@ body.touch #keys{display:none}
 
 <script type="module">
 // Jeu privé : le code et les données sont chiffrés, déverrouillés par le mot de passe de l'entrée privée.
-import { requireGate, decryptJSON, importEncrypted } from 'gate';
+import { requireGate, decryptJSON, decryptUrl, importEncrypted } from 'gate';
 if (requireGate('../')) {
-  try { window.__OSM = await decryptJSON('osm.enc'); await importEncrypted('bureau.enc'); }
+  try {
+    const [osm, city, glb] = await Promise.all([decryptJSON('osm.enc'), decryptJSON('city.enc'), decryptUrl('quartier.enc')]);
+    window.__OSM = osm; window.__CITY = city; window.__CITY_GLB = glb;
+    await importEncrypted('bureau.enc');
+  }
   catch (e) { console.warn(e); location.replace('../'); }
 }
 </script>
