@@ -225,6 +225,13 @@ body.touch.turnok #turnPhone{display:none!important}
   .ctl{padding:6px 9px}
   #pstatus{font-size:13px!important;padding:6px 10px!important}
 }
+@media (max-width:600px){
+  #panel{top:4px;left:4px;right:4px;bottom:4px;width:auto;transform:none!important;border-radius:16px;border-width:3px;padding:8px 10px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #panel.show{transform:none!important}
+  .ph{flex-wrap:wrap}#picon{font-size:24px}#ptitle{font-size:17px}#ptech{font-size:11px;padding:2px 8px}
+  #pnpc{font-size:14px;line-height:1.4}
+  #pcontrols{max-height:none}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
