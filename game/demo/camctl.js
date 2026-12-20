@@ -1,9 +1,12 @@
 // Caméra réglable à la souris / au doigt / au clavier / à la manette + guide des commandes.
 // Glisser = tourner la vue · molette (ou boutons 🔍) = zoom · clic court = marcher jusque-là.
 export function cameraControls(canvas, { onClick, yaw = 0, keysHtml = '' } = {}) {
-  const cam = { yaw, pitch: 0, zoom: 1 };
+  const cam = { yaw, pitch: 0, zoom: 1, fp: false };
+  const ZMIN = 0.18;
   const clampP = () => { cam.pitch = Math.max(-0.5, Math.min(0.6, cam.pitch)); };
-  const clampZ = () => { cam.zoom = Math.max(0.45, Math.min(2.4, cam.zoom)); };
+  const clampZ = () => { cam.zoom = Math.max(ZMIN, Math.min(2.4, cam.zoom)); };
+  const setFP = (v) => { cam.fp = v; const b = document.getElementById('camEye'); if (b) b.classList.toggle('on', v); };
+  cam.toggleFP = () => setFP(!cam.fp);
   let drag = null;
   canvas.addEventListener('pointerdown', (e) => {
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false, btn: e.button };
@@ -26,10 +29,15 @@ export function cameraControls(canvas, { onClick, yaw = 0, keysHtml = '' } = {})
   };
   canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-  canvas.addEventListener('wheel', (e) => { cam.zoom *= 1 + Math.sign(e.deltaY) * 0.1; clampZ(); e.preventDefault(); }, { passive: false });
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (cam.fp) { if (e.deltaY > 0) setFP(false); return; }
+    if (e.deltaY < 0 && cam.zoom <= ZMIN + 1e-3) { setFP(true); return; } // tout près → vue du caneton
+    cam.zoom *= 1 + Math.sign(e.deltaY) * 0.12; clampZ();
+  }, { passive: false });
   // clavier : J / L tourner, I / K pencher, + / − zoom
   const held = new Set();
-  addEventListener('keydown', (e) => { held.add(e.code); if (e.code === 'KeyH') toggleHelp(); });
+  addEventListener('keydown', (e) => { held.add(e.code); if (e.code === 'KeyH') toggleHelp(); if (e.code === 'KeyV') cam.toggleFP(); });
   addEventListener('keyup', (e) => held.delete(e.code));
   addEventListener('blur', () => held.clear());
   cam.update = (dt) => {
@@ -52,6 +60,7 @@ export function cameraControls(canvas, { onClick, yaw = 0, keysHtml = '' } = {})
   // boutons à l'écran + aide
   const css = document.createElement('style');
   css.textContent = `#camBtns{position:fixed;right:12px;bottom:70px;z-index:11;display:flex;flex-direction:column;gap:8px}
+#camBtns button.on{background:#ffd23f}
 #camBtns button{width:54px;height:54px;border-radius:50%;border:3px solid #fff;background:#ffffffd9;font-size:24px;font-weight:900;box-shadow:0 4px 12px #0003;color:#1f2a44}
 #helpOv{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:#0004}
 #helpOv.show{display:flex}
@@ -65,19 +74,21 @@ body.touch #camBtns{bottom:200px}
 #keys{right:200px}`;
   document.head.append(css);
   const box = document.createElement('div'); box.id = 'camBtns';
-  box.innerHTML = '<button id="camHelp" title="Commandes (H)">?</button><button id="camIn" title="Zoomer">＋</button><button id="camOut" title="Dézoomer">−</button><button id="camRot" title="Tourner la vue">⟲</button>';
+  box.innerHTML = '<button id="camEye" title="Vue du caneton (V)">👁</button><button id="camHelp" title="Commandes (H)">?</button><button id="camIn" title="Zoomer">＋</button><button id="camOut" title="Dézoomer">−</button><button id="camRot" title="Tourner la vue">⟲</button>';
   document.body.append(box);
   const stopEv = (el, fn) => el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
-  stopEv(box.querySelector('#camIn'), () => { cam.zoom *= 0.85; clampZ(); });
-  stopEv(box.querySelector('#camOut'), () => { cam.zoom *= 1.18; clampZ(); });
+  stopEv(box.querySelector('#camIn'), () => { if (cam.zoom <= ZMIN + 1e-3) setFP(true); cam.zoom *= 0.8; clampZ(); });
+  stopEv(box.querySelector('#camOut'), () => { if (cam.fp) { setFP(false); return; } cam.zoom *= 1.2; clampZ(); });
   stopEv(box.querySelector('#camRot'), () => { cam.yaw += Math.PI / 4; });
   stopEv(box.querySelector('#camHelp'), () => toggleHelp());
+  stopEv(box.querySelector('#camEye'), () => cam.toggleFP());
   const ov = document.createElement('div'); ov.id = 'helpOv';
   ov.innerHTML = `<div class="hc"><h2>🎮 Commandes</h2><table>
 <tr><td>Bleuet (joueur 1)</td><td><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> (ou <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>) pour marcher · <kbd>E</kbd> ou <kbd>Espace</kbd> pour agir</td></tr>
 <tr><td>Citron (joueur 2)</td><td>Flèches pour marcher · <kbd>Entrée</kbd> pour agir (sinon Citron suit Bleuet)</td></tr>
 <tr><td>Souris</td><td>Clic sur le sol : marcher jusque-là · <b>glisser</b> : tourner et pencher la vue · <b>molette</b> : zoom · clic sur la bulle jaune : agir</td></tr>
 <tr><td>Vue au clavier</td><td><kbd>J</kbd> <kbd>L</kbd> tourner · <kbd>I</kbd> <kbd>K</kbd> pencher · <kbd>+</kbd> <kbd>−</kbd> zoom</td></tr>
+<tr><td>Vue du caneton 👁</td><td><kbd>V</kbd> ou le bouton 👁 : voir avec les yeux de Bleuet (zoomer à fond fait pareil) · glisser la souris pour regarder autour · molette arrière pour ressortir</td></tr>
 <tr><td>Manettes</td><td>Stick gauche : marcher · <kbd>A</kbd> : agir · stick droit ou <kbd>LB</kbd>/<kbd>RB</kbd> : tourner la vue</td></tr>
 <tr><td>Tablette / téléphone</td><td>Joystick en bas à gauche · bouton <kbd>A</kbd> · glisser un doigt sur la vue pour la tourner · boutons ＋ / − pour le zoom</td></tr>
 <tr><td>Dans une énigme</td><td>Haut / bas : choisir une ligne · gauche / droite : changer la valeur · <kbd>E</kbd> / <kbd>Entrée</kbd> / <kbd>A</kbd> : valider (ou clique sur les boutons)</td></tr>
@@ -87,6 +98,15 @@ ${keysHtml}
   function toggleHelp() { ov.classList.toggle('show'); }
   ov.querySelector('#helpClose').addEventListener('click', () => ov.classList.remove('show'));
   ov.addEventListener('pointerdown', (e) => { if (e.target === ov) ov.classList.remove('show'); });
+  // vue subjective : yeux du caneton ; renvoie true si elle a placé la caméra
+  cam.applyFP = (camera, root, eyeH = 0.72) => {
+    if (!cam.fp) { root.visible = true; return false; }
+    root.visible = false;
+    const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);
+    camera.position.set(root.position.x + fx * 0.2, root.position.y + eyeH, root.position.z + fz * 0.2);
+    camera.lookAt(camera.position.x + fx, camera.position.y - cam.pitch * 0.9 - 0.08, camera.position.z + fz);
+    return true;
+  };
   cam.helpOpen = () => ov.classList.contains('show');
   cam.closeHelp = () => ov.classList.remove('show');
   return cam;
