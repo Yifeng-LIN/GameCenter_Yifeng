@@ -251,7 +251,7 @@ export class Panel {
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     // taille réelle à l’écran : au moins ~12 px CSS pour tout texte du dessin
     const cw = this.canvas.clientWidth, ch = this.canvas.clientHeight;
-    if (cw && ch) { const sc = Math.min(cw / this.canvas.width, ch / this.canvas.height); TXT_MIN.v = Math.min(16, Math.max(11.5, 12 / sc)); }
+    if (cw && ch) { const sc = Math.min(cw / this.canvas.width, ch / this.canvas.height); TXT_MIN.v = Math.min(19, Math.max(11.5, 12 / sc)); }
     if (this.inst && this.inst.draw) this.inst.draw(ctx, this.canvas.width, this.canvas.height, this.t);
     ctx.restore();
   }
