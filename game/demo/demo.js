@@ -431,10 +431,10 @@ function tick() {
     if (inp.some((k) => k.ok)) (S.phase === 'win' ? $('again') : $('start')).click();
     for (const d of ducks) moveDuck(d, 0, 0, dt);
   } else {
-    if (inp[1].x || inp[1].y || inp[1].ok) ducks[1].manual = true;
-    moveDuck(ducks[0], inp[0].x, inp[0].y, dt);
-    if (ducks[1].manual) moveDuck(ducks[1], inp[1].x, inp[1].y, dt);
-    else { // Citron suit Bleuet
+    // Mode solo : toutes les commandes pilotent Bleuet, Citron suit toujours
+    const mx = Math.max(-1, Math.min(1, inp[0].x + inp[1].x)), my = Math.max(-1, Math.min(1, inp[0].y + inp[1].y));
+    moveDuck(ducks[0], mx, my, dt);
+    { // Citron suit Bleuet
       const a = ducks[0].root.position, b = ducks[1].root.position;
       if (a.distanceTo(b) > 1.6) ducks[1].target = a.clone().add(tmp.subVectors(b, a).setLength(1.1)); else ducks[1].target = null;
       moveDuck(ducks[1], 0, 0, dt);
