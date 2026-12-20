@@ -168,9 +168,9 @@ game.camYaw = 0; game.zoom = 1;
 {
   let drag = null;
   const cv = $('view');
-  cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX }; cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener('pointermove', (e) => { if (drag && game.state !== 'menu') { game.camYaw -= (e.clientX - drag.x) * 0.006; drag.x = e.clientX; } });
-  cv.addEventListener('pointerup', () => { drag = null; });
+  cv.addEventListener('pointerdown', (e) => { if (drag) { drag = null; return; } drag = { x: e.clientX, id: e.pointerId }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', (e) => { if (drag && e.pointerId === drag.id && game.state !== 'menu') { game.camYaw -= (e.clientX - drag.x) * 0.006; drag.x = e.clientX; } });
+  cv.addEventListener('pointerup', () => { drag = null; }); cv.addEventListener('pointercancel', () => { drag = null; });
   cv.addEventListener('wheel', (e) => { game.zoom = Math.min(1.7, Math.max(0.45, game.zoom * (1 + Math.sign(e.deltaY) * 0.1))); e.preventDefault(); }, { passive: false });
 }
 function updateCamera(dt, instant) {
@@ -285,7 +285,7 @@ function closeBook() { $('book').classList.remove('show'); game.state = game.pre
 // 菜单
 const save = loadSave();
 function menuItems() {
-  const items = [['1p', '🐤 Jouer seul'], ['2p', '🐤🐤 Jouer à deux'], ['pads', '🎮 Connecter / tester une manette Bluetooth']];
+  const items = IS_TOUCH && !padCount ? [['1p', '🐤 Jouer']] : [['1p', '🐤 Jouer seul'], ['2p', '🐤🐤 Jouer à deux'], ['pads', '🎮 Connecter / tester une manette Bluetooth']];
   if (save && save.solved > 0 && save.solved < NE) items.unshift(['cont', `▶ Continuer l’aventure (${save.solved}/${NE} terminés)`]);
   return items;
 }
@@ -293,13 +293,13 @@ function renderMenu() {
   $('menuList').innerHTML = menuItems().map(([id, label], i) => `<button class="mi${i === game.menuSel ? ' sel' : ''}" data-id="${id}">${label}</button>`).join('');
   $('menuList').querySelectorAll('.mi').forEach((b, i) => {
     b.addEventListener('click', () => chooseMenu(b.dataset.id));
-    b.addEventListener('pointerenter', () => { game.menuSel = i; renderMenu(); });
+    b.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse') return; game.menuSel = i; renderMenu(); });
   });
 }
 function chooseMenu(id) {
   unlockAudio(); sfx.click();
   if (id === 'pads') { openPadGuide(); return; }
-  if (id === 'cont') { game.twoP = !!save.twoP; game.solved = save.solved; }
+  if (id === 'cont') { game.twoP = !!save.twoP && !(IS_TOUCH && !padCount); game.solved = save.solved; }
   else { game.twoP = id === '2p'; game.solved = 0; }
   const qs = new URLSearchParams(location.search); // 测试用：?stage=5 直接从第5个问题开始
   if (qs.has('stage')) game.solved = Math.max(0, Math.min(NE - 1, +qs.get('stage') - 1));
@@ -495,14 +495,14 @@ function frame() {
       const key = players[prompt.i].usingPad ? 'Ⓐ' : (prompt.i === 0 ? (IS_TOUCH ? '💬' : 'E') : 'Enter');
       pe.style.left = Math.max(150, Math.min(innerWidth - 150, (v3.x + 1) / 2 * innerWidth)) + 'px'; pe.style.top = Math.max(IS_TOUCH ? 150 : 120, (1 - v3.y) / 2 * innerHeight) + 'px';
       pe.innerHTML = game.solved >= o.unlock ? `${esc(o.label)}<br><small>${IS_TOUCH && prompt.i === 0 ? 'Touche ici ou 💬 pour partir' : `Appuie sur <kbd>${key}</kbd> pour partir`}</small>` : `${esc(o.label)}<br><small>🔒 Pas encore : aide d’abord les habitants d’ici</small>`;
-      pe.classList.add('show');
+      pe.classList.add('show'); pe.style.top = Math.max(pe.offsetHeight * 1.1 + (IS_TOUCH ? 50 : 70), parseFloat(pe.style.top)) + 'px';
     } else if (prompt) {
       const s = S[prompt.si], e = ENCOUNTERS[prompt.si];
       v3.copy(s.anchor); v3.y = 4.5; v3.project(camera);
       pe.style.left = Math.max(150, Math.min(innerWidth - 150, (v3.x + 1) / 2 * innerWidth)) + 'px'; pe.style.top = Math.max(IS_TOUCH ? 150 : 120, (1 - v3.y) / 2 * innerHeight) + 'px';
       const key = players[prompt.i].usingPad ? 'Ⓐ' : (prompt.i === 0 ? (IS_TOUCH ? '💬' : 'E') : 'Enter');
       pe.innerHTML = prompt.si < next ? `${esc(e.npc)} : merci beaucoup !<br><small>${IS_TOUCH && prompt.i === 0 ? 'Touche ici pour rejouer' : `Appuie sur ${key} pour rejouer`}</small>` : prompt.si === next ? `${e.icon} <b>${esc(e.npc)}</b> : ${esc(e.title)}${/[?!]$/.test(e.title) ? '' : ' ?'}<br><small>${IS_TOUCH && prompt.i === 0 ? 'Touche ici ou 💬 pour aider' : `Appuie sur <kbd>${key}</kbd> pour aider`}</small>` : `${esc(e.npc)} : reviens me voir plus tard !`;
-      pe.classList.add('show');
+      pe.classList.add('show'); pe.style.top = Math.max(pe.offsetHeight * 1.1 + (IS_TOUCH ? 50 : 70), parseFloat(pe.style.top)) + 'px';
     } else pe.classList.remove('show');
 
     // 标记
@@ -582,6 +582,7 @@ renderMenu();
 $('menu').classList.add('show');
 // 第一次打开游戏：先显示手柄连接向导（?nopads 跳过，测试用）
 initTouch();
+if (!document.fullscreenEnabled) $('btnFull').style.display = 'none';
 if (!IS_TOUCH && !settings.padGuideSeen && !new URLSearchParams(location.search).has('nopads')) openPadGuide();
 updateHUD();
 $('loading').remove();
