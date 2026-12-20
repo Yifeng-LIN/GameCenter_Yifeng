@@ -315,6 +315,7 @@ const save = loadSave();
 function menuItems() {
   const items = IS_TOUCH && !padCount ? [['1p', '🐤 Jouer']] : [['1p', '🐤 Jouer seul'], ['2p', '🐤🐤 Jouer à deux'], ['pads', '🎮 Connecter / tester une manette Bluetooth']];
   if (save && save.solved > 0 && save.solved < NE) items.unshift(['cont', `▶ Continuer l’aventure (${save.solved}/${NE} terminés)`]);
+  items.push(['demo', '🌱 Nouveau : Le Potager (démo 3D)']);
   return items;
 }
 function renderMenu() {
@@ -327,6 +328,7 @@ function renderMenu() {
 function chooseMenu(id) {
   unlockAudio(); sfx.click();
   if (id === 'pads') { openPadGuide(); return; }
+  if (id === 'demo') { location.href = './demo/'; return; }
   if (id === 'cont') { game.twoP = !!save.twoP && !(IS_TOUCH && !padCount); game.solved = save.solved; }
   else { game.twoP = id === '2p'; game.solved = 0; }
   const qs = new URLSearchParams(location.search); // 测试用：?stage=5 直接从第5个问题开始
