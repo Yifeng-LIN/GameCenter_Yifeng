@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { cameraControls } from './camctl.js';
 import { addBackpack } from './sac.js';
 
 const $ = (id) => document.getElementById(id);
@@ -192,13 +193,12 @@ function readInput() {
 
 // souris : clic au sol = Bleuet marche jusque-là
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-canvas.addEventListener('pointerdown', (e) => {
-  if (e.pointerType === 'touch') return;
+const cam = cameraControls(canvas, { yaw: 0, onClick: (e) => {
   ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const p = new THREE.Vector3();
   if (ray.ray.intersectPlane(groundPlane, p)) ducks[0].target = p;
-});
+} });
 
 // tactile : joystick virtuel + bouton A
 if (matchMedia('(pointer: coarse)').matches || location.search.includes('touch')) document.body.classList.add('touch');
@@ -371,13 +371,12 @@ $('prompt').addEventListener('click', () => { if (S.near) S.near.act(); });
 const clock = new THREE.Clock();
 const camFocus = new THREE.Vector3(0, 0, 9);
 const tmp = new THREE.Vector3();
-let camYaw = 0;
 function moveDuck(d, ix, iy, dt) {
   const speed = d.getT !== 0 ? 0 : 2.4;
   let vx = 0, vz = 0;
   if (ix || iy) {
     // relatif à la caméra
-    const fwd = new THREE.Vector3(Math.sin(camYaw), 0, Math.cos(camYaw)).negate();
+    const fwd = new THREE.Vector3(Math.sin(cam.yaw), 0, Math.cos(cam.yaw)).negate();
     const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
     vx = (right.x * ix - fwd.x * iy) * speed; vz = (right.z * ix - fwd.z * iy) * speed;
     d.target = null;
@@ -418,6 +417,7 @@ function moveDuck(d, ix, iy, dt) {
 function tick() {
   const dt = Math.min(0.05, clock.getDelta());
   const inp = readInput();
+  if (cam.helpOpen()) { if (inp.some((k) => k.ok)) cam.closeHelp(); inp.forEach((k) => { k.x = k.y = 0; k.ok = k.up = k.down = k.left = k.right = false; }); }
   if (S.phase === 'panel') {
     for (const k of inp) {
       if (k.up) S.row = (S.row + rows.length - 1) % rows.length;
@@ -466,8 +466,9 @@ function tick() {
   tmp.addVectors(ducks[0].root.position, ducks[1].root.position).multiplyScalar(0.5);
   const spread = ducks[0].root.position.distanceTo(ducks[1].root.position);
   camFocus.lerp(tmp, Math.min(1, dt * 4));
-  const dist = 5.5 + Math.min(8, spread * 0.6);
-  camera.position.lerp(tmp.set(camFocus.x + Math.sin(camYaw) * dist, camFocus.y + dist * 0.62, camFocus.z + Math.cos(camYaw) * dist), Math.min(1, dt * 3));
+  cam.update(dt);
+  const dist = (5.5 + Math.min(8, spread * 0.6)) * cam.zoom, hk = Math.max(0.12, 0.62 + cam.pitch);
+  camera.position.lerp(tmp.set(camFocus.x + Math.sin(cam.yaw) * dist, camFocus.y + dist * hk, camFocus.z + Math.cos(cam.yaw) * dist), Math.min(1, dt * 3));
   camera.lookAt(camFocus.x, camFocus.y + 0.6, camFocus.z);
   sun.position.set(camFocus.x + 9, 16, camFocus.z + 7); sun.target.position.copy(camFocus);
   renderer.render(scene, camera);

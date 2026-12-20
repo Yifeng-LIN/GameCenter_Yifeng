@@ -333,6 +333,9 @@ function chooseMenu(id) {
   else { game.twoP = id === '2p'; game.solved = 0; }
   const qs = new URLSearchParams(location.search); // 测试用：?stage=5 直接从第5个问题开始
   if (qs.has('stage')) game.solved = Math.max(0, Math.min(NE - 1, +qs.get('stage') - 1));
+  // ?world=city|forest|ocean : commencer directement au premier problème de ce monde (entrée privée)
+  const wq = qs.get('world');
+  if (['city', 'forest', 'ocean'].includes(wq)) { const k = S.findIndex((s) => s.st.world === wq); if (k >= 0 && (id !== 'cont' || S[Math.min(game.solved, NE - 1)].st.world !== wq)) game.solved = k; }
   writeSave();
   applySolvedVisuals(game.solved, true);
   placeDucksAt(game.solved);
