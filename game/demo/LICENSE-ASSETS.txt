@@ -6,3 +6,4 @@ Démo « Le Potager de Bleuet » — origine des fichiers 3D
   textures leafy_grass et forest_ground_04.
 - assets/ciel.hdr : HDRI CC0 Poly Haven « kloofendal_48d_partly_cloudy_puresky » (1k).
 - assets/caneton.glb : modèle Microduck du projet, animé dans Blender (tools/demo/animate_duck.py).
+- assets/caneton_releve.glb : animation « GetUp » du Microduck faite dans Blender (Blender MCP) sur le PC.

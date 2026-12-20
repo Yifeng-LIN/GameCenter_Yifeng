@@ -41,7 +41,8 @@ const gltf = new GLTFLoader(manager);
 const loadG = (u) => new Promise((res, rej) => gltf.load(u, res, undefined, rej));
 const loadHDR = (u) => new Promise((res, rej) => new HDRLoader(manager).load(u, res, undefined, rej));
 
-const [hdr, garden, duckG] = await Promise.all([loadHDR('assets/ciel.hdr'), loadG('assets/jardin.glb'), loadG('assets/caneton.glb')]);
+const [hdr, garden, duckG, getupG] = await Promise.all([loadHDR('assets/ciel.hdr'), loadG('assets/jardin.glb'), loadG('assets/caneton.glb'), loadG('assets/caneton_releve.glb')]);
+const GETUP = getupG.animations.find((c) => c.name === 'GetUp');
 hdr.mapping = THREE.EquirectangularReflectionMapping;
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromEquirectangular(hdr).texture;
@@ -95,9 +96,15 @@ function makeDuck(color, name) {
   for (const c of duckG.animations) act[c.name] = mixer.clipAction(c);
   act.Repos.play(); act.Marche.play(); act.Marche.setEffectiveWeight(0);
   act.Joie.setLoop(THREE.LoopRepeat, 3);
-  return { name, root, mixer, act, vel: new THREE.Vector3(), heading: 0, walkW: 0, target: null, joyT: 0, manual: false };
+  // se relever (animation faite dans Blender sur le PC) : couché au départ, se relève quand on lance la partie
+  act.GetUp = mixer.clipAction(GETUP);
+  act.GetUp.setLoop(THREE.LoopOnce, 1); act.GetUp.clampWhenFinished = true;
+  act.GetUp.play(); act.GetUp.paused = true;
+  return { name, root, mixer, act, vel: new THREE.Vector3(), heading: Math.PI, walkW: 0, target: null, joyT: 0, manual: false, getT: -1 };
 }
 const ducks = [makeDuck(0x2f8cff, 'Bleuet'), makeDuck(0xffc61a, 'Citron')];
+ducks.forEach((d) => { d.root.rotation.y = d.heading; });
+function getUp() { ducks.forEach((d, i) => setTimeout(() => { d.act.GetUp.paused = false; d.getT = GETUP.duration + 0.2; }, i * 450)); }
 ducks[0].root.position.set(-0.7, 0, 9);
 ducks[1].root.position.set(0.7, 0, 9.6);
 ducks[0].manual = true;
@@ -328,7 +335,7 @@ function finish() {
   setTimeout(() => $('win').classList.add('show'), 1200);
   say('Bravo ! Tu as utilisé la régression linéaire pour prédire la taille de la plante.');
 }
-$('start').addEventListener('click', () => { $('intro').classList.remove('show'); say('Mesure les trois plantes du potager.'); goal('🌱 Va mesurer la plante n° 1 (1 seau d’eau).'); S.started = true; });
+$('start').addEventListener('click', () => { $('intro').classList.remove('show'); say('Mesure les trois plantes du potager.'); goal('🌱 Va mesurer la plante n° 1 (1 seau d’eau).'); S.started = true; getUp(); });
 $('again').addEventListener('click', () => location.reload());
 $('prompt').addEventListener('click', () => { if (S.near) S.near.act(); });
 
@@ -338,7 +345,7 @@ const camFocus = new THREE.Vector3(0, 0, 9);
 const tmp = new THREE.Vector3();
 let camYaw = 0;
 function moveDuck(d, ix, iy, dt) {
-  const speed = 2.4;
+  const speed = d.getT !== 0 ? 0 : 2.4;
   let vx = 0, vz = 0;
   if (ix || iy) {
     // relatif à la caméra
@@ -363,16 +370,20 @@ function moveDuck(d, ix, iy, dt) {
   const R = Math.hypot(p.x, p.z); if (R > 19) { p.x *= 19 / R; p.z *= 19 / R; }
   const moving = Math.hypot(vx, vz) > 0.1;
   if (moving) {
-    const h = Math.atan2(vx, vz) + Math.PI; // le modèle regarde vers -Z
+    const h = Math.atan2(vx, vz); // le modèle regarde vers +Z
     let dh = ((h - d.heading + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
     d.heading += dh * Math.min(1, dt * 10);
     d.root.rotation.y = d.heading;
   }
   d.walkW += ((moving ? 1 : 0) - d.walkW) * Math.min(1, dt * 8);
   const joyW = d.joyT > 0 ? 1 : 0;
-  d.act.Marche.setEffectiveWeight(d.walkW * (1 - joyW));
-  d.act.Repos.setEffectiveWeight((1 - d.walkW) * (1 - joyW));
-  d.act.Joie.setEffectiveWeight(joyW);
+  const upW = d.getT !== 0 ? (d.getT < 0 ? 1 : Math.min(1, d.getT / 0.25)) : 0;
+  if (d.getT > 0) { d.getT = Math.max(0, d.getT - dt); if (d.getT === 0) d.act.GetUp.stop(); }
+  const rest = 1 - upW;
+  d.act.GetUp.setEffectiveWeight(upW);
+  d.act.Marche.setEffectiveWeight(d.walkW * (1 - joyW) * rest);
+  d.act.Repos.setEffectiveWeight((1 - d.walkW) * (1 - joyW) * rest);
+  d.act.Joie.setEffectiveWeight(joyW * rest);
   if (d.joyT > 0) d.joyT -= dt;
 }
 
@@ -390,6 +401,7 @@ function tick() {
     }
   } else if (S.phase === 'win' || !S.started) {
     if (inp.some((k) => k.ok)) (S.phase === 'win' ? $('again') : $('start')).click();
+    for (const d of ducks) moveDuck(d, 0, 0, dt);
   } else {
     if (inp[1].x || inp[1].y || inp[1].ok) ducks[1].manual = true;
     moveDuck(ducks[0], inp[0].x, inp[0].y, dt);
