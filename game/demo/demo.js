@@ -109,6 +109,20 @@ ducks[0].root.position.set(-0.7, 0, 9);
 ducks[1].root.position.set(0.7, 0, 9.6);
 ducks[0].manual = true;
 
+// ---------------- Modèle IA optionnel (test privé, jamais publié) ----------------
+// Chargé seulement si assets/ia/caneton_ia.glb existe (copie privée) : caneton fait par Hunyuan3D + squelette Blender.
+const extraMixers = [];
+if (new URLSearchParams(location.search).has('ia')) {
+  new GLTFLoader().load('assets/ia/caneton_ia.glb', (g) => {
+    const m = g.scene; m.scale.setScalar(1.0);
+    m.position.set(2.2, 0, 7.5); m.rotation.y = 0;
+    m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    scene.add(m);
+    colliders.push({ x: 2.2, z: 7.5, r: 0.45 });
+    if (g.animations.length) { const mx = new THREE.AnimationMixer(m); mx.clipAction(g.animations[0]).play(); extraMixers.push(mx); }
+  }, undefined, () => console.info('Pas de modèle IA (normal sur le site public)'));
+}
+
 function joy(d) {
   d.joyT = 2.4;
   d.act.Joie.reset().setEffectiveWeight(1).play();
@@ -431,6 +445,7 @@ function tick() {
   }
   if (S.phase === 'panel' || S.phase === 'grow' || S.phase === 'win') $('prompt').classList.remove('show');
   for (const d of ducks) d.mixer.update(dt);
+  for (const mx of extraMixers) mx.update(dt);
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').style.opacity = 0; }
 
   // caméra : suit les deux canetons
