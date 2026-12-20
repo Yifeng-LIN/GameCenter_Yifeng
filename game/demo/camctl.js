@@ -84,8 +84,8 @@ body.touch #camBtns{bottom:200px}
   stopEv(box.querySelector('#camEye'), () => cam.toggleFP());
   const ov = document.createElement('div'); ov.id = 'helpOv';
   ov.innerHTML = `<div class="hc"><h2>🎮 Commandes</h2><table>
-<tr><td>Bleuet (joueur 1)</td><td><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> (ou <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>) pour marcher · <kbd>E</kbd> ou <kbd>Espace</kbd> pour agir</td></tr>
-<tr><td>Citron (joueur 2)</td><td>Flèches pour marcher · <kbd>Entrée</kbd> pour agir (sinon Citron suit Bleuet)</td></tr>
+<tr><td>Bleuet (toi)</td><td><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> (ou <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>) pour marcher · <kbd>E</kbd> ou <kbd>Espace</kbd> pour agir</td></tr>
+<tr><td>Citron</td><td>Citron te suit tout seul (jeu en solo). Les flèches et <kbd>Entrée</kbd> pilotent aussi Bleuet.</td></tr>
 <tr><td>Souris</td><td>Clic sur le sol : marcher jusque-là · <b>glisser</b> : tourner et pencher la vue · <b>molette</b> : zoom · clic sur la bulle jaune : agir</td></tr>
 <tr><td>Vue au clavier</td><td><kbd>J</kbd> <kbd>L</kbd> tourner · <kbd>I</kbd> <kbd>K</kbd> pencher · <kbd>+</kbd> <kbd>−</kbd> zoom</td></tr>
 <tr><td>Vue du caneton 👁</td><td><kbd>V</kbd> ou le bouton 👁 : voir avec les yeux de Bleuet (zoomer à fond fait pareil) · glisser la souris pour regarder autour · molette arrière pour ressortir</td></tr>

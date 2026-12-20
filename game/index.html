@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>La Cité des Canetons</title>
-<meta name="claude:search" content="La Cité des Canetons est un jeu d’aventure scientifique en 3D pour enfants. Deux canetons robots, Bleuet et Citron, se promènent dans une ville et aident les habitants grâce à l’apprentissage par renforcement, la régression linéaire, les arbres de décision, les réseaux de neurones, l’ADN, le génie génétique, la biologie synthétique et la biologie numérique. Jeu à 1 ou 2 joueurs, clavier ou manettes Bluetooth.">
+<meta name="claude:search" content="La Cité des Canetons est un jeu d’aventure scientifique en 3D pour enfants. Deux canetons robots, Bleuet et Citron, se promènent dans une ville et aident les habitants grâce à l’apprentissage par renforcement, la régression linéaire, les arbres de décision, les réseaux de neurones, l’ADN, le génie génétique, la biologie synthétique et la biologie numérique. Jeu en solo (Citron suit Bleuet), clavier, souris, écran tactile ou manette Bluetooth.">
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 <style>
 :root{--blue:#2f8cff;--yel:#ffd23f;--ink:#1f2a44;--card:#fffdf7;--accent:#ff6b3d}
@@ -288,7 +288,7 @@ body.touch.turnok #turnPhone{display:none!important}
     <p>Avec Bleuet et Citron, aide la ville grâce à l’intelligence artificielle et aux biotechnologies !</p>
     <div id="menuList"></div>
     <div id="menuPad"></div>
-    <div class="keys">Joueur 1 : <kbd data-k="KeyW">W</kbd><kbd data-k="KeyA">A</kbd><kbd data-k="KeyS">S</kbd><kbd data-k="KeyD">D</kbd> marcher · Espace sauter · E agir · <kbd data-k="KeyQ">Q</kbd>/<kbd data-k="KeyR">R</kbd> tourner la caméra　｜　Joueur 2 : flèches marcher · Maj droite sauter · Entrée agir<br>Manette : stick gauche marcher · stick droit caméra · A agir · X sauter · B retour · Y carnet · Select commandes</div>
+    <div class="keys">Bleuet : <kbd data-k="KeyW">W</kbd><kbd data-k="KeyA">A</kbd><kbd data-k="KeyS">S</kbd><kbd data-k="KeyD">D</kbd> marcher · Espace sauter · E agir · <kbd data-k="KeyQ">Q</kbd>/<kbd data-k="KeyR">R</kbd> tourner la caméra (ou flèches + Entrée) · Citron te suit tout seul<br>Manette : stick gauche marcher · stick droit caméra · A agir · X sauter · B retour · Y carnet · Select commandes</div>
   </div>
 </div>
 
@@ -310,7 +310,7 @@ body.touch.turnok #turnPhone{display:none!important}
     <div id="pcontrols"></div>
   </div>
   <div id="pstatus"></div>
-  <div class="phint">↑↓ choisir · ←→ régler · A / Espace / Entrée valider · la souris marche aussi · on peut jouer à deux en même temps (cadre bleu = Bleuet, cadre jaune = Citron)</div>
+  <div class="phint">↑↓ choisir · ←→ régler · A / Espace / Entrée valider · la souris marche aussi</div>
   <div id="pexp"><div class="exk">📖 Comprendre · <span id="pexpN"></span></div><div class="exe" id="pexpE"></div><div class="ext" id="pexpT"></div><div class="exd" id="pexpD"></div>
     <div class="exb"><button class="go alt" id="pexpPrev">◀ Retour</button><button class="go" id="pexpNext">Suivant ▶ <span class="kh">(A)</span></button></div>
     <div class="exh">←→ pour naviguer · A / Espace / Entrée pour continuer · B pour passer</div></div>
@@ -331,7 +331,7 @@ body.touch.turnok #turnPhone{display:none!important}
     </details>
     <details open><summary>🚶 Marcher · sauter · agir</summary>
       <table>
-        <tr><td></td><td>Joueur 1 Bleuet</td><td>Joueur 2 Citron</td><td>Manette</td></tr>
+        <tr><td></td><td>Clavier (Bleuet)</td><td>Autres touches</td><td>Manette</td></tr>
         <tr><td>Marcher</td><td><kbd data-k="KeyW">W</kbd><kbd data-k="KeyA">A</kbd><kbd data-k="KeyS">S</kbd><kbd data-k="KeyD">D</kbd></td><td><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></td><td><kbd class="pad">stick gauche</kbd> ou <kbd class="pad">croix</kbd></td></tr>
         <tr><td>Sauter</td><td><kbd>Espace</kbd></td><td><kbd>Maj droite</kbd></td><td><kbd class="pad">X</kbd></td></tr>
         <tr><td>Agir / valider</td><td><kbd>E</kbd> <kbd>Espace</kbd></td><td><kbd>Entrée</kbd></td><td><kbd class="pad">A</kbd></td></tr>
@@ -342,9 +342,9 @@ body.touch.turnok #turnPhone{display:none!important}
     </details>
     <details open><summary>🎥 Tourner et zoomer la caméra</summary>
       <table>
-        <tr><td>Tourner gauche/droite</td><td><kbd data-k="KeyQ">Q</kbd> <kbd data-k="KeyR">R</kbd> (joueur 2 : <kbd data-k="Comma">,</kbd> <kbd data-k="Period">.</kbd>)</td></tr>
+        <tr><td>Tourner gauche/droite</td><td><kbd data-k="KeyQ">Q</kbd> <kbd data-k="KeyR">R</kbd></td></tr>
         <tr><td>À la manette</td><td><kbd class="pad">stick droit ←→</kbd> ou <kbd class="pad">LB</kbd> <kbd class="pad">RB</kbd></td></tr>
-        <tr><td>Zoomer / dézoomer</td><td><kbd data-k="KeyZ">Z</kbd> <kbd data-k="KeyX">X</kbd> (joueur 2 : <kbd data-k="BracketRight">]</kbd> <kbd data-k="BracketLeft">[</kbd>)</td></tr>
+        <tr><td>Zoomer / dézoomer</td><td><kbd data-k="KeyZ">Z</kbd> <kbd data-k="KeyX">X</kbd></td></tr>
         <tr><td>Zoom manette</td><td><kbd class="pad">stick droit ↑↓</kbd> ou <kbd class="pad">LT</kbd> <kbd class="pad">RT</kbd></td></tr>
         <tr><td>Souris</td><td>clic gauche maintenu et <b>glisser</b> pour tourner, <b>molette</b> pour zoomer</td></tr>
       </table>
@@ -357,10 +357,10 @@ body.touch.turnok #turnPhone{display:none!important}
         <tr><td>Appuyer</td><td><kbd>E</kbd> <kbd>Espace</kbd> / <kbd>Entrée</kbd> / <kbd class="pad">A</kbd></td></tr>
         <tr><td>Partir</td><td><kbd>Échap</kbd> / <kbd>Retour arrière</kbd> / <kbd class="pad">B</kbd></td></tr>
       </table>
-      Chaque joueur a son curseur (cadre bleu = Bleuet, cadre jaune = Citron) : on peut agir en même temps. On peut aussi cliquer avec la souris.
+      Un seul curseur (cadre bleu). On peut aussi cliquer avec la souris.
     </details>
-    <details><summary>🎮 Manettes et jeu à deux</summary>
-      La 1re manette connectée contrôle <b>Bleuet</b>, la 2e contrôle <b>Citron</b>. Sans manette, on joue aussi : l’un avec <kbd data-k="KeyW">W</kbd><kbd data-k="KeyA">A</kbd><kbd data-k="KeyS">S</kbd><kbd data-k="KeyD">D</kbd>, l’autre avec les flèches. En solo, Citron te suit tout seul.<br>
+    <details><summary>🎮 Manette et Citron</summary>
+      Le jeu se joue <b>en solo</b> : tu diriges <b>Bleuet</b> (manette, <kbd data-k="KeyW">W</kbd><kbd data-k="KeyA">A</kbd><kbd data-k="KeyS">S</kbd><kbd data-k="KeyD">D</kbd> ou flèches) et <b>Citron</b> te suit tout seul.<br>
       La manette ne répond pas ? Clique sur <b>🎮 Manette</b> en haut à droite pour l’assistant de connexion et le test.
     </details>
     <details><summary>⚙️ Boutons en haut à droite</summary>
@@ -388,7 +388,7 @@ body.touch.turnok #turnPhone{display:none!important}
           <li><b>L’appairage échoue</b> : dans les réglages Bluetooth, « supprime l’appareil », éteins la manette, remets-la en mode appairage et ajoute-la à nouveau. Reste à moins d’1 mètre, manette chargée.</li>
           <li><b>La manette se connecte ailleurs</b> (console, téléphone, tablette) : coupe d’abord le Bluetooth de ces appareils.</li>
           <li><b>Les boutons sont mélangés</b> (« disposition non standard » à droite) : passe les manettes 8BitDo en <b>mode X-input</b> ; pour Switch, préfère la manette Pro à un Joy-Con seul.</li>
-          <li><b>Qui est le joueur 1 ?</b> La première manette qui appuie sur un bouton contrôle Bleuet. Pour échanger, déconnecte-la puis rappuie.</li>
+          <li><b>Une seule manette suffit</b> : elle dirige Bleuet, et Citron le suit tout seul.</li>
           <li>En dernier recours, branche la manette avec un câble USB : ça marche aussi bien.</li>
         </ol>
       </details>

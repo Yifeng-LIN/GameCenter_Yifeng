@@ -313,7 +313,7 @@ function closeBook() { $('book').classList.remove('show'); game.state = game.pre
 // 菜单
 const save = loadSave();
 function menuItems() {
-  const items = IS_TOUCH && !padCount ? [['1p', '🐤 Jouer']] : [['1p', '🐤 Jouer seul'], ['2p', '🐤🐤 Jouer à deux'], ['pads', '🎮 Connecter / tester une manette Bluetooth']];
+  const items = IS_TOUCH && !padCount ? [['1p', '🐤 Jouer']] : [['1p', '🐤 Jouer'], ['pads', '🎮 Connecter / tester une manette Bluetooth']];
   if (save && save.solved > 0 && save.solved < NE) items.unshift(['cont', `▶ Continuer l’aventure (${save.solved}/${NE} terminés)`]);
   items.push(['demo', '🌱 Nouveau : Le Potager (démo 3D)']);
   return items;
@@ -329,8 +329,8 @@ function chooseMenu(id) {
   unlockAudio(); sfx.click();
   if (id === 'pads') { openPadGuide(); return; }
   if (id === 'demo') { location.href = './demo/'; return; }
-  if (id === 'cont') { game.twoP = !!save.twoP && !(IS_TOUCH && !padCount); game.solved = save.solved; }
-  else { game.twoP = id === '2p'; game.solved = 0; }
+  if (id === 'cont') { game.twoP = false; game.solved = save.solved; }
+  else { game.twoP = false; game.solved = 0; } // jeu toujours en solo : Citron suit
   const qs = new URLSearchParams(location.search); // 测试用：?stage=5 直接从第5个问题开始
   if (qs.has('stage')) game.solved = Math.max(0, Math.min(NE - 1, +qs.get('stage') - 1));
   // ?world=city|forest|ocean : commencer directement au premier problème de ce monde (entrée privée)

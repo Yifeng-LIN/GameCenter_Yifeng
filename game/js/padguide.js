@@ -51,7 +51,7 @@ export function createPadGuide({ onClose, sfx }) {
     const P = PADS[padSel], O = OSES[osSel];
     $('pgSteps').innerHTML = `<h3>Mettre la manette en mode appairage</h3><ol>${P.pair.map((x) => `<li>${x}</li>`).join('')}</ol>
       <h3>Appairer sur ${O.label}</h3><ol>${O.steps(P.name).map((x) => `<li>${x}</li>`).join('')}</ol>
-      <h3>Revenir ici pour tester</h3><ol><li>Clique une fois sur cette page (pour qu’elle soit au premier plan).</li><li><b>Appuie sur le bouton A de la manette</b> : son dessin apparaît à droite.</li><li>Essaie chaque bouton et les deux sticks : quand tout est vert, c’est gagné !</li><li>Pour jouer à deux, connecte une deuxième manette de la même façon.</li></ol>`;
+      <h3>Revenir ici pour tester</h3><ol><li>Clique une fois sur cette page (pour qu’elle soit au premier plan).</li><li><b>Appuie sur le bouton A de la manette</b> : son dessin apparaît à droite.</li><li>Essaie chaque bouton et les deux sticks : quand tout est vert, c’est gagné !</li></ol>`;
   }
 
   function drawPad(cv, gp) {
@@ -113,12 +113,12 @@ export function createPadGuide({ onClose, sfx }) {
       prevCount = pads.length;
       $('padSlots').innerHTML = pads.length
         ? pads.map((g, i) => `<div class="pslot ${i === 0 ? 'p1' : i === 1 ? 'p2' : ''}" data-i="${g.index}">
-            <div class="ph2">${i === 0 ? '🔵 Joueur 1 · Bleuet' : i === 1 ? '🟡 Joueur 2 · Citron' : '⚪ Manette en trop (non utilisée)'}<span class="sp" style="flex:1"></span>
+            <div class="ph2">${i === 0 ? '🔵 Bleuet (Citron te suit)' : '⚪ Manette en plus (dirige aussi Bleuet)'}<span class="sp" style="flex:1"></span>
               ${g.vibrationActuator ? '<button class="vib">📳 Test de vibration</button>' : ''}</div>
             <div class="pid">${g.id.replace(/[<>&]/g, '')} · ${g.mapping === 'standard' ? '✅ disposition standard' : '⚠️ disposition non standard (passe en mode X-input)'}</div>
             <canvas width="400" height="225"></canvas>
             <div class="chk"></div></div>`).join('')
-          + (pads.length === 1 ? '<div class="pempty">Pour jouer à deux : connecte une deuxième manette et appuie sur son bouton A.</div>' : '')
+          
         : `<div class="pempty"><div class="wave">🎮</div><b>Aucune manette détectée</b><br>Une fois appairée (étapes à gauche),<br><b>appuie sur le bouton A de la manette sur cette page</b>.<br><small style="color:#888">Pas de manette ? Pas grave, on peut jouer au clavier.</small></div>`;
       $('padSlots').querySelectorAll('.vib').forEach((b) => b.onclick = () => {
         const g = padSnapshot().find((x) => x.index === +b.closest('.pslot').dataset.i);
