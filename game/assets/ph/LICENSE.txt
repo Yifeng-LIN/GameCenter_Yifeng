@@ -1,0 +1,2 @@
+Textures CC0 de Poly Haven (https://polyhaven.com/license), réduites en 512 px :
+leafy_grass, forest_ground_04, cobblestone_floor_08, coast_sand_01
