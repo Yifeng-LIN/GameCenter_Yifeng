@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { addBackpack } from './sac.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -89,6 +90,7 @@ function makeDuck(color, name) {
       if (o.material.name === 'MD_Shell') { o.material = o.material.clone(); o.material.color.set(color); }
     }
   });
+  addBackpack(model, color === 0x2f8cff ? 0xe8553d : 0x2bb39a); // sac à dos : les distingue du robot d'origine
   root.add(model);
   scene.add(root);
   const mixer = new THREE.AnimationMixer(model);

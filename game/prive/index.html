@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Espace privé</title>
+<script type="importmap">{"imports":{"gate":"./gate.js"}}</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(#8fd3ff,#d8f0ff);font-family:"Nunito","Segoe UI",system-ui,Arial,sans-serif;color:#1f2a44}
+.card{background:#fffdf7;border-radius:26px;box-shadow:0 20px 60px #0003;border:5px solid #fff;padding:28px 34px;width:min(760px,94vw);text-align:center}
+h1{margin:0 0 6px;font-size:32px}
+input{font:inherit;font-size:26px;padding:10px 16px;border-radius:14px;border:3px solid #cfd8e3;width:240px;text-align:center;margin:14px 0 6px}
+.hint{font-size:17px;color:#56617a}
+.go{margin-top:14px;padding:12px 34px;font:inherit;font-size:22px;font-weight:800;border-radius:999px;border:0;background:#ffd23f;box-shadow:0 6px 0 #c99a00;color:#3b2a00;cursor:pointer}
+.msg{color:#d33;min-height:1.5em;font-size:19px;font-weight:800;margin-top:8px}
+#list{display:none;gap:14px;margin-top:10px}
+#list a{display:flex;gap:16px;align-items:center;text-align:left;padding:16px 18px;border-radius:20px;background:#fff;border:4px solid #e3e8ef;text-decoration:none;color:inherit;font-size:19px}
+#list a:hover,#list a:focus{border-color:#2f8cff;outline:none}
+#list .e{font-size:44px}
+#list b{font-size:23px}
+.out{margin-top:16px;font-size:16px;background:none;border:0;color:#56617a;text-decoration:underline;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🔒 Jeux privés</h1>
+  <form id="f">
+    <input id="pw" type="password" placeholder="Mot de passe" autocomplete="current-password" autofocus>
+    <div class="hint">Indice : dxmingzi</div>
+    <button class="go" type="submit">Entrer</button>
+    <div class="msg" id="msg"></div>
+  </form>
+  <div id="list"></div>
+  <button class="out" id="out" style="display:none">Fermer (oublier le mot de passe)</button>
+</div>
+<script type="module">
+import { password, setPassword, forget, decryptJSON } from 'gate';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function unlock(pw) {
+  let list;
+  try { list = await decryptJSON('liste.enc', pw); } catch { $('msg').textContent = 'Mot de passe incorrect'; forget(); return; }
+  setPassword(pw);
+  const r = new URLSearchParams(location.search).get('r');
+  if (r && r.startsWith('/') && !r.startsWith('//')) { location.replace(r); return; }
+  $('f').style.display = 'none'; $('out').style.display = '';
+  const L = $('list'); L.style.display = 'grid';
+  L.innerHTML = list.map((g) => `<a href="${encodeURI(g.url)}"><span class="e">${esc(g.emoji)}</span><span><b>${esc(g.titre)}</b><br>${esc(g.desc)}</span></a>`).join('');
+  L.querySelector('a')?.focus();
+}
+$('f').addEventListener('submit', (e) => { e.preventDefault(); unlock($('pw').value.trim()); });
+$('out').addEventListener('click', () => { forget(); location.reload(); });
+if (password()) unlock(password());
+</script>
+</body>
+</html>
