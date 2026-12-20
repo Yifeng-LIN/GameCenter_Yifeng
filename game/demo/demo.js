@@ -470,6 +470,9 @@ function tick() {
   const dist = (5.5 + Math.min(8, spread * 0.6)) * cam.zoom, hk = Math.max(0.12, 0.62 + cam.pitch);
   camera.position.lerp(tmp.set(camFocus.x + Math.sin(cam.yaw) * dist, camFocus.y + dist * hk, camFocus.z + Math.cos(cam.yaw) * dist), Math.min(1, dt * 3));
   camera.lookAt(camFocus.x, camFocus.y + 0.6, camFocus.z);
+  if (cam.fp) camera.near = 0.05; else camera.near = 0.1;
+  camera.updateProjectionMatrix();
+  cam.applyFP(camera, ducks[0].root);
   sun.position.set(camFocus.x + 9, 16, camFocus.z + 7); sun.target.position.copy(camFocus);
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
