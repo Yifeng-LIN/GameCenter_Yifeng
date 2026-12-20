@@ -180,6 +180,11 @@ kbd.pad{background:#2d3550;color:#fff;border-color:#151a2a}
 @media(max-width:900px){#padguide .pgw{grid-template-columns:1fr;overflow-y:auto}}
 #ending{background:#0003}
 body.inmenu #hud,body.inmenu #minimap,body.inmenu #padinfo{display:none}
+body.inmenu #keyBar,body.inmenu #guideTag,body.inmenu #guideEdge{display:none!important}
+body.touch #keyBar{top:auto!important;bottom:8px!important;max-width:calc(100vw - 380px)}
+#keyBar{bottom:12px;max-width:calc(100vw - 440px)}
+#guideTag{top:74px}
+body:has(#keyBar:not([style*="none"])) #padinfo{display:none}
 body.inmenu #helpTab{top:auto;bottom:90px;transform:none}
 #ending h2{font-size:40px}
 @media(max-width:800px){.pbody{grid-template-columns:1fr}#minimap{width:120px;height:120px}#quest{display:none}.mi{min-width:260px;font-size:19px}}
@@ -344,6 +349,7 @@ body.touch.turnok #turnPhone{display:none!important}
       <table>
         <tr><td>Tourner gauche/droite</td><td><kbd data-k="KeyQ">Q</kbd> <kbd data-k="KeyR">R</kbd></td></tr>
         <tr><td>À la manette</td><td><kbd class="pad">stick droit ←→</kbd> ou <kbd class="pad">LB</kbd> <kbd class="pad">RB</kbd></td></tr>
+        <tr><td>Plein écran</td><td><kbd>F</kbd> ou le bouton ⛶ en haut à droite</td></tr>
         <tr><td>Zoomer / dézoomer</td><td><kbd data-k="KeyZ">Z</kbd> <kbd data-k="KeyX">X</kbd></td></tr>
         <tr><td>Zoom manette</td><td><kbd class="pad">stick droit ↑↓</kbd> ou <kbd class="pad">LT</kbd> <kbd class="pad">RT</kbd></td></tr>
         <tr><td>Souris</td><td>clic gauche maintenu et <b>glisser</b> pour tourner, <b>molette</b> pour zoomer</td></tr>
