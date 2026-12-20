@@ -539,14 +539,14 @@ function frame() {
       const key = players[prompt.i].usingPad ? 'Ⓐ' : (prompt.i === 0 ? (IS_TOUCH ? '💬' : 'E') : 'Enter');
       pe.style.left = Math.max(150, Math.min(innerWidth - 150, (v3.x + 1) / 2 * innerWidth)) + 'px'; pe.style.top = Math.max(IS_TOUCH ? 150 : 120, (1 - v3.y) / 2 * innerHeight) + 'px';
       pe.innerHTML = game.solved >= o.unlock ? `${esc(o.label)}<br><small>${prompt.i === 0 && !players[0].usingPad ? (IS_TOUCH ? 'Touche ici ou 💬 pour partir' : `Clique ici ou appuie sur <kbd>${key}</kbd> pour partir`) : `Appuie sur <kbd>${key}</kbd> pour partir`}</small>` : `${esc(o.label)}<br><small>🔒 Pas encore : aide d’abord les habitants d’ici</small>`;
-      pe.classList.add('show'); pe.style.top = Math.max(pe.offsetHeight * 1.1 + (IS_TOUCH ? 50 : 70), parseFloat(pe.style.top)) + 'px';
+      pe.classList.add('show'); pe.style.top = Math.max(pe.offsetHeight * 1.1 + (innerWidth <= 600 ? 105 : IS_TOUCH ? 50 : 70), parseFloat(pe.style.top)) + 'px';
     } else if (prompt) {
       const s = S[prompt.si], e = ENCOUNTERS[prompt.si];
       v3.copy(s.anchor); v3.y = 4.5; v3.project(camera);
       pe.style.left = Math.max(150, Math.min(innerWidth - 150, (v3.x + 1) / 2 * innerWidth)) + 'px'; pe.style.top = Math.max(IS_TOUCH ? 150 : 120, (1 - v3.y) / 2 * innerHeight) + 'px';
       const key = players[prompt.i].usingPad ? 'Ⓐ' : (prompt.i === 0 ? (IS_TOUCH ? '💬' : 'E') : 'Enter');
       pe.innerHTML = prompt.si < next ? `${esc(e.npc)} : merci beaucoup !<br><small>${prompt.i === 0 && !players[0].usingPad ? (IS_TOUCH ? 'Touche ici pour rejouer' : `Clique ici ou appuie sur ${key} pour rejouer`) : `Appuie sur ${key} pour rejouer`}</small>` : prompt.si === next ? `${e.icon} <b>${esc(e.npc)}</b> : ${esc(e.title)}${/[?!]$/.test(e.title) ? '' : ' ?'}<br><small>${prompt.i === 0 && !players[0].usingPad ? (IS_TOUCH ? 'Touche ici ou 💬 pour aider' : `Clique ici ou appuie sur <kbd>${key}</kbd> pour aider`) : `Appuie sur <kbd>${key}</kbd> pour aider`}</small>` : `${esc(e.npc)} : reviens me voir plus tard !`;
-      pe.classList.add('show'); pe.style.top = Math.max(pe.offsetHeight * 1.1 + (IS_TOUCH ? 50 : 70), parseFloat(pe.style.top)) + 'px';
+      pe.classList.add('show'); pe.style.top = Math.max(pe.offsetHeight * 1.1 + (innerWidth <= 600 ? 105 : IS_TOUCH ? 50 : 70), parseFloat(pe.style.top)) + 'px';
     } else pe.classList.remove('show');
 
     // 标记
