@@ -13,7 +13,8 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#b9c6cf;font-family:"Nunito","Segoe UI",system-ui,"Helvetica Neue",Arial,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none}
 canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;cursor:pointer}
-.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:30}
+.ov{position:fixed;inset:0;display:none;align-items:safe center;justify-content:center;z-index:30;overflow-y:auto;padding:8px 0}
+.ov .card{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .ov.show{display:flex}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;background:#8fd3ff;z-index:99}
 /* 开始菜单 */
@@ -246,6 +247,12 @@ body.touch.turnok #turnPhone{display:none!important}
   #pnpc{font-size:16px;line-height:1.4;max-height:none}
   #pcanvas{height:auto;aspect-ratio:560/360;position:static}
   #pcontrols{overflow:visible}
+}
+@media (max-height:520px),(max-width:600px){
+  .big{font-size:17px;line-height:1.45}.card h2{font-size:22px}#ending h2{font-size:24px}.card{padding:14px 16px;border-radius:18px}.go{margin-top:10px;padding:11px 26px;font-size:19px}
+}
+@media (max-width:600px){
+  #hud{flex-wrap:wrap;justify-content:flex-end}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>

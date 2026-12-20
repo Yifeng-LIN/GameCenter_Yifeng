@@ -18,6 +18,12 @@ function txt(ctx, s, x, y, size = 16, color = '#223', align = 'center', weight =
   size = Math.max(TXT_MIN.v, size); // jamais de texte minuscule illisible (le minimum grandit quand le dessin est affiché petit)
   ctx.font = `${weight} ${size}px ${FONT}`;
   ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  // ne jamais déborder du dessin : si le texte est trop long, on le resserre un peu
+  const m = ctx.getTransform(), W = ctx.canvas.width;
+  if (m.b === 0 && m.c === 0) {
+    const X = x * m.a + m.e, maxW = (align === 'center' ? 2 * Math.min(X, W - X) : align === 'right' || align === 'end' ? X : W - X) / m.a - 6;
+    if (maxW > 20 && ctx.measureText(s).width > maxW) { ctx.fillText(s, x, y, maxW); return; }
+  }
   ctx.fillText(s, x, y);
 }
 function rr(ctx, x, y, w, h, r, fill, stroke, lw = 2) {
@@ -51,7 +57,7 @@ function plotter(box, xmin, xmax, ymin, ymax) {
       for (let v = xmin; v <= xmax + 1e-6; v += xstep) { line(ctx, this.X(v), box.y, this.X(v), box.y + box.h, '#00000012', 1); txt(ctx, String(+v.toFixed(1)), this.X(v), box.y + box.h + 11, 11, '#556', 'center', '400'); }
       for (let v = ymin; v <= ymax + 1e-6; v += ystep) { line(ctx, box.x, this.Y(v), box.x + box.w, this.Y(v), '#00000012', 1); txt(ctx, String(+v.toFixed(1)), box.x - 6, this.Y(v), 11, '#556', 'right', '400'); }
       txt(ctx, xl, box.x + box.w / 2, box.y + box.h + 27, 12, '#334');
-      ctx.save(); ctx.translate(box.x - 30, box.y + box.h / 2); ctx.rotate(-Math.PI / 2); txt(ctx, yl, 0, 0, 12, '#334'); ctx.restore();
+      ctx.save(); ctx.translate(Math.max(9, box.x - 30 - Math.max(0, TXT_MIN.v - 12) * 1.6), box.y + box.h / 2); ctx.rotate(-Math.PI / 2); txt(ctx, yl, 0, 0, 12, '#334'); ctx.restore();
     },
   };
 }
@@ -594,7 +600,7 @@ export const ENCOUNTERS = [
             txt(ctx, pred ? 'Malade' : 'En forme', cx, 280, 13, pred ? '#d2691e' : '#2a8a3a');
             txt(ctx, pred === y ? '✔' : '✘', cx, 304, 18, pred === y ? '#2a8a3a' : '#e33', 'center', '800');
           });
-          txt(ctx, 'Note = niveau de jaune × poids + biais ; si la note est plus grande que 0, l’arbre est « malade »', w / 2, 338, 12, '#445');
+          txt(ctx, 'Note = niveau de jaune × poids + biais', w / 2, 325, 12, '#445'); txt(ctx, 'si la note est plus grande que 0, l’arbre est « malade »', w / 2, 346, 12, '#445');
         },
       };
     },
