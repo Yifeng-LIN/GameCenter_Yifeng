@@ -10,8 +10,13 @@ export const IS_TOUCH = q.has('touch') || (!q.has('notouch') && (matchMedia('(po
 export const touchState = { x: 0, y: 0, pressed: {}, zoom: 0 };
 
 export function initTouch() {
-  if (!IS_TOUCH) return;
-  document.body.classList.add('touch');
+  if (!IS_TOUCH) {
+    // Sur ordinateur : les mêmes boutons à l’écran, pour jouer seulement à la souris.
+    // Ils se cachent quand on joue au clavier, et reviennent dès qu’on clique.
+    document.body.classList.add('mouseui');
+    addEventListener('keydown', (e) => { if (!e.repeat && /^(Key[WASDZQE]|Arrow|Space)/.test(e.code)) document.body.classList.remove('mouseui'); });
+    addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') document.body.classList.add('mouseui'); });
+  } else document.body.classList.add('touch');
   const ui = document.createElement('div'); ui.id = 'touchui';
   ui.innerHTML = `
     <div id="tjoy"><div id="tknob"></div></div>
@@ -22,6 +27,7 @@ export function initTouch() {
       <button id="tBack" class="tb sm" aria-label="Retour">✕</button>
     </div>`;
   document.body.appendChild(ui);
+  if (!IS_TOUCH) { document.getElementById('tA').title = 'Parler / valider (E)'; document.getElementById('tJump').title = 'Sauter (Espace)'; document.getElementById('tBook').title = 'Carnet (Tab)'; document.getElementById('tBack').title = 'Retour (Échap)'; }
   const turn = document.createElement('div'); turn.id = 'turnPhone';
   turn.innerHTML = '<div>📱↻</div><p>Tourne ton téléphone en mode paysage pour mieux jouer !</p>';
   document.body.appendChild(turn);
@@ -55,10 +61,9 @@ export function initTouch() {
   };
   bind('tA', 'confirm'); bind('tJump', 'jump'); bind('tBook', 'book'); bind('tBack', 'back');
 
-  // toucher la bulle « Appuie pour aider » au-dessus d’un habitant = parler
-  const pr = document.getElementById('prompt');
-  if (pr) pr.addEventListener('pointerdown', (e) => { e.preventDefault(); touchState.pressed.confirm = true; });
+  bindPrompt();
 
+  if (!IS_TOUCH) { bindPrompt(); return; }
   // pincer pour zoomer (deux doigts sur la vue 3D)
   const cv = document.getElementById('view'); const pts = new Map(); let pd = 0;
   cv.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') pts.set(e.pointerId, [e.clientX, e.clientY]); });
@@ -74,8 +79,15 @@ export function initTouch() {
   document.addEventListener('gesturestart', (e) => e.preventDefault());
 }
 
+// toucher ou cliquer la bulle « Appuie pour aider » au-dessus d’un habitant = parler
+let promptBound = false;
+function bindPrompt() {
+  if (promptBound) return; promptBound = true;
+  const pr = document.getElementById('prompt');
+  if (pr) pr.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); touchState.pressed.confirm = true; });
+}
+
 // appelé à chaque image : n’affiche les commandes que pendant qu’on marche
 export function touchFrame(state) {
-  if (!IS_TOUCH) return;
   document.body.classList.toggle('walking', state === 'play');
 }
