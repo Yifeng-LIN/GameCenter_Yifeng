@@ -168,11 +168,38 @@ game.camYaw = 0; game.zoom = 1;
 {
   let drag = null;
   const cv = $('view');
-  cv.addEventListener('pointerdown', (e) => { if (drag) { drag = null; return; } drag = { x: e.clientX, id: e.pointerId }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointerdown', (e) => { if (drag) { drag.multi = true; drag = null; return; } drag = { x: e.clientX, x0: e.clientX, y0: e.clientY, t0: performance.now(), id: e.pointerId }; cv.setPointerCapture(e.pointerId); });
   cv.addEventListener('pointermove', (e) => { if (drag && e.pointerId === drag.id && game.state !== 'menu') { game.camYaw -= (e.clientX - drag.x) * 0.006; drag.x = e.clientX; } });
-  cv.addEventListener('pointerup', () => { drag = null; }); cv.addEventListener('pointercancel', () => { drag = null; });
+  // un clic (ou une petite touche) sur le sol = marcher jusque-là ; sur un habitant ou un train = y aller et lui parler
+  cv.addEventListener('pointerup', (e) => {
+    const d = drag; drag = null;
+    if (!d || e.pointerId !== d.id || d.multi) return;
+    if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 10 || performance.now() - d.t0 > 600) return;
+    clickWalk(e.clientX, e.clientY);
+  });
+  cv.addEventListener('pointercancel', () => { drag = null; });
   cv.addEventListener('wheel', (e) => { game.zoom = Math.min(1.7, Math.max(0.45, game.zoom * (1 + Math.sign(e.deltaY) * 0.1))); e.preventDefault(); }, { passive: false });
 }
+const _ray = new THREE.Raycaster(), _ndc = new THREE.Vector2(), _gp = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _hit = new THREE.Vector3();
+const walkRing = new THREE.Mesh(new THREE.RingGeometry(0.7, 1.05, 32), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.9, depthWrite: false }));
+walkRing.rotation.x = -Math.PI / 2; walkRing.visible = false; scene.add(walkRing);
+game.walkTo = null;
+function clickWalk(cx, cy) {
+  if (game.state !== 'play') return;
+  _ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1);
+  _ray.setFromCamera(_ndc, camera);
+  if (!_ray.ray.intersectPlane(_gp, _hit)) return;
+  const tgt = { x: _hit.x, z: _hit.z, t: 0, best: 1e9, stuck: 0 };
+  // habitant cliqué ? (on regarde aussi près de sa tête, car on clique souvent sur le personnage)
+  let bs = -1, bd = 6;
+  S.forEach((st, i) => { const a = st.anchor; v3.set(a.x, 2, a.z).project(camera); const px = (v3.x + 1) / 2 * innerWidth, py = (1 - v3.y) / 2 * innerHeight; const dg = Math.hypot(_hit.x - a.x, _hit.z - a.z); const ds = Math.hypot(px - cx, py - cy) / 40; const dd = Math.min(dg, ds); if (v3.z < 1 && dd < bd) { bd = dd; bs = i; } });
+  if (bs >= 0) { tgt.si = bs; tgt.x = S[bs].anchor.x; tgt.z = S[bs].anchor.z; }
+  else for (const o of W.portals) { if (o.world === game.world && Math.hypot(_hit.x - o.pos.x, _hit.z - o.pos.z) < 6) { tgt.portal = o; tgt.x = o.pos.x; tgt.z = o.pos.z; break; } }
+  game.walkTo = tgt;
+  walkRing.position.set(tgt.x, 0.08, tgt.z); walkRing.visible = true; walkRing.scale.setScalar(1);
+  sfx.click();
+}
+game.clickWalk = clickWalk;
 function updateCamera(dt, instant) {
   const a = ducks[0].pos, b = ducks[1].pos;
   let tx, tz, sep;
@@ -265,7 +292,7 @@ function updateHUD() {
   const next = ENCOUNTERS[game.solved];
   $('quest').title = next ? next.tech : '';
   $('quest').innerHTML = next ? `<span class="qi">${next.icon}</span> Prochaine étape : <b>${esc(next.title)}</b>` : '🎉 Vous avez sauvé toute la ville !';
-  $('padinfo').textContent = padCount ? `🎮 ${padCount} manette(s) connectée(s)` : IS_TOUCH ? '👆 Mode tactile' : '⌨ Mode clavier (branche une manette et appuie sur un bouton)';
+  $('padinfo').textContent = padCount ? `🎮 ${padCount} manette(s) connectée(s)` : IS_TOUCH ? '👆 Mode tactile' : '🖱 Souris ou ⌨ clavier (une manette ? branche-la et appuie sur un bouton)';
   $('btnSound').textContent = settings.sound ? '🔊' : '🔈';
   $('btnVoice').textContent = settings.voice ? '🗣 Voix ✓' : '🗣 Voix ✗';
   $('btnQ').textContent = '✨ ' + { high: 'Haute', medium: 'Moyenne', low: 'Basse' }[R.quality];
@@ -293,7 +320,7 @@ function renderMenu() {
   $('menuList').innerHTML = menuItems().map(([id, label], i) => `<button class="mi${i === game.menuSel ? ' sel' : ''}" data-id="${id}">${label}</button>`).join('');
   $('menuList').querySelectorAll('.mi').forEach((b, i) => {
     b.addEventListener('click', () => chooseMenu(b.dataset.id));
-    b.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse') return; game.menuSel = i; renderMenu(); });
+    b.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse' || game.menuSel === i) return; game.menuSel = i; $('menuList').querySelectorAll('.mi').forEach((x, j) => x.classList.toggle('sel', j === i)); });
   });
 }
 function chooseMenu(id) {
@@ -455,6 +482,18 @@ function frame() {
         if (leader.vy > 5 && d.onGround && Math.random() < 0.05) d.jump();
       }
       if (i === 0 || game.twoP) { const cy = game.camYaw, c = Math.cos(cy), sn = Math.sin(cy); const wx = mx * c + mz * sn, wz = -mx * sn + mz * c; mx = wx; mz = wz; }
+      if (i === 0) {
+        const wt = game.walkTo;
+        if (wt && (mx || mz || !canMove)) { game.walkTo = null; walkRing.visible = false; }
+        else if (wt) {
+          const dx = wt.x - d.pos.x, dz = wt.z - d.pos.z, dist = Math.hypot(dx, dz);
+          const stop = wt.si !== undefined ? 6.5 : wt.portal ? 5 : 0.8;
+          wt.t += dt; if (dist < wt.best - 0.3) { wt.best = dist; wt.stuck = 0; } else wt.stuck += dt;
+          if (dist < stop) { if (wt.si !== undefined || wt.portal) game.autoTalk = wt; game.walkTo = null; walkRing.visible = false; }
+          else if (wt.stuck > 1.2 || wt.t > 40) { game.walkTo = null; walkRing.visible = false; }
+          else { const sp = Math.min(1, dist / 2 + 0.35); mx = dx / dist * sp; mz = dz / dist * sp; walkRing.scale.setScalar(1 + Math.sin(t * 6) * 0.12); }
+        }
+      }
       d.update(dt, mx, mz, t, tryMove);
     }
 
@@ -467,7 +506,9 @@ function frame() {
         const [si, dist] = nearestStation(ducks[i]);
         if (dist < 7.5 && si >= 0) {
           prompt = { si, i };
-          const pressed = players[i].pressed.confirm || (!game.twoP && players[1].pressed.confirm);
+          const at = game.autoTalk && i === 0 && game.autoTalk.si === si;
+          const pressed = players[i].pressed.confirm || (!game.twoP && players[1].pressed.confirm) || at;
+          if (at) game.autoTalk = null;
           if (pressed) {
             if (si <= next) { openEncounter(si); prompt = null; break; }
             else { sfx.bad(); toast(`${ENCOUNTERS[si].npc} : mon problème est un peu difficile, aide d’abord les habitants d’avant !`); }
@@ -479,7 +520,9 @@ function frame() {
         const [o, dist] = nearestPortal(ducks[i]);
         if (o && dist < 6) {
           prompt = { portal: o, i };
-          const pressed = players[i].pressed.confirm || (!game.twoP && players[1].pressed.confirm);
+          const at = game.autoTalk && i === 0 && game.autoTalk.portal === o;
+          const pressed = players[i].pressed.confirm || (!game.twoP && players[1].pressed.confirm) || at;
+          if (at) game.autoTalk = null;
           if (pressed) {
             if (game.solved >= o.unlock) { travel(o); prompt = null; }
             else { sfx.bad(); toast(o.to === 'forest' ? 'Le train partira quand tu auras aidé tous les habitants de la ville !' : o.to === 'ocean' ? 'Le sous-marin attend : aide d’abord tous les habitants de la forêt !' : 'La bulle-ascenseur s’ouvrira quand tu auras aidé tous les habitants de la mer !'); }
@@ -489,19 +532,20 @@ function frame() {
       }
       if (players.some((p) => p.pressed.book)) openBook();
     }
+    if (game.autoTalk && (game.autoTalk.age = (game.autoTalk.age || 0) + dt) > 0.5) game.autoTalk = null;
     const pe = $('prompt');
     if (prompt && prompt.portal) {
       const o = prompt.portal; v3.copy(o.pos); v3.y = 4; v3.project(camera);
       const key = players[prompt.i].usingPad ? 'Ⓐ' : (prompt.i === 0 ? (IS_TOUCH ? '💬' : 'E') : 'Enter');
       pe.style.left = Math.max(150, Math.min(innerWidth - 150, (v3.x + 1) / 2 * innerWidth)) + 'px'; pe.style.top = Math.max(IS_TOUCH ? 150 : 120, (1 - v3.y) / 2 * innerHeight) + 'px';
-      pe.innerHTML = game.solved >= o.unlock ? `${esc(o.label)}<br><small>${IS_TOUCH && prompt.i === 0 ? 'Touche ici ou 💬 pour partir' : `Appuie sur <kbd>${key}</kbd> pour partir`}</small>` : `${esc(o.label)}<br><small>🔒 Pas encore : aide d’abord les habitants d’ici</small>`;
+      pe.innerHTML = game.solved >= o.unlock ? `${esc(o.label)}<br><small>${prompt.i === 0 && !players[0].usingPad ? (IS_TOUCH ? 'Touche ici ou 💬 pour partir' : `Clique ici ou appuie sur <kbd>${key}</kbd> pour partir`) : `Appuie sur <kbd>${key}</kbd> pour partir`}</small>` : `${esc(o.label)}<br><small>🔒 Pas encore : aide d’abord les habitants d’ici</small>`;
       pe.classList.add('show'); pe.style.top = Math.max(pe.offsetHeight * 1.1 + (IS_TOUCH ? 50 : 70), parseFloat(pe.style.top)) + 'px';
     } else if (prompt) {
       const s = S[prompt.si], e = ENCOUNTERS[prompt.si];
       v3.copy(s.anchor); v3.y = 4.5; v3.project(camera);
       pe.style.left = Math.max(150, Math.min(innerWidth - 150, (v3.x + 1) / 2 * innerWidth)) + 'px'; pe.style.top = Math.max(IS_TOUCH ? 150 : 120, (1 - v3.y) / 2 * innerHeight) + 'px';
       const key = players[prompt.i].usingPad ? 'Ⓐ' : (prompt.i === 0 ? (IS_TOUCH ? '💬' : 'E') : 'Enter');
-      pe.innerHTML = prompt.si < next ? `${esc(e.npc)} : merci beaucoup !<br><small>${IS_TOUCH && prompt.i === 0 ? 'Touche ici pour rejouer' : `Appuie sur ${key} pour rejouer`}</small>` : prompt.si === next ? `${e.icon} <b>${esc(e.npc)}</b> : ${esc(e.title)}${/[?!]$/.test(e.title) ? '' : ' ?'}<br><small>${IS_TOUCH && prompt.i === 0 ? 'Touche ici ou 💬 pour aider' : `Appuie sur <kbd>${key}</kbd> pour aider`}</small>` : `${esc(e.npc)} : reviens me voir plus tard !`;
+      pe.innerHTML = prompt.si < next ? `${esc(e.npc)} : merci beaucoup !<br><small>${prompt.i === 0 && !players[0].usingPad ? (IS_TOUCH ? 'Touche ici pour rejouer' : `Clique ici ou appuie sur ${key} pour rejouer`) : `Appuie sur ${key} pour rejouer`}</small>` : prompt.si === next ? `${e.icon} <b>${esc(e.npc)}</b> : ${esc(e.title)}${/[?!]$/.test(e.title) ? '' : ' ?'}<br><small>${prompt.i === 0 && !players[0].usingPad ? (IS_TOUCH ? 'Touche ici ou 💬 pour aider' : `Clique ici ou appuie sur <kbd>${key}</kbd> pour aider`) : `Appuie sur <kbd>${key}</kbd> pour aider`}</small>` : `${esc(e.npc)} : reviens me voir plus tard !`;
       pe.classList.add('show'); pe.style.top = Math.max(pe.offsetHeight * 1.1 + (IS_TOUCH ? 50 : 70), parseFloat(pe.style.top)) + 'px';
     } else pe.classList.remove('show');
 

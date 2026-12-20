@@ -14,6 +14,7 @@ function bg(ctx, w, h, c1, c2) {
   ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
 }
 function txt(ctx, s, x, y, size = 16, color = '#223', align = 'center', weight = '600') {
+  size = Math.max(11.5, size); // jamais de texte minuscule illisible
   ctx.font = `${weight} ${size}px ${FONT}`;
   ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle';
   ctx.fillText(s, x, y);

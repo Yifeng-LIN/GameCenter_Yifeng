@@ -9,7 +9,7 @@ import { H } from './encounters.js';
 function fitTxt(ctx, str, x, y, size, color, weight, maxW, align = 'center') {
   const font = (sz) => `${weight} ${sz}px Inter, system-ui, sans-serif`;
   let sz = size; ctx.font = font(sz);
-  while (ctx.measureText(str).width > maxW && sz > Math.max(9, size - 2)) { sz--; ctx.font = font(sz); }
+  while (ctx.measureText(str).width > maxW && sz > Math.max(11.5, size - 2)) { sz--; ctx.font = font(sz); }
   if (ctx.measureText(str).width <= maxW || !str.includes(' ')) { H.txt(ctx, str, x, y, sz, color, align, weight); return; }
   const words = str.split(' '); let best = 1, bd = 1e9;
   for (let k = 1; k < words.length; k++) { const a = words.slice(0, k).join(' '), b = words.slice(k).join(' '); const d = Math.max(ctx.measureText(a).width, ctx.measureText(b).width); if (d < bd) { bd = d; best = k; } }
