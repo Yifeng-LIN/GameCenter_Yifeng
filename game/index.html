@@ -2,7 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>La Cité des Canetons</title>
 <meta name="claude:search" content="La Cité des Canetons est un jeu d’aventure scientifique en 3D pour enfants. Deux canetons robots, Bleuet et Citron, se promènent dans une ville et aident les habitants grâce à l’apprentissage par renforcement, la régression linéaire, les arbres de décision, les réseaux de neurones, l’ADN, le génie génétique, la biologie synthétique et la biologie numérique. Jeu à 1 ou 2 joueurs, clavier ou manettes Bluetooth.">
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
@@ -179,6 +180,51 @@ body.inmenu #hud,body.inmenu #minimap,body.inmenu #padinfo{display:none}
 body.inmenu #helpTab{top:auto;bottom:90px;transform:none}
 #ending h2{font-size:40px}
 @media(max-width:800px){.pbody{grid-template-columns:1fr}#minimap{width:120px;height:120px}#quest{display:none}.mi{min-width:260px;font-size:19px}}
+
+/* ── Téléphone / tablette : commandes tactiles et écrans bas ── */
+#touchui,#turnPhone{display:none}
+body.touch{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.touch #view{touch-action:none}
+body.touch.walking #touchui{display:block}
+#tjoy{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));width:150px;height:150px;border-radius:50%;background:#ffffff40;border:3px solid #ffffffb0;box-shadow:0 4px 18px #0003;z-index:15;touch-action:none}
+#tjoy.on{background:#ffffff66}
+#tknob{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;background:#fff;box-shadow:0 3px 10px #0004;pointer-events:none}
+#tbtns{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:15;display:grid;grid-template-columns:auto auto;grid-template-areas:"bk bo" "j a";gap:10px;align-items:end;justify-items:center;touch-action:none}
+.tb{border:0;border-radius:50%;background:#ffffffe0;box-shadow:0 4px 14px #0004;font-size:26px;width:64px;height:64px;touch-action:none}
+.tb.big{grid-area:a;width:84px;height:84px;font-size:36px;background:#ffd23f}
+#tJump{grid-area:j}#tBook{grid-area:bo}#tBack{grid-area:bk}
+.tb.sm{width:48px;height:48px;font-size:20px}
+.tb.down{transform:scale(.9);filter:brightness(.9)}
+body.touch .phint,body.touch .exh,body.touch #helpTab,body.touch #btnPad,body.touch #padinfo,body.touch .keys,body.touch #menuPad{display:none!important}
+body.touch #prompt{pointer-events:auto}
+body.touch #minimap{top:auto;bottom:auto;top:76px;right:10px;width:110px;height:110px}
+body.touch #toast{bottom:auto;top:84px}
+#turnPhone{position:fixed;inset:0;z-index:90;background:#1f2a44f2;color:#fff;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;font-weight:800;font-size:20px}
+#turnPhone div{font-size:64px;margin-bottom:10px}
+@media (orientation:portrait){body.touch #turnPhone{display:flex}}
+body.touch.turnok #turnPhone{display:none!important}
+@media (max-width:900px),(max-height:520px){
+  #hud{top:6px;left:6px;right:6px;gap:6px}
+  .chip{padding:6px 10px;border-radius:14px}
+  #prog{min-width:120px}#stars{font-size:16px}
+  .hb{padding:7px 9px;font-size:13px;border-radius:12px}
+  #quest{display:none}
+}
+@media (max-height:520px){
+  #panel{top:4px;left:4px;right:4px;bottom:4px;width:auto;transform:none!important;border-radius:16px;border-width:3px;padding:8px 10px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #panel.show{transform:none!important}
+  #picon{font-size:24px}#ptitle{font-size:17px}#ptech{font-size:11px;padding:2px 8px}
+  #pnpc{font-size:13px;line-height:1.35;padding:6px 10px;margin:6px 0 4px}
+  #pgoal{font-size:12.5px;margin-bottom:4px}
+  .pbody{gap:8px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+  .title h1{font-size:34px;text-shadow:0 3px 0 #2f8cff,0 6px 12px #0005}.title p{font-size:13px;margin:4px 0 8px}
+  #menuList{gap:8px}.mi{min-width:240px;padding:8px 20px;font-size:17px;border-width:3px}
+  #menu{overflow-y:auto}
+  #pcanvas{width:min(100%,calc(64vh * 560 / 360));justify-self:center}
+  #pcontrols{max-height:none;gap:6px;padding:3px}
+  .ctl{padding:6px 9px}
+  #pstatus{font-size:13px!important;padding:6px 10px!important}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>

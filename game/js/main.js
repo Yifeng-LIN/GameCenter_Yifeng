@@ -9,6 +9,7 @@ import { buildWorld, updateZones, zones, isWater } from './world.js';
 import { buildStations } from './stations.js';
 import { Duck } from './duck.js';
 import { createPadGuide } from './padguide.js';
+import { IS_TOUCH, initTouch, touchFrame } from './touch.js';
 import { loadCreatures, addWildlife } from './creatures.js';
 import { Renderer } from './render.js';
 import { WORLDS, worldAt } from './worlds.js';
@@ -264,7 +265,7 @@ function updateHUD() {
   const next = ENCOUNTERS[game.solved];
   $('quest').title = next ? next.tech : '';
   $('quest').innerHTML = next ? `<span class="qi">${next.icon}</span> Prochaine étape : <b>${esc(next.title)}</b>` : '🎉 Vous avez sauvé toute la ville !';
-  $('padinfo').textContent = padCount ? `🎮 ${padCount} manette(s) connectée(s)` : '⌨ Mode clavier (branche une manette et appuie sur un bouton)';
+  $('padinfo').textContent = padCount ? `🎮 ${padCount} manette(s) connectée(s)` : IS_TOUCH ? '👆 Mode tactile' : '⌨ Mode clavier (branche une manette et appuie sur un bouton)';
   $('btnSound').textContent = settings.sound ? '🔊' : '🔈';
   $('btnVoice').textContent = settings.voice ? '🗣 Voix ✓' : '🗣 Voix ✗';
   $('btnQ').textContent = '✨ ' + { high: 'Haute', medium: 'Moyenne', low: 'Basse' }[R.quality];
@@ -385,6 +386,7 @@ function frame() {
   game.t += dt;
   const t = game.t;
   pollInput(dt);
+  touchFrame(game.state);
 
   // 世界里的动画
   W.anim.forEach((f) => f(dt));
@@ -490,16 +492,16 @@ function frame() {
     const pe = $('prompt');
     if (prompt && prompt.portal) {
       const o = prompt.portal; v3.copy(o.pos); v3.y = 4; v3.project(camera);
-      const key = players[prompt.i].usingPad ? 'Ⓐ' : (prompt.i === 0 ? 'E' : 'Enter');
-      pe.style.left = ((v3.x + 1) / 2 * innerWidth) + 'px'; pe.style.top = ((1 - v3.y) / 2 * innerHeight) + 'px';
-      pe.innerHTML = game.solved >= o.unlock ? `${esc(o.label)}<br><small>Appuie sur <kbd>${key}</kbd> pour partir</small>` : `${esc(o.label)}<br><small>🔒 Pas encore : aide d’abord les habitants d’ici</small>`;
+      const key = players[prompt.i].usingPad ? 'Ⓐ' : (prompt.i === 0 ? (IS_TOUCH ? '💬' : 'E') : 'Enter');
+      pe.style.left = Math.max(150, Math.min(innerWidth - 150, (v3.x + 1) / 2 * innerWidth)) + 'px'; pe.style.top = Math.max(IS_TOUCH ? 150 : 120, (1 - v3.y) / 2 * innerHeight) + 'px';
+      pe.innerHTML = game.solved >= o.unlock ? `${esc(o.label)}<br><small>${IS_TOUCH && prompt.i === 0 ? 'Touche ici ou 💬 pour partir' : `Appuie sur <kbd>${key}</kbd> pour partir`}</small>` : `${esc(o.label)}<br><small>🔒 Pas encore : aide d’abord les habitants d’ici</small>`;
       pe.classList.add('show');
     } else if (prompt) {
       const s = S[prompt.si], e = ENCOUNTERS[prompt.si];
       v3.copy(s.anchor); v3.y = 4.5; v3.project(camera);
-      pe.style.left = ((v3.x + 1) / 2 * innerWidth) + 'px'; pe.style.top = ((1 - v3.y) / 2 * innerHeight) + 'px';
-      const key = players[prompt.i].usingPad ? 'Ⓐ' : (prompt.i === 0 ? 'E' : 'Enter');
-      pe.innerHTML = prompt.si < next ? `${esc(e.npc)} : merci beaucoup !<br><small>Appuie sur ${key} pour rejouer</small>` : prompt.si === next ? `${e.icon} <b>${esc(e.npc)}</b> : ${esc(e.title)} ?<br><small>Appuie sur <kbd>${key}</kbd> pour aider</small>` : `${esc(e.npc)} : reviens me voir plus tard !`;
+      pe.style.left = Math.max(150, Math.min(innerWidth - 150, (v3.x + 1) / 2 * innerWidth)) + 'px'; pe.style.top = Math.max(IS_TOUCH ? 150 : 120, (1 - v3.y) / 2 * innerHeight) + 'px';
+      const key = players[prompt.i].usingPad ? 'Ⓐ' : (prompt.i === 0 ? (IS_TOUCH ? '💬' : 'E') : 'Enter');
+      pe.innerHTML = prompt.si < next ? `${esc(e.npc)} : merci beaucoup !<br><small>${IS_TOUCH && prompt.i === 0 ? 'Touche ici pour rejouer' : `Appuie sur ${key} pour rejouer`}</small>` : prompt.si === next ? `${e.icon} <b>${esc(e.npc)}</b> : ${esc(e.title)}${/[?!]$/.test(e.title) ? '' : ' ?'}<br><small>${IS_TOUCH && prompt.i === 0 ? 'Touche ici ou 💬 pour aider' : `Appuie sur <kbd>${key}</kbd> pour aider`}</small>` : `${esc(e.npc)} : reviens me voir plus tard !`;
       pe.classList.add('show');
     } else pe.classList.remove('show');
 
@@ -579,7 +581,8 @@ initKeyLabels();
 renderMenu();
 $('menu').classList.add('show');
 // 第一次打开游戏：先显示手柄连接向导（?nopads 跳过，测试用）
-if (!settings.padGuideSeen && !new URLSearchParams(location.search).has('nopads')) openPadGuide();
+initTouch();
+if (!IS_TOUCH && !settings.padGuideSeen && !new URLSearchParams(location.search).has('nopads')) openPadGuide();
 updateHUD();
 $('loading').remove();
 frame();
