@@ -57,7 +57,8 @@ function plotter(box, xmin, xmax, ymin, ymax) {
       for (let v = xmin; v <= xmax + 1e-6; v += xstep) { line(ctx, this.X(v), box.y, this.X(v), box.y + box.h, '#00000012', 1); txt(ctx, String(+v.toFixed(1)), this.X(v), box.y + box.h + 11, 11, '#556', 'center', '400'); }
       for (let v = ymin; v <= ymax + 1e-6; v += ystep) { line(ctx, box.x, this.Y(v), box.x + box.w, this.Y(v), '#00000012', 1); txt(ctx, String(+v.toFixed(1)), box.x - 6, this.Y(v), 11, '#556', 'right', '400'); }
       txt(ctx, xl, box.x + box.w / 2, box.y + box.h + 27, 12, '#334');
-      ctx.save(); ctx.translate(Math.max(9, box.x - 30 - Math.max(0, TXT_MIN.v - 12) * 1.6), box.y + box.h / 2); ctx.rotate(-Math.PI / 2); txt(ctx, yl, 0, 0, 12, '#334'); ctx.restore();
+      let tw = 0; ctx.font = `400 ${Math.max(TXT_MIN.v, 11)}px ${FONT}`; for (let v = ymin; v <= ymax + 1e-6; v += ystep) tw = Math.max(tw, ctx.measureText(String(+v.toFixed(1))).width);
+      ctx.save(); ctx.translate(Math.max(Math.max(TXT_MIN.v, 12) * 0.6, box.x - 10 - tw - Math.max(TXT_MIN.v, 12) * 0.6), box.y + box.h / 2); ctx.rotate(-Math.PI / 2); txt(ctx, yl, 0, 0, 12, '#334'); ctx.restore();
     },
   };
 }
@@ -583,10 +584,10 @@ export const ENCOUNTERS = [
         draw(ctx, w, h, t) {
           bg(ctx, w, h, '#effbea', '#dff3d8');
           // 神经元示意图
-          circle(ctx, 90, 90, 32, '#ffd23f', '#b88b00', 3); txt(ctx, 'Niveau', 90, 84, 14, '#553'); txt(ctx, 'de jaune', 90, 100, 12, '#553');
+          circle(ctx, 90, 90, 44, '#ffd23f', '#b88b00', 3); txt(ctx, 'Jaune', 90, 90, 15, '#553');
           line(ctx, 122, 90, 238, 90, wgt >= 0 ? '#4d96ff' : '#ff5d5d', 2 + Math.min(12, Math.abs(wgt)));
           txt(ctx, '× poids ' + wgt, 180, 70, 13, '#334');
-          circle(ctx, 280, 90, 40, '#fff', '#7a5cff', 4); txt(ctx, 'Neurone', 280, 82, 14, '#5a3fd1'); txt(ctx, '+ biais ' + bias, 280, 102, 11, '#5a3fd1');
+          circle(ctx, 280, 90, 50, '#fff', '#7a5cff', 4); txt(ctx, 'Neurone', 280, 78, 14, '#5a3fd1'); txt(ctx, 'biais ' + bias, 280, 104, 12, '#5a3fd1');
           line(ctx, 320, 90, 400, 90, '#7a5cff', 4); txt(ctx, 'Malade ?', 450, 90, 16, '#5a3fd1');
           // 叶子
           leaves.forEach(([x, y], i) => {
@@ -1045,7 +1046,7 @@ export const ENCOUNTERS = [
         update(dt) { anim += dt; },
         draw(ctx, w, h, t) {
           bg(ctx, w, h, '#fff7e6', '#e8f4ff');
-          ['① Prévoir la contagion', '② Concevoir l’anticorps', '③ Usine de vaccins'].forEach((s, i) => { rr(ctx, 20 + i * 178, 10, 168, 28, 14, i < stage ? '#36b37e' : i === stage ? '#ffd23f' : '#0001'); txt(ctx, (i < stage ? '✔ ' : '') + s, 104 + i * 178, 24, 13, i <= stage ? '#223' : '#889'); });
+          ['① Prévoir', '② Anticorps', '③ Usine'].forEach((s, i) => { rr(ctx, 20 + i * 178, 10, 168, 28, 14, i < stage ? '#36b37e' : i === stage ? '#ffd23f' : '#0001'); txt(ctx, (i < stage ? '✔ ' : '') + s, 104 + i * 178, 24, 13, i <= stage ? '#223' : '#889'); });
           if (stage === 0) {
             const P = plotter({ x: 60, y: 55, w: 470, h: 250 }, 0, 120, 0, 400);
             P.axes(ctx, 'Jours', 'Malades en même temps', 20, 100);
@@ -1053,7 +1054,7 @@ export const ENCOUNTERS = [
             const base = sir(0), cur = sir(mask);
             ctx.strokeStyle = '#aaa'; ctx.lineWidth = 2; ctx.beginPath(); base.forEach((v, i) => { i ? ctx.lineTo(P.X(i), P.Y(v)) : ctx.moveTo(P.X(i), P.Y(v)); }); ctx.stroke();
             ctx.strokeStyle = '#7a5cff'; ctx.lineWidth = 4; ctx.beginPath(); cur.forEach((v, i) => { i ? ctx.lineTo(P.X(i), P.Y(v)) : ctx.moveTo(P.X(i), P.Y(v)); }); ctx.stroke();
-            txt(ctx, 'Gris : sans rien faire    Violet : prévision de l’IA pour ton plan', w / 2, 345, 12, '#556');
+            txt(ctx, 'Gris : sans rien faire · Violet : ton plan', w / 2, 351, 12, '#556');
           } else if (stage === 1) {
             // 病毒
             const cx = 150, cy = 200;
