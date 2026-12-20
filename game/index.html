@@ -182,7 +182,10 @@ body.inmenu #helpTab{top:auto;bottom:90px;transform:none}
 @media(max-width:800px){.pbody{grid-template-columns:1fr}#minimap{width:120px;height:120px}#quest{display:none}.mi{min-width:260px;font-size:19px}}
 
 /* ── Téléphone / tablette : commandes tactiles et écrans bas ── */
-#touchui,#turnPhone{display:none}
+#touchui,#turnPhone,.touchonly{display:none}
+body.touch .touchonly{display:block}
+body.touch .kh{display:none}
+body.touch,body.touch button,body.touch input,body.touch .ctl{touch-action:manipulation}
 body.touch{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.touch #view{touch-action:none}
 body.touch.walking #touchui{display:block}
@@ -197,7 +200,7 @@ body.touch.walking #touchui{display:block}
 .tb.down{transform:scale(.9);filter:brightness(.9)}
 body.touch .phint,body.touch .exh,body.touch #helpTab,body.touch #btnPad,body.touch #padinfo,body.touch .keys,body.touch #menuPad{display:none!important}
 body.touch #prompt{pointer-events:auto}
-body.touch #minimap{top:auto;bottom:auto;top:76px;right:10px;width:110px;height:110px}
+body.touch #minimap{top:auto;bottom:auto;top:60px;right:10px;width:110px;height:110px}
 body.touch #toast{bottom:auto;top:84px}
 #turnPhone{position:fixed;inset:0;z-index:90;background:#1f2a44f2;color:#fff;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;font-weight:800;font-size:20px}
 #turnPhone div{font-size:64px;margin-bottom:10px}
@@ -273,7 +276,7 @@ body.touch.turnok #turnPhone{display:none!important}
   <div class="card">
     <h2>🐤 L’histoire de la Cité des Canetons</h2>
     <div class="big" id="introText">Bleuet le bleu et Citron le jaune sont deux petits canards robots Microduck qui adorent la science. Les habitants de la ville ont plein de problèmes : un chien-robot qui ne sait pas marcher, une rivière qui monte, du plastique dans la mer, des malades… Suivez le chemin, trouvez les habitants avec un « ! » au-dessus de la tête, et aidez-les avec l’intelligence artificielle et les biotechnologies ! À chaque problème résolu, la ville devient plus belle. Ensuite, le train vous emmènera dans la Grande Forêt, puis un sous-marin vous fera découvrir le Monde sous-marin !</div>
-    <button class="go" id="introGo">C’est parti ! (A / Espace)</button>
+    <button class="go" id="introGo">C’est parti ! <span class="kh">(A / Espace)</span></button>
   </div>
 </div>
 
@@ -289,17 +292,20 @@ body.touch.turnok #turnPhone{display:none!important}
   <div id="pstatus"></div>
   <div class="phint">↑↓ choisir · ←→ régler · A / Espace / Entrée valider · la souris marche aussi · on peut jouer à deux en même temps (cadre bleu = Bleuet, cadre jaune = Citron)</div>
   <div id="pexp"><div class="exk">📖 Comprendre · <span id="pexpN"></span></div><div class="exe" id="pexpE"></div><div class="ext" id="pexpT"></div><div class="exd" id="pexpD"></div>
-    <div class="exb"><button class="go alt" id="pexpPrev">◀ Retour</button><button class="go" id="pexpNext">Suivant ▶ (A)</button></div>
+    <div class="exb"><button class="go alt" id="pexpPrev">◀ Retour</button><button class="go" id="pexpNext">Suivant ▶ <span class="kh">(A)</span></button></div>
     <div class="exh">←→ pour naviguer · A / Espace / Entrée pour continuer · B pour passer</div></div>
-  <div id="pwin"><h3>🎉 Réussi !</h3><div id="pwintext"></div><div id="pwinnote"></div><button class="go" id="pwinbtn">Continuer l’aventure (A / Espace)</button></div>
+  <div id="pwin"><h3>🎉 Réussi !</h3><div id="pwintext"></div><div id="pwinnote"></div><button class="go" id="pwinbtn">Continuer l’aventure <span class="kh">(A / Espace)</span></button></div>
 </div>
 
-<div class="ov" id="book"><div class="card"><h2>📒 Le carnet des canetons</h2><div id="bookList"></div><button class="go" id="bookClose">Fermer le carnet (B)</button></div></div>
+<div class="ov" id="book"><div class="card"><h2>📒 Le carnet des canetons</h2><div id="bookList"></div><button class="go" id="bookClose">Fermer le carnet <span class="kh">(B)</span></button></div></div>
 
 <button id="helpTab" title="Commandes (H)">❓ Commandes</button>
 <aside id="helpDrawer" aria-label="Commandes">
   <div class="hdh">❓ Commandes<span class="sp"></span><button class="close-x" id="helpClose" title="Replier (H / Échap)">Replier ▶</button></div>
   <div class="hdb">
+    <details open class="touchonly"><summary>📱 Sur téléphone ou tablette</summary>
+      <ul><li>Rond en bas à gauche : glisse ton doigt pour <b>marcher</b>.</li><li>💬 : <b>parler</b> à un habitant ou partir en voyage (tu peux aussi toucher sa bulle).</li><li>⤴️ : <b>sauter</b> · 📒 : ouvrir le <b>carnet</b> · ✕ : <b>retour</b>.</li><li>Glisse un doigt sur le paysage pour <b>tourner la caméra</b>, pince avec deux doigts pour <b>zoomer</b>.</li><li>Dans une énigme, touche directement les boutons et les curseurs.</li></ul>
+    </details>
     <details open><summary>🚶 Marcher · sauter · agir</summary>
       <table>
         <tr><td></td><td>Joueur 1 Bleuet</td><td>Joueur 2 Citron</td><td>Manette</td></tr>

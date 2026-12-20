@@ -71,7 +71,7 @@ export class Panel {
     for (const id of ['pexpE', 'pexpT']) { const el = $(id); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
     $('pexpD').innerHTML = st.map((_, k) => `<i class="${k === this.exp ? 'on' : ''}"></i>`).join('');
     $('pexpPrev').style.visibility = this.exp ? 'visible' : 'hidden';
-    $('pexpNext').textContent = this.exp === st.length - 1 ? 'J’ai compris, à moi de jouer ! (A)' : 'Suivant ▶ (A)';
+    $('pexpNext').innerHTML = (this.exp === st.length - 1 ? 'J’ai compris, à moi de jouer ! ' : 'Suivant ▶ ') + '<span class="kh">(A)</span>';
     $('pexp').classList.add('show');
     if (!quiet) sfx.click();
     say(t);
@@ -143,7 +143,7 @@ export class Panel {
     });
     this.ctrlEl.querySelectorAll('.arr').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); this.cycle(cs[+b.dataset.i], +b.dataset.d); }));
     this.ctrlEl.querySelectorAll('[data-press]').forEach((b) => b.addEventListener('click', () => this.press(cs[+b.dataset.i])));
-    this.ctrlEl.querySelectorAll('.ctl').forEach((el) => el.addEventListener('pointerenter', () => { this.cursor[0] = +el.dataset.i; this.markCursor(); }));
+    this.ctrlEl.querySelectorAll('.ctl').forEach((el) => el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse') return; this.cursor[0] = +el.dataset.i; this.markCursor(); }));
     this.markCursor();
   }
 

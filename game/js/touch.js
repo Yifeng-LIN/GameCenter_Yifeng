@@ -39,7 +39,7 @@ export function initTouch() {
     const nx = dx / R, ny = dy / R, m = Math.hypot(nx, ny);
     touchState.x = m < 0.15 ? 0 : nx; touchState.y = m < 0.15 ? 0 : ny;
   };
-  const end = () => { jid = null; touchState.x = touchState.y = 0; knob.style.transform = ''; joy.classList.remove('on'); };
+  const end = (e) => { if (e && e.pointerId !== undefined && jid !== null && e.pointerId !== jid) return; jid = null; touchState.x = touchState.y = 0; knob.style.transform = ''; joy.classList.remove('on'); };
   joy.addEventListener('pointerdown', (e) => {
     e.preventDefault(); jid = e.pointerId; joy.setPointerCapture(e.pointerId); joy.classList.add('on');
     const r = joy.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; move(e.clientX, e.clientY);
