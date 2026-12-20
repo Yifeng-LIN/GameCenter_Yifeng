@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Le Potager de Bleuet — démo</title>
+<script type="importmap">{"imports":{"three":"../lib/three.module.js","three/addons/":"../lib/addons/"}}</script>
+<style>
+:root{--blue:#2f8cff;--yel:#ffd23f;--ink:#1f2a44;--card:#fffdf7}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#9cc9e8;font-family:"Nunito","Segoe UI",system-ui,Arial,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;cursor:pointer}
+#loading{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;font-size:28px;font-weight:800;background:#8fd3ff;z-index:99;color:#fff;text-shadow:0 3px 8px #0006}
+#loading .bar{width:min(420px,80vw);height:18px;border-radius:9px;background:#fff6;overflow:hidden}
+#loading .bar i{display:block;height:100%;width:0;background:var(--yel);transition:width .2s}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:30;background:#0003;padding:10px}
+.ov.show{display:flex}
+.card{background:var(--card);border-radius:26px;box-shadow:0 20px 60px #0005;border:5px solid #fff;padding:24px 30px;max-width:min(820px,96vw);max-height:96vh;overflow:auto}
+.card h2{margin:0 0 8px;font-size:30px}
+.big{font-size:21px;line-height:1.6}
+.go{margin-top:14px;padding:14px 34px;font-size:22px;font-weight:800;border-radius:999px;border:0;background:var(--yel);box-shadow:0 6px 0 #c99a00;color:#3b2a00}
+.go.sel,.go:focus-visible{outline:5px solid var(--blue)}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:10px;align-items:flex-start;z-index:10;pointer-events:none}
+.chip{background:#ffffffe6;border-radius:18px;padding:10px 16px;box-shadow:0 4px 14px #0002;font-weight:800;font-size:18px}
+#goal{max-width:min(560px,60vw)}
+#chartBox{margin-left:auto;padding:8px}
+#chartBox canvas{display:block;width:240px;height:170px}
+#prompt{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:12;display:none;background:#fff;border-radius:999px;padding:12px 26px;font-size:22px;font-weight:800;box-shadow:0 6px 0 #0002,0 8px 24px #0003;border:4px solid var(--yel);pointer-events:auto;cursor:pointer}
+#prompt.show{display:block}
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:13;font-size:30px;font-weight:900;color:#fff;text-shadow:0 4px 0 #2f8cff,0 8px 20px #0007;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center}
+#keys{position:fixed;left:12px;bottom:12px;z-index:10;font-size:15px;font-weight:700;color:#fff;text-shadow:0 2px 4px #000a;line-height:1.6}
+#back{position:fixed;right:12px;bottom:12px;z-index:11;padding:10px 18px;border-radius:999px;border:3px solid #fff;background:#ffffffd9;font-weight:800;font-size:17px;color:var(--ink);text-decoration:none}
+/* panneau de l'énigme */
+#panel .card{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px;align-items:center;max-width:min(1100px,98vw)}
+#panel canvas{width:100%;aspect-ratio:4/3;background:#fff;border-radius:18px;border:3px solid #e3e8ef}
+.row{display:flex;align-items:center;gap:10px;margin:10px 0;padding:8px 10px;border-radius:16px;border:3px solid transparent;font-size:20px;font-weight:800}
+.row.sel{border-color:var(--blue);background:#eaf3ff}
+.row .lab{flex:1}
+.row button{width:54px;height:54px;border-radius:50%;border:0;background:var(--yel);font-size:30px;font-weight:900;box-shadow:0 4px 0 #c99a00}
+.row .val{min-width:76px;text-align:center;font-size:24px}
+#err{font-size:20px;font-weight:800;margin:8px 0}
+.meter{height:16px;border-radius:8px;background:#e6e9ef;overflow:hidden}
+.meter i{display:block;height:100%;background:#4cc46a;transition:width .15s}
+#touch{position:fixed;inset:auto 0 0 0;height:0;z-index:11}
+#tjoy{position:fixed;left:24px;bottom:24px;width:140px;height:140px;border-radius:50%;background:#ffffff55;border:4px solid #fffa;display:none}
+#tjoy i{position:absolute;left:45px;top:45px;width:50px;height:50px;border-radius:50%;background:#fff}
+#tA{position:fixed;right:24px;bottom:84px;width:96px;height:96px;border-radius:50%;border:4px solid #fff;background:var(--yel);font-size:36px;font-weight:900;display:none}
+body.touch #tjoy,body.touch #tA{display:block}
+body.touch #keys{display:none}
+@media (max-width:760px),(max-height:520px){
+  #panel .card{grid-template-columns:1fr;gap:10px;padding:14px}
+  #chartBox canvas{width:160px;height:113px}
+  .chip{font-size:15px;padding:8px 12px}
+}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="loading"><div>Chargement du potager…</div><div class="bar"><i id="loadbar"></i></div></div>
+
+<div id="hud">
+  <div class="chip" id="goal">🌱 Va voir la jardinière près des bacs.</div>
+  <div class="chip" id="chartBox"><canvas id="chart" width="480" height="340"></canvas></div>
+</div>
+<div id="prompt"></div>
+<div id="toast"></div>
+<div id="keys">Bleuet : ZQSD / WASD + E · Citron : flèches + Entrée · Manettes : stick + A · Souris : clic pour marcher</div>
+<a id="back" href="../">⬅ Retour au jeu</a>
+<div id="tjoy"><i></i></div><button id="tA">A</button>
+
+<div class="ov show" id="intro"><div class="card">
+  <h2>🌱 Le Potager de Bleuet</h2>
+  <div class="big">Les plantes du jardin ont soif ! Mme Courgette veut savoir <b>combien elles vont grandir</b> si on leur donne plus d'eau.<br>
+  Mesure les 3 plantes, puis trace une droite pour <b>prédire</b> la 4e.<br>
+  <small>Petite démo faite avec Blender, des modèles Poly Haven et Three.js.</small></div>
+  <button class="go sel" id="start">C'est parti !</button>
+</div></div>
+
+<div class="ov" id="panel"><div class="card">
+  <canvas id="plot" width="800" height="600"></canvas>
+  <div>
+    <h2>📈 Trace la meilleure droite</h2>
+    <div class="big" style="font-size:18px">Chaque point = une plante mesurée. Bouge la droite pour qu'elle passe <b>au plus près</b> de tous les points.</div>
+    <div class="row sel" data-k="a"><span class="lab">Pente<br><small>cm en plus par seau</small></span><button data-d="-1">−</button><span class="val" id="va"></span><button data-d="1">+</button></div>
+    <div class="row" data-k="b"><span class="lab">Départ<br><small>taille sans eau</small></span><button data-d="-1">−</button><span class="val" id="vb"></span><button data-d="1">+</button></div>
+    <div id="err"></div>
+    <div class="meter"><i id="meter"></i></div>
+    <button class="go" id="predict" data-k="p">Prédire pour 5 seaux</button>
+  </div>
+</div></div>
+
+<div class="ov" id="win"><div class="card">
+  <h2>🎉 Bravo !</h2>
+  <div class="big" id="winText"></div>
+  <button class="go sel" id="again">Rejouer</button>
+  <a class="go" href="../" style="display:inline-block;text-decoration:none;margin-left:10px">Retour au jeu</a>
+</div></div>
+
+<script type="module" src="./demo.js"></script>
+</body>
+</html>
