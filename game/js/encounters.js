@@ -13,8 +13,9 @@ function bg(ctx, w, h, c1, c2) {
   g.addColorStop(0, c1); g.addColorStop(1, c2);
   ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
 }
+export const TXT_MIN = { v: 11.5 };
 function txt(ctx, s, x, y, size = 16, color = '#223', align = 'center', weight = '600') {
-  size = Math.max(11.5, size); // jamais de texte minuscule illisible
+  size = Math.max(TXT_MIN.v, size); // jamais de texte minuscule illisible (le minimum grandit quand le dessin est affiché petit)
   ctx.font = `${weight} ${size}px ${FONT}`;
   ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle';
   ctx.fillText(s, x, y);
@@ -198,7 +199,7 @@ export const ENCOUNTERS = [
           acts.forEach((n, i) => {
             const yy = 284 + i * 17;
             txt(ctx, n, 20, yy, 12, '#334', 'left');
-            bar(ctx, 100, yy - 6, w - 180, 12, p[i], i === 0 ? '#36b37e' : '#8aa1c1');
+            bar(ctx, 200, yy - 6, w - 260, 12, p[i], i === 0 ? '#36b37e' : '#8aa1c1');
             txt(ctx, Math.round(p[i] * 100) + '%', w - 40, yy, 12, '#334');
           });
           line(ctx, 100 + (w - 180) * 0.8, 278, 100 + (w - 180) * 0.8, 290, '#e55', 2);

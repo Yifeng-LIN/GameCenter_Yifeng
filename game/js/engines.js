@@ -2,14 +2,14 @@
 // risque, seuil d’IA, arbre de décision, robot qui apprend, ADN, quota, sacs de probabilité, brin d’ADN,
 // coefficient de sécurité). Chaque énigme les utilise avec SA propre histoire, ses données et ses réponses.
 // Toutes les réponses se valident avec un bouton ✅ (jamais automatiquement).
-import { H } from './encounters.js';
+import { H, TXT_MIN } from './encounters.js';
 
 
 // texte qui tient dans une largeur : on réduit un peu la taille, sinon on coupe en deux lignes
 function fitTxt(ctx, str, x, y, size, color, weight, maxW, align = 'center') {
   const font = (sz) => `${weight} ${sz}px Inter, system-ui, sans-serif`;
   let sz = size; ctx.font = font(sz);
-  while (ctx.measureText(str).width > maxW && sz > Math.max(11.5, size - 2)) { sz--; ctx.font = font(sz); }
+  while (ctx.measureText(str).width > maxW && sz > Math.max(TXT_MIN.v, size - 2)) { sz--; ctx.font = font(sz); }
   if (ctx.measureText(str).width <= maxW || !str.includes(' ')) { H.txt(ctx, str, x, y, sz, color, align, weight); return; }
   const words = str.split(' '); let best = 1, bd = 1e9;
   for (let k = 1; k < words.length; k++) { const a = words.slice(0, k).join(' '), b = words.slice(k).join(' '); const d = Math.max(ctx.measureText(a).width, ctx.measureText(b).width); if (d < bd) { bd = d; best = k; } }

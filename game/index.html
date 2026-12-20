@@ -67,7 +67,8 @@ kbd{background:var(--yel);border-radius:6px;padding:0 6px;font-family:inherit;fo
   grid-template-columns:minmax(0,1.75fr) minmax(300px,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto auto;grid-template-areas:"ph ph" "npc npc" "goal goal" "cv ctl" "cv st" "hint hint";column-gap:18px;overflow:hidden}
 #panel.show{display:grid;opacity:1;transform:none}
 .pbody{display:contents}
-.ph{grid-area:ph;display:flex;align-items:center;gap:12px}
+.ph{grid-area:ph;display:flex;align-items:center;gap:10px;flex-wrap:wrap;row-gap:6px}
+#ptitle{min-width:0}
 #picon{font-size:44px}
 #ptitle{font-size:clamp(22px,2.3vw,32px);font-weight:900;line-height:1.1}
 #ptech{background:#7a5cff;color:#fff;border-radius:999px;padding:5px 14px;font-weight:800;font-size:16px}
@@ -221,10 +222,12 @@ body.touch.turnok #turnPhone{display:none!important}
   #quest{display:none}
 }
 @media (max-height:520px){
-  #panel{inset:3px;border-radius:14px;border-width:3px;padding:6px 8px;column-gap:8px;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;grid-template-areas:"ph ph" "cv npc" "cv goal" "cv ctl" "cv st"}
+  #panel{inset:3px;border-radius:14px;border-width:3px;padding:6px 8px;column-gap:8px;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;grid-template-areas:"ph ph" "cv npc" "cv goal" "cv ctl" "cv st";overflow-y:auto;-webkit-overflow-scrolling:touch;align-content:start}
+  #pcanvas{position:sticky;top:0;align-self:start;height:calc(100vh - 64px);height:calc(100dvh - 64px)}
+  #pcontrols{overflow:visible;min-height:auto}
   .phint{display:none}
   #picon{font-size:26px}#ptitle{font-size:18px}#ptech{font-size:13px;padding:2px 9px}.pbtn{font-size:14px;padding:7px 10px}
-  #pnpc{font-size:15px;line-height:1.35;padding:6px 10px;margin:4px 0;max-height:34vh;overflow-y:auto}
+  #pnpc{font-size:15px;line-height:1.35;padding:6px 10px;margin:4px 0}
   #pgoal{font-size:14px;margin-bottom:4px}
   .title h1{font-size:34px;text-shadow:0 3px 0 #2f8cff,0 6px 12px #0005}.title p{font-size:15px;margin:4px 0 8px}
   #menuList{gap:8px}.mi{min-width:240px;padding:8px 20px;font-size:17px;border-width:3px}
@@ -235,12 +238,13 @@ body.touch.turnok #turnPhone{display:none!important}
   #pexp{padding:10px 16px}#pexp .exe{font-size:44px;margin:2px 0}#pexp .ext{font-size:19px}#pexp .exd{margin:8px 0 2px}
   #pwin h3{font-size:28px}#pwintext{font-size:19px;margin:4px 0 8px}#pwinnote{font-size:15px;padding:10px 14px}
 }
-@media (max-width:600px){
-  #panel{inset:3px;border-radius:14px;border-width:3px;padding:8px 10px;overflow-y:auto;-webkit-overflow-scrolling:touch;grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"ph" "npc" "goal" "cv" "ctl" "st"}
+@media (max-width:600px),(orientation:portrait) and (max-width:900px){
+  #panel{inset:3px;border-radius:14px;border-width:3px;padding:8px 10px;overflow-y:auto;-webkit-overflow-scrolling:touch;grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:max-content;align-content:start;grid-template-areas:"ph" "npc" "goal" "cv" "ctl" "st"}
+  #pcanvas,#pcontrols{min-height:auto}
   .phint{display:none}
   .ph{flex-wrap:wrap}#picon{font-size:26px}#ptitle{font-size:19px}#ptech{font-size:13px;padding:2px 9px}
   #pnpc{font-size:16px;line-height:1.4;max-height:none}
-  #pcanvas{height:auto;aspect-ratio:560/360}
+  #pcanvas{height:auto;aspect-ratio:560/360;position:static}
   #pcontrols{overflow:visible}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -388,7 +392,7 @@ body.touch.turnok #turnPhone{display:none!important}
   </div>
   <div class="pgf">
     <span id="pgState" style="font-weight:800;flex:1"></span>
-    <button class="go alt" id="pgKeys">Pas de manette : jouer au clavier</button>
+    <button class="go alt" id="pgKeys">Pas de manette : jouer à la souris ou au clavier</button>
     <button class="go" id="pgDone">C’est bon (B / Échap)</button>
   </div>
 </div></div>
