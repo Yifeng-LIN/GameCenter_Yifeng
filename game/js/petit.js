@@ -89,14 +89,18 @@ export async function petitMonde({ id, nom, k = 1, dist = 14, vise = 3.7, vitess
   // ---------- étapes ----------
   const cle = 'duckcity.' + id; const lire = () => { try { return JSON.parse(localStorage.getItem(cle) || '{}') || {}; } catch { return {}; } }, ecrire = (o) => { try { localStorage.setItem(cle, JSON.stringify({ ...lire(), ...o })); } catch { /* sans mémoire */ } };
   const etoiles = () => { $('etoiles').textContent = G.etapes.map((_, i) => (i < G.n ? '★' : '☆')).join(''); };
-  G.etape = (n) => {
-    G.n = n; etoiles(); ecrire({ n: n % G.etapes.length, max: Math.max(lire().max || 0, n), total: G.etapes.length }); const e = G.etapes[n]; if (!e) { G.cibles = []; G.termine(); return; }
-    G.heure(e.h); G.but(e.but); if (G.onEtape) G.onEtape(n, e); const f = () => { sfx.good(); G.etape(n + 1); };
+  // Sauvegarde automatique : l’étape, ce qui est déjà fait dans l’étape (G.garde) et la place du caneton
+  let fini = false; const place = () => { const d = ducks[0], a = [d.pos.x, d.pos.z, d.facing].map((v) => Math.round(v * 100) / 100); return a.every(Number.isFinite) ? a : null; };
+  G.garde = (o) => ecrire({ fait: { n: G.n, ...o } }); G.sauve = () => { if (!fini && (G.etat === 'jeu' || G.etat === 'panel')) ecrire({ p: place() }); };
+  setInterval(G.sauve, 3000); addEventListener('pagehide', G.sauve); document.addEventListener('visibilitychange', () => { if (document.hidden) G.sauve(); });
+  G.etape = (n, fait = null) => {
+    G.n = n; etoiles(); ecrire({ n: n % G.etapes.length, max: Math.max(lire().max || 0, n), total: G.etapes.length, fait }); const e = G.etapes[n]; if (!e) { fini = true; ecrire({ p: null }); G.cibles = []; G.termine(); return; }
+    G.heure(e.h); G.but(e.but); if (G.onEtape) G.onEtape(n, e); if (fait && e.reprend) e.reprend(fait); const f = () => { sfx.good(); G.etape(n + 1); };
     if (e.debut) e.debut(f); if (e.pos) G.cibles = [{ pos: e.pos, label: e.label, act: () => { if (e.defi) G.defi(e.defi, () => { if (e.fin) e.fin(); f(); }); else e.act(f); } }];
     if (document.body.classList.contains('clean')) { const b = $('bulle'); b.innerHTML = $('goal').innerHTML; b.classList.add('show'); clearTimeout(tb); tb = setTimeout(() => b.classList.remove('show'), 4200); } // téléphone : le but s’affiche un instant, puis laisse la place à l’image
   };
   G.termine = () => { G.etat = 'fin'; const o = G.texteFin(); $('fin').querySelector('h2').innerHTML = o.titre; $('fin').querySelector('.big').innerHTML = fr(o.html); $('fin').classList.add('show'); sfx.win(); say(o.voix || ''); };
-  $('finGo').addEventListener('click', () => { ecrire({ n: 0 }); location.reload(); });
+  $('finGo').addEventListener('click', () => { fini = true; ecrire({ n: 0, fait: null, p: null }); location.reload(); });
   G.noir = (f) => { G.etat = 'attend'; $('noir').classList.add('show'); setTimeout(() => { f(); setTimeout(() => { $('noir').classList.remove('show'); if (G.etat === 'attend') G.etat = 'jeu'; }, 350); }, 520); };
 
   // ---------- image ----------
@@ -140,9 +144,9 @@ export async function petitMonde({ id, nom, k = 1, dist = 14, vise = 3.7, vitess
   G.boucle = () => { requestAnimationFrame(G.boucle); timer.update(); const b = timer.getDelta(); G.pas(Math.min(0.05, b)); if (G.etat !== 'panel') { R.rythme(b); G.image(); fpan = 0; } else if (++fpan < 3 || !(fpan % 90)) G.image(); };
   // écran de départ
   G.debut = ({ titre, html, bouton = 'C’est parti !' }) => {
-    const I = $('intro'), n = lire().n || 0, go = I.querySelector('.go'); I.querySelector('h2').innerHTML = titre; I.querySelector('.big').innerHTML = fr(html); go.innerHTML = n ? `▶ Reprendre (${n} sur ${G.etapes.length})` : bouton; I.classList.add('show');
-    const part = (m) => { unlockAudio(); I.classList.remove('show'); G.etat = 'jeu'; sfx.quack(); G.etape(m); }; go.addEventListener('click', () => part(Math.min(n, G.etapes.length - 1)));
-    if (n) { const b = document.createElement('button'); b.className = 'go'; b.style.cssText = 'margin-left:10px;background:#e7ebf3;box-shadow:0 6px 0 #b9c0cf;color:#333'; b.textContent = 'Recommencer au début'; b.addEventListener('click', () => part(0)); go.after(b); }
+    const I = $('intro'), { n = 0, fait, p } = lire(), deja = n > 0 || !!p, go = I.querySelector('.go'); I.querySelector('h2').innerHTML = titre; I.querySelector('.big').innerHTML = fr(html); go.innerHTML = deja ? (n ? `▶ Reprendre (${n} sur ${G.etapes.length})` : '▶ Reprendre') : bouton; I.classList.add('show');
+    const part = (m, suite) => { unlockAudio(); I.classList.remove('show'); G.etat = 'jeu'; sfx.quack(); G.etape(m, suite && fait && fait.n === m ? fait : null); if (suite && p && p.every(Number.isFinite)) { G.vaA(...p); ducks.forEach((d) => pas(d, 0, 0)); G.toast('💾 Partie retrouvée ! Tout s’enregistre tout seul.', 3200); } G.sauve(); }; go.addEventListener('click', () => part(Math.min(n, G.etapes.length - 1), true));
+    if (deja) { const b = document.createElement('button'); b.className = 'go'; b.style.cssText = 'margin-left:10px;background:#e7ebf3;box-shadow:0 6px 0 #b9c0cf;color:#333'; b.textContent = 'Recommencer au début'; b.addEventListener('click', () => part(0)); go.after(b); }
     $('loading').remove(); etoiles(); G.heure(G.etapes[0].h); G.but(G.etapes[0].but); G.boucle();
   };
   return G;
