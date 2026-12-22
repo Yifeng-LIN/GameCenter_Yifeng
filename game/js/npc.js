@@ -18,7 +18,13 @@ export async function loadHabitants() {
 // ---------- matières ----------
 const local = (sh, extra = '') => { // position dans l’animal, en unités du jeu, pour les motifs de poil et de tissu
   share(sh);
-  sh.vertexShader = 'varying vec3 vObj;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n float objS = length(modelMatrix[0].xyz); vObj = position * objS;\n${extra}`);
+  sh.vertexShader = 'varying vec3 vObj;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n 
+#ifdef USE_BATCHING
+ float objS = length(batchingMatrix[0].xyz);
+#else
+ float objS = length(modelMatrix[0].xyz);
+#endif
+ vObj = position * objS;\n${extra}`);
   sh.fragmentShader = 'varying vec3 vObj;\nfloat h31(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }\n' + sh.fragmentShader;
 };
 const halo = (k) => `#include <opaque_fragment>\n{ float rim = pow(1. - max(dot(normalize(vViewPosition), normal), 0.), 2.6); gl_FragColor.rgb *= 1. + rim * ${k}; }`;
@@ -28,6 +34,7 @@ function poil(sh) { local(sh); sh.fragmentShader = sh.fragmentShader.replace('#i
 function tissu(sh) { local(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   { float d = smoothstep(22., 6., length(vViewPosition)); vec2 w = vec2(sin((vObj.x + vObj.z) * 190.), sin(vObj.y * 190.)); diffuseColor.rgb *= 1. + w.x * w.y * .1 * d; }`).replace('#include <opaque_fragment>', halo('.45')); }
 function lisse(sh) { share(sh); }
+poil.fusion = tissu.fusion = lisse.fusion = true; // peuvent être dessinés ensemble (gfx/fusion.js)
 const COUCHES = 8, LONG = 0.075;
 function duvet(sh) { // poils courts : des couches fines de plus en plus trouées
   local(sh, ` float lay = (float(gl_InstanceID) + 1.) / ${COUCHES}.; vLay = lay; transformed += (normal * lay + vec3(0., -.55, 0.) * lay * lay) * ${LONG} / objS;`);

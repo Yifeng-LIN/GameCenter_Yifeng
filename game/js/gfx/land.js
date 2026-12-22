@@ -68,8 +68,8 @@ export class Land {
     this.uField = { tField: { value: this.tField }, tLand: { value: this.tColor }, uBox: { value: new THREE.Vector4(this.x0 - step / 2, this.z0 - step / 2, 1 / (fN * step), 0) } };
 
     // matière du sol : la couleur vient du champ, les photos ajoutent le grain et le relief
-    const mat = this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, envMapIntensity: 0.9 });
-    mat.defines.NO_FADE = 1;
+    const mat = this.mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    mat.defines = { NO_FADE: 1 };
     const D = this.details || ['herbe', 'sable', 'roche'];
     const T = { tG: { value: tex(D[0] + '_c') }, tS: { value: tex(D[1] + '_c') }, tR: { value: tex(D[2] + '_c') }, tGn: { value: tex(D[0] + '_n', { srgb: false }) }, tRn: { value: tex(D[2] + '_n', { srgb: false }) } };
     mat.onBeforeCompile = (sh) => {
@@ -77,16 +77,17 @@ export class Land {
       sh.vertexShader = 'attribute vec4 aMix; varying vec4 vMix; varying vec3 vWn;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMix = aMix; vWn = normal;');
       sh.fragmentShader = 'varying vec4 vMix; varying vec3 vWn; uniform sampler2D tG, tS, tR, tGn, tRn;\n' + sh.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
-          vec2 gp = vFogW.xz; float far = smoothstep(18., 90., length(vFogW - cameraPosition));
-          vec3 g1 = texture2D(tG, gp * .23).rgb, g2 = texture2D(tG, gp * .051 + .3).rgb; vec3 dG = mix(g1 * g2 * 1.62, g2 * 1.26, far);
-          vec3 dS = texture2D(tS, gp * .16).rgb * 1.26;
-          vec3 an = abs(vWn); vec3 dR = (texture2D(tR, vFogW.xz * .07).rgb * an.y + texture2D(tR, vFogW.zy * .07).rgb * an.x + texture2D(tR, vFogW.xy * .07).rgb * an.z) / (an.x + an.y + an.z) * 1.26;
-          float wS = clamp(vMix.y + (dS.r - 1.) * .5 * vMix.y * (1. - vMix.y) * 4., 0., 1.);
-          vec3 det = mix(mix(dG, dS, wS), dR * dR, vMix.z);
+          vec2 gp = vFogW.xz; float far = smoothstep(18., 90., length(vFogW - cameraPosition)); vec3 gx = dFdx(vFogW), gy = dFdy(vFogW);
+          vec3 g2 = texture2D(tG, gp * .051 + .3).rgb, det = g2 * 1.26;
+          if (far < .995 && vMix.z < .99) det = mix(textureGrad(tG, gp * .23, gx.xz * .23, gy.xz * .23).rgb * g2 * 1.62, det, far);
+          // sable et roche : lus seulement là où il y en a
+          if (vMix.y > .004) { vec3 dS = textureGrad(tS, gp * .16, gx.xz * .16, gy.xz * .16).rgb * 1.26; det = mix(det, dS, clamp(vMix.y + (dS.r - 1.) * .5 * vMix.y * (1. - vMix.y) * 4., 0., 1.)); }
+          if (vMix.z > .004) { vec3 an = abs(vWn); vec3 dR = textureGrad(tR, vFogW.xz * .07, gx.xz * .07, gy.xz * .07).rgb * an.y;
+            if (an.y < .93) dR += textureGrad(tR, vFogW.zy * .07, gx.zy * .07, gy.zy * .07).rgb * an.x + textureGrad(tR, vFogW.xy * .07, gx.xy * .07, gy.xy * .07).rgb * an.z; else dR *= (an.x + an.y + an.z) / an.y;
+            dR *= 1.26 / (an.x + an.y + an.z); det = mix(det, dR * dR, vMix.z); }
           diffuseColor.rgb *= det;`)
-        .replace('#include <normal_fragment_maps>', `{ vec3 tn = (texture2D(tGn, gp * .23).xyz * 2. - 1.) * (1. - vMix.z) * .8 + (texture2D(tRn, gp * .07).xyz * 2. - 1.) * vMix.z * 1.3; tn.xy *= 1. - far * .7;
-          normal = normalize(normal + (viewMatrix * vec4(tn.x, 0., -tn.y, 0.)).xyz * .75); }`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .55, vMix.w);');
+        .replace('#include <normal_fragment_maps>', `{ vec3 tn = vec3(0.); if (far < .995 && vMix.z < .99) tn += (textureGrad(tGn, gp * .23, gx.xz * .23, gy.xz * .23).xyz * 2. - 1.) * (1. - vMix.z) * .8; if (vMix.z > .004) tn += (textureGrad(tRn, gp * .07, gx.xz * .07, gy.xz * .07).xyz * 2. - 1.) * vMix.z * 1.3; tn.xy *= 1. - far * .7;
+          normal = normalize(normal + (viewMatrix * vec4(tn.x, 0., -tn.y, 0.)).xyz * .75); }`);
     };
     // le sol est découpé en carrés pour ne dessiner que ceux qu’on voit
     const B = 8, g0 = (i) => Math.floor(i * (N - 1) / B); this.group = new THREE.Group(); scene.add(this.group);
@@ -97,7 +98,7 @@ export class Land {
       for (const a of idx) box.expandByPoint(v.fromArray(P, a * 3));
       const g = new THREE.BufferGeometry(); g.setAttribute('position', pa); g.setAttribute('normal', na); g.setAttribute('color', ca); g.setAttribute('aMix', ma); g.setIndex(idx);
       g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-      const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; this.group.add(m);
+      const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = 1; this.group.add(m); // dessiné après les objets : ce qui est caché ne coûte rien
     }
   }
 }

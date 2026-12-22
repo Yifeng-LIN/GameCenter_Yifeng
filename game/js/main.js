@@ -429,19 +429,7 @@ game.camera = camera; game.panel = panel; game.ducks = ducks; game.S = S; game.R
 const timer = new THREE.Timer();
 const v3 = new THREE.Vector3();
 let hudT = 0;
-// 自动画质：开头几秒太卡就降一档
-let fpsAcc = 0, fpsN = 0, fpsDone = false;
-function autoQuality(dt) {
-  if (fpsDone || game.state !== 'play' || settings.quality) return;
-  fpsAcc += dt; fpsN++;
-  if (fpsAcc > 4) {
-    const fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0;
-    if (fps < 32 && R.quality === 'high') { R.setQuality('medium'); toast('Qualité réglée sur « moyenne » pour un jeu plus fluide'); }
-    else if (fps < 24 && R.quality === 'medium') { R.setQuality('low'); toast('Qualité réglée sur « basse » pour un jeu plus fluide'); fpsDone = true; }
-    else fpsDone = true;
-    updateHUD();
-  }
-}
+R.fusion.prepare();
 function frame() {
   requestAnimationFrame(frame);
   timer.update(); const dt = Math.min(0.05, timer.getDelta());
@@ -459,7 +447,7 @@ function frame() {
   R.saturation += ((1.06 + prog * 0.12) - R.saturation) * Math.min(1, dt);
   W.lampM.emissiveIntensity = 0.6 + prog * 1.2;
   U.uTime.value = t;
-  autoQuality(dt);
+  if (game.state !== 'panel') R.rythme(timer.getDelta());
 
   const st = game.state;
   const menuBg = st === 'menu' || (st === 'pads' && game.prevPadState === 'menu');

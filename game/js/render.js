@@ -3,6 +3,7 @@
 // Trois qualités (haute / moyenne / basse), réglées automatiquement selon la vitesse de l’ordinateur.
 import * as THREE from 'three';
 import { U, tex } from './gfx/shared.js';
+import { Fusion } from './gfx/fusion.js';
 
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
@@ -12,8 +13,8 @@ const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 const pass = (fs, uniforms, defines) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms, defines, depthTest: false, depthWrite: false, toneMapped: false });
 
 // ombres de contact : là où deux surfaces se rejoignent, la lumière du ciel arrive moins
-const AO_FS = `varying vec2 vUv; uniform sampler2D tDepth; uniform vec2 uRes; uniform mat4 uInv, uProj; uniform float uR;
- vec3 P(vec2 uv){ float z = texture2D(tDepth, uv).x; vec4 p = uInv * vec4(uv * 2. - 1., z * 2. - 1., 1.); return p.xyz / p.w; }
+const AO_FS = `varying vec2 vUv; uniform sampler2D tDepth; uniform vec2 uRes; uniform mat4 uProj; uniform float uR;
+ vec3 P(vec2 uv){ float z = -uProj[3][2] / (texture2D(tDepth, uv).x * 2. - 1. + uProj[2][2]); return vec3((uv * 2. - 1.) * -z / vec2(uProj[0][0], uProj[1][1]), z); }
  void main(){
   float z0 = texture2D(tDepth, vUv).x; if (z0 >= .99999) { gl_FragColor = vec4(1.); return; }
   vec3 p = P(vUv); vec2 e = 1. / uRes;
@@ -36,13 +37,19 @@ const UP_FS = `varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform f
  void main(){ vec3 c = texture2D(t, vUv).rgb * 4.;
   c += (texture2D(t, vUv + px*vec2(-1.,0.)).rgb + texture2D(t, vUv + px*vec2(1.,0.)).rgb + texture2D(t, vUv + px*vec2(0.,-1.)).rgb + texture2D(t, vUv + px*vec2(0.,1.)).rgb) * 2.;
   c += texture2D(t, vUv + px*vec2(-1.,-1.)).rgb + texture2D(t, vUv + px*vec2(1.,-1.)).rgb + texture2D(t, vUv + px*vec2(-1.,1.)).rgb + texture2D(t, vUv + px).rgb; gl_FragColor = vec4(c / 16. * k, 1.); }`;
-const FINAL_FS = `varying vec2 vUv; uniform sampler2D tC, tAO, tB, tDepth; uniform vec2 aoPx, uSun; uniform float uExp, uSat, uVig, uRays, uBloom; uniform vec3 uRayCol, uTint, uShade;
+const FINAL_FS = `varying vec2 vUv; uniform sampler2D tC, tAO, tB, tDepth; uniform vec2 aoPx, uSun, uPx; uniform float uExp, uSat, uVig, uRays, uBloom; uniform vec3 uRayCol, uTint, uShade;
  // courbe filmique qui garde des couleurs vives (AgX simplifié + contraste doux)
  vec3 film(vec3 c){ c = max(c, 0.); float l = dot(c, vec3(.2126,.7152,.0722)); vec3 a = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14); float m = l * (2.51 * l + .03) / (l * (2.43 * l + .59) + .14); return clamp(mix(a, c * (m / max(l, 1e-4)), .28), 0., 1.); }
  void main(){
   vec3 c = texture2D(tC, vUv).rgb;
+  #ifdef NET
+   // image calculée un peu plus petite puis agrandie : on rend leur netteté aux contours, sans créer de halo
+   vec3 n1 = texture2D(tC, vUv + vec2(uPx.x, 0.)).rgb, n2 = texture2D(tC, vUv - vec2(uPx.x, 0.)).rgb, n3 = texture2D(tC, vUv + vec2(0., uPx.y)).rgb, n4 = texture2D(tC, vUv - vec2(0., uPx.y)).rgb;
+   vec3 lo = min(c, min(min(n1, n2), min(n3, n4))), hi = max(c, max(max(n1, n2), max(n3, n4)));
+   c = clamp(c + (c - (n1 + n2 + n3 + n4) * .25) * NET, lo, hi);
+  #endif
   #ifdef AO
-   float ao = 0.; for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) ao += texture2D(tAO, vUv + (vec2(float(i), float(j)) - 1.5) * aoPx).r; ao /= 16.;
+   float ao = (texture2D(tAO, vUv + aoPx * vec2(-1., -1.)).r + texture2D(tAO, vUv + aoPx * vec2(1., -1.)).r + texture2D(tAO, vUv + aoPx * vec2(-1., 1.)).r + texture2D(tAO, vUv + aoPx).r) * .25; // 4 lectures entre les pixels = moyenne de 16
    c *= mix(uShade, vec3(1.), ao);
   #endif
   #ifdef BLOOM
@@ -81,7 +88,7 @@ export class Renderer {
         c += vec3(1., .86, .62) * (pow(s, 1800.) * 26. + pow(s, 90.) * .55 + pow(s, 9.) * .16) * uHaze;
         float h = smoothstep(.17, -.015, d.y); c = mix(c, mix(uFogCol, uFogSun, pow(s * .5 + .5, 5.) * .75), h * h * uHaze);
         gl_FragColor = vec4(c, 1.); }` });
-    const sky = this.sky = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), skyM); sky.frustumCulled = false; sky.renderOrder = -5; scene.add(sky);
+    const sky = this.sky = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), skyM); sky.frustumCulled = false; sky.renderOrder = 2; scene.add(sky);
     this.setSun(43, 215);
 
     // ---- lumière d’ambiance calculée depuis ce ciel ----
@@ -98,11 +105,12 @@ export class Renderer {
     // ---- post-traitement ----
     this.saturation = 1; this.rays = 0.5; this.tint = new THREE.Color(0.97, 0.99, 1.05); this.shade = new THREE.Color(0.30, 0.33, 0.45); this.bloomK = 0.55; this.vig = 0.5;
     const v2 = () => ({ value: new THREE.Vector2() }), n = () => ({ value: null });
-    this.mAO = pass(AO_FS, { tDepth: n(), uRes: v2(), uInv: { value: new THREE.Matrix4() }, uProj: { value: new THREE.Matrix4() }, uR: { value: 1.5 } }, { NS: 10 });
+    this.mAO = pass(AO_FS, { tDepth: n(), uRes: v2(), uProj: { value: new THREE.Matrix4() }, uR: { value: 1.5 } }, { NS: 10 });
     this.mDown = pass(DOWN_FS, { t: n(), px: v2(), cut: { value: 0 } });
     this.mUp = pass(UP_FS, { t: n(), px: v2(), k: { value: 1 } }); this.mUp.blending = THREE.AdditiveBlending; this.mUp.transparent = true;
-    this.mFinal = pass(FINAL_FS, { tC: n(), tAO: n(), tB: n(), tDepth: n(), aoPx: v2(), uSun: v2(), uExp: { value: 1 }, uSat: { value: 1 }, uVig: { value: 0.5 }, uRays: { value: 0 }, uBloom: { value: 0.5 }, uRayCol: { value: new THREE.Color(1, 0.84, 0.55) }, uTint: { value: this.tint }, uShade: { value: this.shade } }, {});
-    this.quality = 'high'; this.build();
+    this.mFinal = pass(FINAL_FS, { tC: n(), tAO: n(), tB: n(), tDepth: n(), aoPx: v2(), uSun: v2(), uPx: v2(), uExp: { value: 1 }, uSat: { value: 1 }, uVig: { value: 0.5 }, uRays: { value: 0 }, uBloom: { value: 0.5 }, uRayCol: { value: new THREE.Color(1, 0.84, 0.55) }, uTint: { value: this.tint }, uShade: { value: this.shade } }, {});
+    this.fusion = new Fusion(scene); scene.matrixWorldAutoUpdate = false;
+    this.quality = 'high'; this.scale = 1; this.build();
     addEventListener('resize', () => this.build());
   }
 
@@ -124,28 +132,36 @@ export class Renderer {
     const cap = { high: 2.6e6, medium: 1.3e6, low: 0.75e6 }[q];
     const pr = this.pr = Math.min(devicePixelRatio, 2, Math.sqrt(cap / (w * h)));
     r.setPixelRatio(pr); r.setSize(w, h);
-    const W = Math.max(2, Math.floor(w * pr)), H = Math.max(2, Math.floor(h * pr));
+    const k = this.scale, W = Math.max(2, Math.round(w * pr * k)), H = Math.max(2, Math.round(h * pr * k));
     for (const t of this.rts || []) t.dispose();
     const dt = new THREE.DepthTexture(W, H, THREE.UnsignedIntType);
-    this.main = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: q === 'high' ? 4 : q === 'medium' ? 2 : 0, depthTexture: dt });
+    this.main = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: q === 'low' ? 0 : q === 'high' && k > 0.9 ? 4 : 2, depthTexture: dt });
     this.rts = [this.main];
     const half = (d, type = THREE.HalfFloatType) => { const t = new THREE.WebGLRenderTarget(Math.max(1, W >> d), Math.max(1, H >> d), { type, depthBuffer: false }); this.rts.push(t); return t; };
     this.ao = q === 'low' ? null : half(1, THREE.UnsignedByteType);
     this.mAO.defines.NS = q === 'high' ? 11 : 7; this.mAO.needsUpdate = true;
     this.bl = q === 'low' ? null : [1, 2, 3, 4, 5].map((d) => half(d));
-    const D = this.mFinal.defines; delete D.AO; delete D.BLOOM; if (this.ao) D.AO = 1; if (this.bl) D.BLOOM = 1; this.mFinal.needsUpdate = true;
+    const D = this.mFinal.defines; delete D.AO; delete D.BLOOM; if (this.ao) D.AO = 1; if (this.bl) D.BLOOM = 1; delete D.NET; if (k < 0.99) D.NET = (0.35 + (1 - k) * 0.9).toFixed(2); this.mFinal.uniforms.uPx.value.set(1 / W, 1 / H); this.mFinal.needsUpdate = true;
   }
   setQuality(q) { if (q === this.quality) return; this.quality = q; this.build(); if (this.onQuality) this.onQuality(q); }
   resize() { this.build(); }
+  // Fluidité : la finesse de l’image s’ajuste toute seule (de 100 % à 50 %) pour garder un mouvement régulier.
+  rythme(dt) {
+    const a = this._a || (this._a = { t: 0, n: 0, haut: 0, essai: 6 }); if (dt > 0.4) return; a.t += dt; a.n++; if (a.t < 0.8 || a.n < 6) return;
+    const ms = a.t / a.n * 1000; a.t = a.n = 0; this.ms = ms; const k = this.scale; let v = k;
+    if (ms > 23 && k > 0.5) { v = Math.max(0.5, k * Math.max(0.75, Math.sqrt(19 / ms))); a.haut = 0; if (a.monte) { a.essai = Math.min(60, a.essai * 2); a.monte = false; } }
+    else if (ms < 17.8 && k < 1) { a.haut += 0.8; if (a.haut > a.essai) { v = Math.min(1, k * 1.12); a.haut = 0; a.monte = true; } } else a.haut = 0;
+    v = Math.round(v * 50) / 50; if (v !== k) { this.scale = v; this.build(); }
+  }
 
   blit(m, target) { quad.material = m; this.r.setRenderTarget(target); this.r.render(quadScene, quadCam); }
   render() {
-    const r = this.r, cam = this.camera, F = this.mFinal.uniforms; r.info.reset();
+    const r = this.r, cam = this.camera, F = this.mFinal.uniforms; r.info.reset(); if (cam.parent === null) cam.updateMatrixWorld(); this.fusion.update();
     r.setRenderTarget(this.main); r.autoClear = true; r.render(this.scene, cam);
     r.autoClear = false; const sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
     const dt = this.main.depthTexture;
     if (this.ao) {
-      const u = this.mAO.uniforms; u.tDepth.value = dt; u.uRes.value.set(this.ao.width, this.ao.height); u.uInv.value.copy(cam.projectionMatrixInverse); u.uProj.value.copy(cam.projectionMatrix);
+      const u = this.mAO.uniforms; u.tDepth.value = dt; u.uRes.value.set(this.ao.width, this.ao.height); u.uProj.value.copy(cam.projectionMatrix);
       this.blit(this.mAO, this.ao); F.tAO.value = this.ao.texture; F.aoPx.value.set(1 / this.ao.width, 1 / this.ao.height);
     }
     if (this.bl) {
