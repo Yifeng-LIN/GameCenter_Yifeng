@@ -10,8 +10,28 @@ const fr = (t) => String(t).replace(/ ([!?:;»])/g, '\u202f$1').replace(/« /g, 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// le panneau est le même dans tous les jeux
+const PANNEAU = `
+  <div class="ph"><span id="picon"></span><span id="ptitle"></span><span id="ptech"></span><span class="sp"></span>
+    <button class="pbtn" id="pexpBtn">📖 Comprendre</button><button class="pbtn" id="psay">🗣 Écouter</button><button class="pbtn" id="pclose">✕ Partir</button></div>
+  <div id="pnpc"></div>
+  <div id="pgoal"></div>
+  <div class="pbody">
+    <canvas id="pcanvas" width="560" height="360"></canvas>
+    <div id="pcontrols"></div>
+  </div>
+  <div id="pstatus"></div>
+  <div class="phint" id="phint">↑↓ choisir · ←→ régler · A / Espace / Entrée valider · la souris marche aussi</div>
+  <div id="pexp"><div class="exk">📖 Comprendre · <span id="pexpN"></span></div><div class="exe" id="pexpE"></div><div class="ext" id="pexpT"></div><div class="exd" id="pexpD"></div>
+    <div class="exb"><button class="go alt" id="pexpPrev">◀ Retour</button><button class="go" id="pexpNext">Suivant ▶ <span class="kh">(A)</span></button></div>
+    <div class="exh">←→ pour naviguer · A / Espace / Entrée pour continuer · B pour passer</div></div>
+  <div id="pwin"><h3>🎉 Réussi !</h3><div id="pwintext"></div><div id="pwinnote"></div><button class="go" id="pwinbtn">Continuer l’aventure <span class="kh">(A / Espace)</span></button></div>
+`;
+function poser() { const d = document.createElement('div'); d.id = 'panel'; d.innerHTML = PANNEAU; document.body.insertBefore(d, $('helpTab')); }
+
 export class Panel {
   constructor() {
+    if (!$('panel')) poser();
     this.el = $('panel');
     this.canvas = $('pcanvas');
     this.ctx = this.canvas.getContext('2d');
@@ -66,7 +86,7 @@ export class Panel {
     this.won = false; this.t = 0; this.cursor = [0, 0];
     $('picon').textContent = def.icon;
     $('ptitle').textContent = def.title;
-    $('ptech').textContent = def.tech + ' · ' + ['', '1re', '2e', '3e'][def.level] + ' fois';
+    $('ptech').textContent = def.tech + (def.level ? ' · ' + ['', '1re', '2e', '3e'][def.level] + ' fois' : '');
     $('pnpc').innerHTML = `<b>${esc(def.npc)}\u00a0: </b>${esc(fr(def.intro))}`;
     $('pgoal').innerHTML = '🎯 ' + esc(fr(def.goal));
     $('pwin').classList.remove('show');
