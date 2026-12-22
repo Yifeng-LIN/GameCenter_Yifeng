@@ -146,14 +146,14 @@ export function construit(scene, R) {
   W.water = makeWater(root, land, R, { size: 3000, x: 0, z: 900, shallow: 0x4fd0c2, deep: 0x0a5f96 });
   const pave = new THREE.MeshStandardMaterial({ color: 0xfff2dd, roughness: 0.86, ...matTex('pave', 1, 1.1) }), pierres = [];
   for (const r of routes) pierres.push(...makeRoad(root, r, 3.0, pave, land, {}).stones);
-  scatter(root, 'bordure', pierres.filter(([x, , z]) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) > 18.6).map(([x, y, z, ry, sx, sy]) => ({ x, y: y - 0.06, z, ry, s: sx, sy })), { near: 75, far: 120, cast: false });
+  scatter(root, 'bordure', pierres.filter(([x, , z]) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) > 18.6).map(([x, y, z, ry, sx, sy]) => ({ x, y: y - 0.06, z, ry, s: sx, sy })), { near: 75, far: 84, cast: false });
 
   // ---------- village ----------
   const T = {}, put = (n, o) => (T[n] ||= []).push(o), P = (n, x, z, o = {}) => { const g = place(n, root, x, (o.y ?? land.at(x, z)) + (o.dy || 0), z, o); if (o.r) collide(x, z, o.r); return g; };
   {
     const g = new THREE.CircleGeometry(18.5, 72); g.rotateX(-Math.PI / 2); const u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i) / 6, p.getZ(i) / 6);
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xf3e4cc, roughness: 0.85, ...matTex('dalle', 1, 1) })); m.position.set(VILLAGE.x, 2.72, VILLAGE.z); m.receiveShadow = true; m.material.defines.NO_FADE = 1; root.add(m);
-    const b = []; for (let i = 0; i < 96; i++) { const a = i / 96 * TAU, x = Math.sin(a) * 18.7, z = 20 + Math.cos(a) * 18.7; if (routes.some((r) => r.some((q) => Math.hypot(q.x - x, q.z - z) < 3))) continue; b.push({ x, y: 2.55, z, ry: a + Math.PI / 2, s: 1.1 }); } scatter(root, 'bordure', b, { near: 90, far: 160, cast: false });
+    const b = []; for (let i = 0; i < 96; i++) { const a = i / 96 * TAU, x = Math.sin(a) * 18.7, z = 20 + Math.cos(a) * 18.7; if (routes.some((r) => r.some((q) => Math.hypot(q.x - x, q.z - z) < 3))) continue; b.push({ x, y: 2.55, z, ry: a + Math.PI / 2, s: 1.1 }); } scatter(root, 'bordure', b, { near: 90, far: 115, cast: false });
   }
   W.fontaine = P('fontaine', 0, 20, { y: 2.72, s: 0.95, r: 4.2 });
   const regarde = (x, z) => Math.atan2(VILLAGE.x - x, VILLAGE.z - z);
