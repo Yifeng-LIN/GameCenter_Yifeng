@@ -1,9 +1,9 @@
-// Les quatre activités : descente à ski, course de 4x4, balade en vedette et parcours dans les arbres.
+// Trois activités : descente à ski, course de 4x4 et balade en vedette. Les autres sont dans arbres.js, mondes.js, neige.js et fete.js.
 // Chaque activité a : debut(), maj(dt, t, I), arrete(), et des étoiles à attraper. I = { x, y, a (appui), tenu, tactile }.
 import * as THREE from 'three';
 import { place, material } from '../js/gfx/flora.js';
 import { sfx } from '../js/audio.js';
-import { PISTE, CS, CIRCUITS, ACRO, peinture } from './monde.js';
+import { PISTE, CS, CIRCUITS, peinture } from './monde.js';
 import { posture, POSE, clamp, mix, doux, ecart, Trace, NEIGE, TERRE, ECUME, confetti, son } from './effets.js';
 
 const V3 = THREE.Vector3, v = new V3(), w = new V3(), NC = CS.length;
@@ -162,43 +162,3 @@ export function bateau(J) {
 }
 
 
-// ============================================================ PARCOURS DANS LES ARBRES
-export function acro(J) {
-  const { G, W } = J, B = G.bleuet, C = G.citron, po = [0, 1].map(() => { const g = place('poulie', G.scene, 0, 0, 0); g.rotation.order = 'YXZ'; g.visible = false; return g; });
-  const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 8), 3)); const cordes = new THREE.LineSegments(gl, new THREE.LineBasicMaterial({ color: 0xffd23f })); cordes.frustumCulled = false; cordes.visible = false; G.scene.add(cordes);
-  let etape, sous, T, z, c, p, vent = 0, chutes; const suite = ['monte', 'zip', 'pont', 'zip', 'pont', 'zip']; const DESC = 6.9;
-  const etoiles = () => { const E = []; W.zips.forEach((q) => { const n = Math.round(q.L / 11), k = Math.cos(q.yaw), s = Math.sin(q.yaw); for (let i = 1; i < n; i++) { const u = i / n, th = [0, 0.55, 0.55, 0, -0.55, -0.55][i % 6]; if (u < 0.1 || u > 0.9) continue; q.at(u, v); E.push({ x: v.x + k * Math.sin(th) * 4.6, y: v.y - Math.cos(th) * 4.6, z: v.z - s * Math.sin(th) * 4.6, h: 3, t: 0.9 }); } }); W.ponts.forEach((q) => { for (let i = 1; i < 7; i++) { q.at(4.2 + i / 7 * (q.L - 8.4), v); E.push({ x: v.x, y: v.y + (i % 2 ? 2.4 : 6.6), z: v.z, h: 2.5, t: 0.85 }); } }); return E; };
-  const etapeSuivante = () => { etape++; T = 0; if (etape >= suite.length) { sous = 'fin'; J.chrono = false; sfx.win(); J.gros('Bravo !'); J.P.boum(B.root.position.x, B.root.position.y + 5, B.root.position.z, 90, confetti, 11); return; } sous = suite[etape];
-    if (sous === 'zip') { const q = W.zips[(etape - 1) / 2]; z = { q, s: 3, v: 6, th: 0, w: 0, prep: 0 }; c = { s: 16, th: 0.2, w: 0 }; J.msg(J.tactile ? 'Balance-toi à gauche et à droite !' : 'Balance-toi avec les flèches ← →', 2.4); po.forEach((g) => { g.visible = true; }); cordes.visible = true; sfx.open(); }
-    if (sous === 'pont') { const q = W.ponts[(etape - 2) / 2]; p = { q, u: 1.5, b: 0, w: 0, y: 0, vy: 0, marche: 0, tombe: 0, c: 8 }; po.forEach((g) => { g.visible = false; }); cordes.visible = false; J.msg('Le vent te pousse : penche-toi de l’autre côté !', 3); } };
-  const suspend = (d, i, q, s, th, t) => { q.at(clamp(s / q.L, 0, 1), w); const k = Math.cos(q.yaw), n = Math.sin(q.yaw), sx = Math.sin(th), cx = Math.cos(th), pl = po[i]; pl.position.copy(w); pl.rotation.set(0, q.yaw, th); d.root.position.set(w.x + k * sx * DESC, w.y - cx * DESC, w.z - n * sx * DESC); d.root.rotation.set(0.1, q.yaw, th, 'YXZ'); posture(d, { ...POSE.pend, regard: Math.sin(t * 0.9 + i) * 0.25, bec: Math.abs(th) > 0.6 ? 0.3 : 0 }, t + i); const A = gl.attributes.position; for (const [j, o] of [[0, -0.55], [1, 0.55]]) { const m = i * 4 + j * 2, r = 1.5, y2 = DESC - 2.7; A.setXYZ(m, w.x + k * sx * r + k * o * 0.4, w.y - cx * r, w.z - n * sx * r - n * o * 0.4); A.setXYZ(m + 1, w.x + k * sx * y2 + k * o * 1.6, w.y - cx * y2, w.z - n * sx * y2 - n * o * 1.6); } A.needsUpdate = true; };
-  return {
-    nom: 'Le Grand Parcours', debut() { etape = 0; sous = 'monte'; T = 0; chutes = 0; J.temps = 0; J.E.pose(etoiles()); J.camera.saute = true; },
-    arrete() { po.forEach((g) => { g.visible = false; }); cordes.visible = false; W.nacelle.position.y = W.nacelle.bas; }, fin: { x: ACRO.fin.x, z: ACRO.fin.z - 6, yaw: 2 },
-    maj(dt, t, I) {
-      T += dt; const N = W.nacelle, A = ACRO.tours[0];
-      if (sous === 'monte') { const k = clamp(T / 6, 0, 1), e = k * k * (3 - 2 * k); N.position.y = mix(N.bas, N.haut, e); const s = Math.sin(A.ry), n = Math.cos(A.ry), av = clamp((T - 6) / 1, 0, 1) * 7; [B, C].forEach((d, i) => { const o = i ? 1.1 : -1.1; d.root.position.set(N.position.x + n * o + s * av * (i ? 0.75 : 1), N.position.y + 0.2, N.position.z - s * o + n * av * (i ? 0.75 : 1)); d.root.rotation.set(0, A.ry, 0); if (av > 0 && av < 7) d.walk += dt * 12; posture(d, { hanche: 0.15, genou: 0.3, balance: false, regard: Math.sin(t * 0.8 + i) * 0.7 }, t + i); }); J.camera.suit(v.set(N.position.x, N.position.y + 1, N.position.z), A.ry + 0.9 - e * 0.7, { dist: 15, haut: 4, regard: 2 }); son(0.1 + e * 0.1, 0.25 * (k < 1), 0.1); J.E.maj(dt, [], 1); if (T > 7 || (I.a && T > 0.6)) { N.position.y = N.haut; J.chrono = true; etapeSuivante(); } return; }
-      if (sous === 'zip') {
-        const q = z.q, der = etape === suite.length - 1, fin = q.L - (der ? 1.5 : 2.5), k = clamp(z.s / q.L, 0, 1), pente = (q.p0.y - q.p1.y) / q.L + 4 * q.sag * (1 - 2 * k) / q.L, but = clamp(17 + pente * 26, 11, 24) * (I.y < -0.4 ? 1.25 : I.y > 0.5 ? 0.62 : 1), arr = clamp((fin - z.s) / 14, 0.32, 1); z.v = mix(z.v, but * arr, doux(arr < 1 ? 4 : 1.1, dt)); z.s += z.v * dt;
-        // pendule : le caneton se balance pour de vrai
-        z.w += (I.x * 6.8 - Math.sin(z.th) * 7.5 - z.w * 0.9) * dt; z.th = clamp(z.th + z.w * dt, -1.2, 1.2); if (arr < 1) { z.th *= Math.exp(-dt * 3); }
-        c.s = Math.max(c.s, mix(c.s, z.s + 17, doux(2.5, dt))); c.w += (-Math.sin(c.th) * 7 - c.w * 0.5 + Math.sin(t * 1.7) * 3) * dt; c.th += c.w * dt; suspend(B, 0, q, z.s, -z.th, t); suspend(C, 1, q, Math.min(fin, c.s), c.th * clamp((fin - c.s) / 14, 0, 1), t);
-        J.camera.suit(v.copy(B.root.position), q.yaw, { dist: 12, haut: 4.4, regard: 2.4, avant: 8, fov: 52 + z.v * 0.5, vite: 7, roulis: z.th * 0.05 }); son(clamp(z.v / 26, 0, 1), 0.16, 0.9); w.copy(B.root.position); w.y += 2.4; J.E.maj(dt, [w], 2.6, (r) => J.gagne(r)); if (z.s >= fin) etapeSuivante(); return;
-      }
-      if (sous === 'pont') {
-        const q = p.q, s = Math.sin(q.d), n = Math.cos(q.d), sur = p.u > 4.4 && p.u < q.L - 4.4; let va = J.tactile ? (I.y > 0.5 ? -0.5 : 1) : clamp(-I.y, -0.6, 1); if (p.tombe > 0) { p.tombe -= dt; va = 0; if (p.tombe <= 0) { p.b = p.w = 0; p.u = Math.max(4.4, p.u - 2); J.temps += 2; } }
-        // équilibre : un pendule à l’envers, poussé par le vent
-        vent = mix(vent, Math.sin(t * 0.55 + etape) * 0.9 + Math.sin(t * 1.3) * 0.5, doux(2, dt)); if (sur && p.tombe <= 0) { p.w += (p.b * 1.5 + vent * 0.95 - I.x * 3.6 - p.w * 1.5) * dt; p.b += p.w * dt; if (Math.abs(p.b) > 1) { p.tombe = 1.5; chutes++; sfx.bad(); J.camera.tremble = 0.3; J.msg('Ouf, le harnais !', 1.3); } } else if (!sur) { p.b *= Math.exp(-dt * 5); p.w *= Math.exp(-dt * 5); }
-        if (I.a && p.y <= 0 && p.tombe <= 0) { p.vy = 11; sfx.jump(); } p.vy -= 28 * dt; p.y = Math.max(0, p.y + p.vy * dt); if (p.y <= 0) p.vy = Math.max(0, p.vy); p.u = clamp(p.u + va * 5.2 * dt, 1.5, q.L); if (Math.abs(va) > 0.1) p.marche += dt * 9.5 * va;
-        const pose = (d, u, bb, m, dy, i) => { const pl = u < 4.2 || u > q.L - 4.2; q.at(u, w); const y = pl ? q.y : w.y + 0.1, ch = i ? 0 : p.tombe > 0 ? Math.sin(clamp(p.tombe / 1.5, 0, 1) * Math.PI) * 3.4 : 0; d.root.position.set(w.x + n * bb * (ch ? 1.8 : 0.35), y + dy - ch, w.z - s * bb * (ch ? 1.8 : 0.35)); d.root.rotation.set(0, q.d, ch ? 0 : -bb * 0.6, 'YXZ'); const a = 0.5; posture(d, ch ? { ...POSE.pend, penche: 0 } : { hanche: 0.2, genou: 0.35, penche: bb * 0.15, regard: 0 }, t + i); if (!ch) d.legs.forEach((L, j) => { const f = m + (j ? Math.PI : 0); L.hip.rotation.x = -Math.sin(f) * a - Math.max(0, Math.cos(f)) * 0.3 * (dy ? 0 : 1); L.knee.rotation.x = Math.max(0, Math.cos(f)) * 0.8 + 0.15; L.ankle.rotation.x = -(L.hip.rotation.x + L.knee.rotation.x); }); };
-        const avC = Math.min(p.u + 8.5, q.L + 1); if (avC > p.c) { p.c = mix(p.c, avC, doux(3, dt)); p.mc = (p.mc || 0) + dt * 8; } pose(B, p.u, p.b, p.marche, p.y, 0); pose(C, p.c, Math.sin(t * 1.4) * 0.25 * (p.c > 4), p.mc || 0, 0, 1);
-        // les planches s’enfoncent sous les pas
-        q.its.forEach((it, i) => { const u = 4.7 + i * (q.L - 9.4) / (q.its.length - 1), f = Math.exp(-((u - p.u) ** 2) / 5) * (p.y > 0 ? 0 : 1) + Math.exp(-((u - p.c) ** 2) / 5); q.B.set(i, { ...it, y: it.y - f * 0.14 + Math.sin(t * 2 + i * 0.4) * 0.03, rz: Math.sin(t * 1.3 + i * 0.25) * 0.035 + p.b * 0.12 * Math.exp(-((u - p.u) ** 2) / 14) }); });
-        if (Math.random() < dt * 14) { const o = Math.sign(vent || 1); J.P.jette(B.root.position.x - n * o * 9, B.root.position.y + 1 + Math.random() * 5, B.root.position.z + s * o * 9 + (Math.random() - 0.5) * 8, n * o * 13, 0, -s * o * 13, { vie: 1.2, taille: 0.22, croit: 0, g: 0, c: [0.8, 0.95, 0.6], a: 0.7 * Math.min(1, Math.abs(vent)) }); }
-        J.jauge = sur ? p.b : 0; J.camera.suit(v.copy(B.root.position), q.d, { dist: 11, haut: 4.6, regard: 2.4, avant: 5, vite: 5, roulis: p.b * 0.05 }); son(0.12 + Math.abs(vent) * 0.3, 0); w.copy(B.root.position); w.y += 2.4; J.E.maj(dt, [w], 2.2, (r) => J.gagne(r)); if (p.u >= q.L - 0.5) { if (!p.chu && chutes === 0) J.bonus(3); chutes = 0; J.jauge = 0; etapeSuivante(); } return;
-      }
-      if (sous === 'fin') { const f = ACRO.fin, q = W.zips[2], x = f.x - Math.sin(q.yaw) * 2, zf = f.z - Math.cos(q.yaw) * 2, k = clamp(T / 0.6, 0, 1); po.forEach((g) => { g.visible = false; }); cordes.visible = false; [B, C].forEach((d, i) => { const X = x + (i ? 2.6 : 0), Z = zf - (i ? 1.5 : 0); d.root.position.set(mix(d.root.position.x, X, doux(6, dt)), mix(d.root.position.y, W.y(X, Z), k), mix(d.root.position.z, Z, doux(6, dt))); d.root.rotation.set(0, q.yaw + Math.PI * clamp(T, 0, 1) * 0.8, 0); posture(d, { hanche: 0.2, genou: 0.35, bec: Math.abs(Math.sin(t * 8)) * 0.3 }, t + i); d.model.position.y = Math.abs(Math.sin(T * 6 + i)) * 0.8 * k; }); J.camera.suit(v.copy(B.root.position), q.yaw, { dist: 13, haut: 4.5, regard: 2.5 }); son(0, 0); J.E.maj(dt, [], 1); if (T > 2.6) J.fini({}); }
-    },
-    _etat: () => ({ sous, etape, z, p }),
-  };
-}

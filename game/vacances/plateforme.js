@@ -19,7 +19,7 @@ export const FORMES = {
 // objets répétés, dessinés ensemble ; .set(i, it) en déplace un (rotation dans l’ordre lacet, tangage, roulis)
 export function lot(nom, parent, items, mats = {}, ombre = true) {
   const g = new THREE.Group(), m = new THREE.Matrix4(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), p = new V3(), s = new V3(); parent.add(g);
-  const L = pieces(nom).map((o) => { const im = new THREE.InstancedMesh(o.geo, mats[o.mat] || material(o.mat), items.length); im.castShadow = ombre && o.mat !== 'lueur'; im.receiveShadow = true; im.userData.mx = o.matrix; im.frustumCulled = items.length > 1 ? !items.vif : false; g.add(im); return im; });
+  const L = pieces(nom).map((o) => { const im = new THREE.InstancedMesh(o.geo, mats[o.mat] || material(o.mat), items.length); im.castShadow = ombre && o.mat !== 'lueur'; im.receiveShadow = true; im.userData.mx = o.matrix; im.frustumCulled = items.length > 1 && items.every((q) => q.y > -350 && (q.y || q.x || q.z) && q.y !== -99); g.add(im); return im; });
   g.set = (i, it) => { q.setFromEuler(e.set(it.rx || 0, it.ry || 0, it.rz || 0, 'YXZ')); const k = it.s ?? 1; m.compose(p.set(it.x, it.y || 0, it.z), q, s.set(k * (it.sx ?? 1), k * (it.sy ?? 1), k)); for (const im of L) { im.setMatrixAt(i, M.multiplyMatrices(m, im.userData.mx)); im.instanceMatrix.needsUpdate = true; } };
   items.forEach((it, i) => g.set(i, it)); L.forEach((im) => { im.computeBoundingSphere(); im.boundingSphere.radius += 12; }); return g;
 }

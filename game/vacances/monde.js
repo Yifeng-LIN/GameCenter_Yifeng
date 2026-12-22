@@ -81,7 +81,7 @@ const presDe = (C, x, z) => { let d = 1e9, k = 0; const S = C.CS; for (let i = 0
 const presCirc = (x, z, m = 44) => { let b = [99, 0, 0]; CIRCUITS.forEach((C, i) => { if (x < C.box[0] - m || x > C.box[2] + m || z < C.box[1] - m || z > C.box[3] + m) return; const q = presDe(C, x, z); if (q[0] < b[0]) b = [q[0], q[1], i]; }); return b; };
 // parcours dans les arbres : trois tyroliennes et deux ponts de singe
 export const ACRO = {
-  tours: [{ x: -78, z: 2, y: 60 }, { x: -238, z: -66, y: 36 }, { x: -262, z: -8, y: 36 }, { x: -206, z: 74, y: 21 }, { x: -168, z: 98, y: 21 }],
+  tours: [{ x: -78, z: 2, y: 60 }, { x: -238, z: -66, y: 36 }, { x: -262, z: -8, y: 36 }, { x: -206, z: 74, y: 21 }, { x: -168, z: 98, y: 21 }, { x: -136, z: 104, y: 21 }, { x: -110, z: 101, y: 21 }],
   fin: { x: -52, z: 102, y: 6.2 },
 };
 const enCirc = (x, z) => x > 90 && x < 380 && z > -145 && z < 100;
@@ -106,11 +106,11 @@ export function construit(scene, R) {
       h = lerp(h, y, m * (enCirc(x, z) ? smooth(-100, -145, z) : 1) * (1 - smooth(60, 120, Math.abs(x)) * smooth(-150, -90, z)));
     }
     { const [d, k, i] = presCirc(x, z), C = CIRCUITS[i], R1 = i ? 38 : 26; if (d < R1) { const t = k / C.CS.length; let y = C.sol(x, z); for (const b of C.bosses) y += 2.7 * Math.exp(-((((t - b) * C.CL) / 6.5) ** 2)); h = lerp(y, h, smooth(8.5, R1, d)); } }
-    { const [d, k] = presLuge(x, z); if (d < 26) h = lerp(ly(k, Math.max(LUGE.haut, Math.min(LUGE.bas, z))) - 1.4, h, smooth(8, 26, d)); }
+    { const [d, k] = presLuge(x, z); if (d < 26) h = lerp(ly(k, Math.max(LUGE.haut, Math.min(LUGE.bas, z))) - 3, h, smooth(8, 26, d)); }
     for (const [cx, cz, r, y] of PLATS) { const d = Math.hypot(x - cx, z - cz); if (d < r * 1.7) h = lerp(y, h, smooth(r, r * 1.7, d)); }
     // pics lointains tout autour, sauf vers la mer
     const e = Math.max(Math.abs(x), -z - 150), f = smooth(330, 760, e) * smooth(150, -30, z);
-    h += f * (30 + ridge(x * 0.0034 + 4.2, z * 0.0034 + 1.7, 3) * 300) * (1 - smooth(900, 1250, e));
+    h += f * (30 + ridge(x * 0.0034 + 4.2, z * 0.0034 + 1.7, 3) * 300) * (1 - smooth(900, 1250, e)) * smooth(12, 70, presLuge(x, z)[0]);
     // plage puis fond de la mer, et l’île
     const s = z - RIVAGE + (noise(x * 0.03, 4) - 0.5) * 12 + (noise(x * 0.11, z * 0.05) - 0.5) * 2;
     if (s > -34) h = lerp(h, Math.max(-7, s < 0 ? -0.35 - s * 0.055 : -0.35 - s * 0.075), smooth(-34, -16, s));
@@ -230,12 +230,12 @@ export function construit(scene, R) {
   // ---------- tyroliennes ----------
   const A = ACRO.tours, corde = new THREE.MeshStandardMaterial({ color: 0x2a2d31, roughness: 0.5, metalness: 0.5 }); W.zips = []; W.ponts = [];
   const vers = [Math.atan2(A[1].x - A[0].x, A[1].z - A[0].z), 0, 0, 0, 0];
-  vers[1] = Math.atan2(A[2].x - A[1].x, A[2].z - A[1].z); vers[2] = Math.atan2(A[3].x - A[2].x, A[3].z - A[2].z); vers[3] = Math.atan2(A[4].x - A[3].x, A[4].z - A[3].z); vers[4] = Math.atan2(ACRO.fin.x - A[4].x, ACRO.fin.z - A[4].z);
+  vers[1] = Math.atan2(A[2].x - A[1].x, A[2].z - A[1].z); vers[2] = Math.atan2(A[3].x - A[2].x, A[3].z - A[2].z); vers[3] = Math.atan2(A[4].x - A[3].x, A[4].z - A[3].z); for (const i of [4, 5]) vers[i] = Math.atan2(A[i + 1].x - A[i].x, A[i + 1].z - A[i].z); vers[6] = Math.atan2(ACRO.fin.x - A[6].x, ACRO.fin.z - A[6].z);
   A.forEach((t, i) => { const g = land.at(t.x, t.z), n = Math.max(1, Math.round((t.y - g) / 6)), h = (t.y - 0.5 - g + 0.6) / n; t.ry = i === 1 ? (vers[0] + vers[1]) / 2 : i === 3 ? (vers[2] + vers[3]) / 2 : vers[i]; for (let k = 0; k < n; k++) { const q = place('pieds', root, t.x, g - 0.6 + k * h, t.z, { ry: t.ry }); q.scale.y = h / 6; } place('perchoir', root, t.x, t.y, t.z, { ry: t.ry }); collide(t.x, t.z, 4); });
   const HC = 7.4;                                  // hauteur du câble au-dessus du plancher
   const zip = (a, b, sag, nom) => { const p0 = new V3(a.x, a.y + HC, a.z), p1 = new V3(b.x, b.y + (b === ACRO.fin ? 0 : HC), b.z), L = p0.distanceTo(p1), at = (t, o) => o.set(lerp(p0.x, p1.x, t), lerp(p0.y, p1.y, t) - sag * 4 * t * (1 - t), lerp(p0.z, p1.z, t)), pts = Array.from({ length: 33 }, (_, i) => at(i / 32, new V3())); const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, 0.07, 5), corde); m.userData.seul = true; root.add(m); W.zips.push({ p0, p1, L, sag, at, nom, yaw: Math.atan2(p1.x - p0.x, p1.z - p0.z) }); };
-  zip(A[0], A[1], 6, 'La Grande Descente'); zip(A[2], A[3], 4, 'La Forêt'); zip(A[4], ACRO.fin, 3, 'La Plage');
-  { const f = ACRO.fin, g = land.at(f.x + 6, f.z), ry = Math.atan2(f.x - A[4].x, f.z - A[4].z), k = 5.5, X = f.x + Math.sin(ry) * k, Z = f.z + Math.cos(ry) * k; for (const s of [-1, 1]) { const q = place('pieds', root, X + Math.cos(ry) * s * 4.4, g - 0.4, Z - Math.sin(ry) * s * 4.4, { ry }); q.scale.set(0.16, 1.5, 0.16); } const b = place('pieds', root, X, g, Z, { ry }); b.visible = false; P('matelas', X - Math.sin(ry) * 1.4, Z - Math.cos(ry) * 1.4, { ry: ry + Math.PI }); collide(X, Z, 3.6); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 11, 10), material('rondin')); c.rotation.set(0, ry, Math.PI / 2, 'YXZ'); c.position.set(f.x + Math.sin(ry) * 5, g + 8.4, f.z + Math.cos(ry) * 5); root.add(c); }
+  zip(A[0], A[1], 6, 'La Grande Descente'); zip(A[2], A[3], 4, 'La Forêt'); zip(A[6], ACRO.fin, 1.5, 'La Plage');
+  { const f = ACRO.fin, g = land.at(f.x + 6, f.z), ry = Math.atan2(f.x - A[6].x, f.z - A[6].z), k = 5.5, X = f.x + Math.sin(ry) * k, Z = f.z + Math.cos(ry) * k; for (const s of [-1, 1]) { const q = place('pieds', root, X + Math.cos(ry) * s * 4.4, g - 0.4, Z - Math.sin(ry) * s * 4.4, { ry }); q.scale.set(0.16, 1.5, 0.16); } const b = place('pieds', root, X, g, Z, { ry }); b.visible = false; P('matelas', X - Math.sin(ry) * 1.4, Z - Math.cos(ry) * 1.4, { ry: ry + Math.PI }); collide(X, Z, 3.6); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 11, 10), material('rondin')); c.rotation.set(0, ry, Math.PI / 2, 'YXZ'); c.position.set(f.x + Math.sin(ry) * 5, g + 8.4, f.z + Math.cos(ry) * 5); root.add(c); }
   const pont = (a, b) => { const y = a.y, d = Math.atan2(b.x - a.x, b.z - a.z), L = Math.hypot(b.x - a.x, b.z - a.z), s = Math.sin(d), c = Math.cos(d), n = Math.floor((L - 8.4) / 1.05), at = (u, o) => o.set(a.x + s * u, y - 0.15 - Math.sin(Math.max(0, Math.min(1, (u - 4.2) / (L - 8.4))) * Math.PI) * 2.2, a.z + c * u), its = [], v = new V3(); for (let i = 0; i < n; i++) { const u = 4.7 + i * (L - 9.4) / (n - 1); at(u, v); its.push({ x: v.x, y: v.y, z: v.z, ry: d }); } const B = batch('planchette', root, its); for (const k of [-1, 1]) for (const h of [0, 2.1]) { const pts = Array.from({ length: 15 }, (_, i) => { at(4 + i / 14 * (L - 8), v); return new V3(v.x + c * k * 1.35, v.y + h, v.z - s * k * 1.35); }); const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, 0.06, 5), material('corde')); m.castShadow = true; root.add(m); }
     { const pos = []; for (let i = 0; i < n; i += 2) { const u = 4.7 + i * (L - 9.4) / (n - 1); at(u, v); for (const k of [-1, 1]) pos.push(new V3(v.x + c * k * 1.35, v.y, v.z - s * k * 1.35), new V3(v.x + c * k * 1.35, v.y + 2.1, v.z - s * k * 1.35)); } root.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pos), new THREE.LineBasicMaterial({ color: 0xb89a68 }))); }
     W.ponts.push({ a, b, L, d, at, y, B, its }); };

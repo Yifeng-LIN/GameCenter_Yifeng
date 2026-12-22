@@ -159,7 +159,7 @@ for i in range(K):
         a, c = prof_(u); x, y = math.sin(a) * 10.5, 2.2 + math.cos(a) * 10.5
         P_.append([(x, y + h * math.cos(a), z * c - .3) for z, h in ((.5, 0), (.42, .42), (.1, .62), (-.3, .3), (-.5, 0), (-.2, -.02), (.2, -.03))])
     n.loft(P_, 'tissu2', close=True, col=[C(0xff7a1a), C(0xffd23f), C(0xf4f3ee)][i % 3] if 4 < i < 17 else C(0xe5383b))
-for i in range(0, 11): u = i / 10; a, c = prof_(u); [n.tube([((-.45 if u < .5 else .45), 0, 0), (math.sin(a) * 10.4, 2.2 + math.cos(a) * 10.4, z * c - .3)], .022, 'peint', 4, col=BLANC) for z in (.35, -.3)]
+for i in range(0, 11): u = i / 10; a, c = prof_(u); [n.tube([((-.45 if u < .5 else .45), 0, 0), (math.sin(a) * 10.4, 2.2 + math.cos(a) * 10.4, z * c - .3)], .012, 'peint', 4, col=BLANC) for z in (.35, -.3)]
 n = obj('anneau'); n.torus(0, 0, 0, 5.2, .38, 'gonfle', 44, 10, rx=PI / 2, col=C(0xffb703)); [n.torus(0, 0, 0, 5.2, .43, 'gonfle', 4, 10, rx=PI / 2, a0=TAU * i / 8, a1=TAU * i / 8 + .35, col=BLANC) for i in range(8)]
 n = obj('igloo', True, False)
 for k in range(5):

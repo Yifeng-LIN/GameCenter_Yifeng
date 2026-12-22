@@ -32,7 +32,7 @@ export async function charge(canvas, avance = () => {}) {
   const AMB = {
     jour: { soleil: [43, 215], c: 0xffe9c4, i: 3.7, h: [0xdff3ff, 0x6f9a52, 0.12], f: 0x9cc6ea, fs: 0xffdfa8, p: [0.0009, 0.006, 40, 0.92], env: 0.95, exp: 0.92, rayons: 0.4, sat: 1.1, sol: 0x8f9f78, halo: 1, gain: 1 },
     soir: { soleil: [21, 236], c: 0xffa862, i: 4.6, h: [0xffd9c4, 0x9a7a5c, 0.6], f: 0xe9a98c, fs: 0xffa04e, p: [0.0012, 0.006, 40, 0.92], env: 0.95, exp: 1.0, rayons: 0.75, sat: 1.14, sol: 0x9a7a62, halo: 1.1, gain: 1, ciel: ['soir', '#9d9ad8', '#ffb48c', false] },
-    nuit: { soleil: [46, 168], c: 0xa9c2ff, i: 2.1, h: [0x86a6ff, 0x2c3a5c, 0.75], f: 0x1d3158, fs: 0x35528c, p: [0.0011, 0.006, 40, 0.92], env: 1.5, exp: 1.12, rayons: 0.12, sat: 1.06, sol: 0x33425e, halo: 0.34, gain: 1, ciel: ['nuit', '#101a44', '#2a4680', true] },
+    nuit: { soleil: [46, 168], c: 0xa9c2ff, i: 2.1, h: [0x8fadff, 0x34436a, 1.0], f: 0x1d3158, fs: 0x35528c, p: [0.0011, 0.006, 40, 0.92], env: 1.5, exp: 1.12, rayons: 0.12, sat: 1.06, sol: 0x33425e, halo: 0.34, gain: 1, ciel: ['nuit', '#101a44', '#2a4680', true] },
     grotte: { soleil: [62, 200], c: 0xbcd4ff, i: 1.5, h: [0x9ab8ff, 0x5a4a78, 1.15], f: 0x0d1226, fs: 0x141c3a, p: [0.009, 0.0001, 6, 0.97], env: 0.5, exp: 1.15, rayons: 0, sat: 1.12, sol: 0x33425e, halo: 0, gain: 0.02, ciel: ['nuit', '#101a44', '#2a4680', true] },
   };
   let actuelle = 'jour'; const ambiance = (nom = 'jour') => { if (nom === actuelle) return; actuelle = nom; const a = AMB[nom]; R.setSun(...a.soleil); off.copy(R.sunDir).multiplyScalar(130); sun.color.set(a.c); sun.intensity = a.i; hemi.color.set(a.h[0]); hemi.groundColor.set(a.h[1]); hemi.intensity = a.h[2]; U.uFogCol.value.set(a.f); U.uFogSun.value.set(a.fs); U.uFogP.value.fromArray(a.p); R.skyU.tSky.value = a.ciel ? ciel(...a.ciel) : JOUR; R.skyU.uGain.value = a.gain; R.skyU.uHaze.value = a.halo; R.envGround.material.color.set(a.sol); R.envI = a.env; R.updateEnv(); scene.environmentIntensity = a.env; R.r.toneMappingExposure = a.exp; R.rays = a.rayons; R.saturation = a.sat; jourP.value = { jour: 1, soir: 0.85, nuit: 0.5, grotte: 0.5 }[nom]; };
@@ -46,6 +46,6 @@ export async function charge(canvas, avance = () => {}) {
   for (const d of [bleuet, citron]) { scene.add(d.root); d.ring.visible = false; }
   // l’ombre suit ce que l’on regarde, par petits pas pour ne pas trembler
   const f = new THREE.Vector3(), soleil = (p) => { f.set(Math.round(p.x / pas) * pas, Math.round(p.y / pas) * pas, Math.round(p.z / pas) * pas); sun.target.position.copy(f); sun.position.copy(f).add(off); };
-  const image = (dt, t, focus, libre = true) => { U.uTime.value = t; if (libre) U.uHero.value.copy(focus); else U.uHero.value.set(focus.x, -999, focus.z); for (const a of W.anim) a(dt, t); soleil(focus); grass.update(camera, [bleuet, citron], focus); updateFlora(camera); };
+  const image = (dt, t, focus, libre = true) => { U.uTime.value = t; if (libre) U.uHero.value.copy(focus); else U.uHero.value.copy(camera.position).setY(camera.position.y - 0.5); for (const a of W.anim) a(dt, t); soleil(focus); grass.update(camera, [bleuet, citron], focus); updateFlora(camera); };
   return { ambiance, get moment() { return actuelle; }, scene, camera, R, W, sun, grass, bleuet, citron, image, cadre, fit };
 }
