@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { Land, makeWater, makeRoad } from '../js/gfx/land.js';
 import { ridge, noise, fbm, smooth, lerp, rng, tex, matTex, share } from '../js/gfx/shared.js';
 import { scatter, place, batch, addMats, material } from '../js/gfx/flora.js';
+import { FETE, parc, pres as presFete, presTrain } from './manege.js';
 import '../js/gfx/town.js';
 
 const V3 = THREE.Vector3, TAU = Math.PI * 2;
@@ -90,7 +91,7 @@ export function construit(scene, R) {
   const W = { col: [], anim: [] }, root = new THREE.Group(); scene.add(root); W.root = root;
   const collide = (x, z, r) => W.col.push({ x, z, r });
   const chemin = (pts) => new THREE.CatmullRomCurve3(pts.map(([x, z]) => new V3(x, 0, z)), false, 'centripetal').getSpacedPoints(Math.max(20, Math.round(pts.reduce((s, p, i) => s + (i ? Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), 0) / 1.2)));
-  const routes = [chemin([[0, 4], [2, -16], [-3, -34], [0, -50]]), chemin([[16, 18], [44, 10], [76, 16], [106, 8]]), chemin([[0, 36], [-3, 54], [3, 74], [0, 94]]), chemin([[-16, 20], [-34, 26], [-54, 16], [-68, 12]])];
+  const routes = [chemin([[0, 4], [2, -16], [-3, -34], [0, -50]]), chemin([[16, 18], [44, 10], [76, 16], [106, 8]]), chemin([[0, 36], [-3, 54], [3, 74], [0, 94]]), chemin([[-16, 20], [-34, 26], [-54, 16], [-68, 12]]), chemin([[60, 13], [63, 22], [69, 33], [76, 46]])];
 
   // ---------- terrain ----------
   const relief = (x, z, clear) => {
@@ -118,7 +119,7 @@ export function construit(scene, R) {
     { const j = Math.hypot(x - SINGES.x, z - SINGES.z) + (noise(x * 0.04 + 3, z * 0.04) - 0.5) * 16; if (j < SINGES.r + 6) h = Math.max(h, lerp(6.5, -5, smooth(18, SINGES.r + 4, j)) + (fbm(x * 0.05, z * 0.05, 3) - 0.4) * 5 * smooth(SINGES.r, 40, j)); }
     return h;
   };
-  const PLATS = [[0, 20, 24, 2.6], [0, -52, 13, 3], [0, PISTE.haut - 8, 15, 145], [112, 8, 13, 3.2], [-78, 6, 11, 2.7], [84, -80, 17, 4]];
+  const PLATS = [[0, 20, 24, 2.6], [0, -52, 13, 3], [0, PISTE.haut - 8, 15, 145], [112, 8, 13, 3.2], [-78, 6, 11, 2.7], [84, -80, 17, 4], [FETE.x, FETE.z, FETE.r, FETE.y]];
   const land = W.land = new Land(root, {
     cx: 0, cz: -150, half: 420, step: 2.8, far: 1500, roads: routes, roadW: 3.4, keep: PLATS.map(([x, z, r]) => [x, z, r]), details: ['herbe', 'sable', 'roche'], tall: 0.85, height: relief,
     color(x, z, h, ny, clear, road, o) {
@@ -213,15 +214,18 @@ export function construit(scene, R) {
   { P('tribune', 101, 30, { ry: Math.PI / 2 - 0.1, r: 0 }); for (const dz of [-5, 0, 5]) collide(99, 30 + dz, 3.4);
     for (const [x, z] of [[232, -20], [236, -23], [228, -24], [290, 14], [294, 10], [172, -30]]) { put('foin', { x, y: land.at(x, z), z, s: 1, ry: x }); collide(x, z, 1.6); } }
 
+  land.mow([[FETE.piste.x, FETE.piste.z, 16], [FETE.manege.x, FETE.manege.z, 7.5], [FETE.roue.x, FETE.roue.z, 9], [70, 83, 5], [79, 83, 5], [88, 83, 5]].map(([x, z, r]) => ({ box: [x - r, z - r, x + r, z + r], in: (a, b) => Math.hypot(a - x, b - z) < r })));
+  W.fete = parc(root, { P, collide, sol: (x, z) => land.at(x, z), anim: W.anim, peinture });
+
   // ---------- plage, mer, île ----------
   W.ponton = P('embarcadere', 0, 122, { y: 0 }); const surPonton = W.surPonton = (x, z) => Math.abs(x) < 2.5 && z > 100 && z < 139.6;
   W.marche = (x, z) => surPonton(x, z) ? Math.max(1.65, land.at(x, z)) : land.at(x, z);
-  const r = rng(31), libre = (x, z, m) => routes.every((R2) => R2.every((q) => (q.x - x) ** 2 + (q.z - z) ** 2 > m * m)) && W.col.every((c) => (c.x - x) ** 2 + (c.z - z) ** 2 > (c.r + m * 0.6) ** 2);
+  const r = rng(31), libre = (x, z, m) => !presFete(x, z, 1) && !presTrain(x, z) && routes.every((R2) => R2.every((q) => (q.x - x) ** 2 + (q.z - z) ** 2 > m * m)) && W.col.every((c) => (c.x - x) ** 2 + (c.z - z) ** 2 > (c.r + m * 0.6) ** 2);
   for (let i = 0, n = 0; i < 900 && n < 54; i++) { const x = r() * 560 - 280, z = 74 + r() * 22 + (r() < 0.2 ? 8 : 0); if (!libre(x, z, 5) || presCirc(x, z, 14)[0] < 14 || Math.abs(x) < 7 || Math.hypot(x - ACRO.fin.x, z - ACRO.fin.z) < 16 || x < -40 && x > -180 && z > 92) continue; const s = 0.85 + r() * 0.4; put('palmier' + (1 + Math.floor(r() * 3)), { x, y: land.at(x, z) - 0.15, z, s, ry: r() * TAU }); collide(x, z, 0.6); n++; }
   for (let i = 0, n = 0; i < 400 && n < 17; i++) { const x = (r() < 0.5 ? -1 : 1) * (10 + r() * 105), z = 99 + r() * 10; if (!libre(x, z, 5.5) || Math.hypot(x - ACRO.fin.x, z - ACRO.fin.z) < 15 || x > -170 && x < -60) continue; const k = 1 + n % 3; P('parasol' + k, x, z, { ry: r() * 6 }); P('transat', x + 2.6, z + 0.6, { ry: Math.PI + Math.PI + 0.2 }); P('serviette' + (1 + n % 2), x - 2.7, z + 0.8, { ry: 0.3 - r() * 0.6, dy: 0.02 }).rotation.x = 0.055; collide(x, z, 0.5); collide(x + 2.6, z + 0.6, 1.1); n++; }
   P('montgolfiere', -27, 80, { ry: 0.6, r: 1.8 }); P('radeau', 66, 121, { y: 0.1, ry: 0.4 }); { const y = land.at(-102, -63); P('portailroc', -102, -63, { y: y - 0.4, ry: 0.6, s: 1.25 }); const m = P('meule', -106.5, -60.5, { y: y + 3.4, ry: 0.6, s: 1.1 }); void m; for (const [x, z, k, h] of [[-109, -68, 5.2, 0], [-103, -72, 6, 0], [-97, -70, 4.6, 0], [-112, -61, 3.4, 0], [-94, -65, 2.6, 0], [-105, -67, 3, 8]]) { P('roche' + (1 + (Math.round(-x) % 3)), x, z, { dy: h - 1, s: k, ry: x, r: h ? 0 : k * 1.05 }); } const n = new THREE.Mesh(new THREE.CircleGeometry(4.4, 24), new THREE.MeshBasicMaterial({ color: 0x070a16 })); n.position.set(-102.6, y + 3.6, -63.9); n.rotation.y = 0.6; root.add(n); collide(-102, -64, 3.4); P('lanterne', -96.5, -60, { ry: 2.4 }); P('cristal', -107.5, -57.5, { s: 0.9 }); }
   P('chateau', 14, 109, { r: 2 }); P('ballon', -11, 106, { dy: 0.8 }); [[0xf26a2a, 34], [0x20a0c8, 36.2], [0xf2c02a, 38.4]].forEach(([c, x], i) => { const g = P('surf', x, 96, { mats: { carros: peinture(c) } }); g.rotation.set(-0.12, 0.1 * i, 0.05 * i); });
-  ['cabineplage', 'cabineplage', 'cabineplage'].forEach((n, i) => P(n, 48 + i * 6, 88, { ry: Math.PI * 0 + 0.0, r: 2.4 }));
+  ['cabineplage', 'cabineplage', 'cabineplage'].forEach((n, i) => P(n, 36 + i * 6, 89, { ry: Math.PI * 0 + 0.0, r: 2.4 }));
   const iy = land.at(ILE.x, ILE.z); P('phare', ILE.x, ILE.z, { y: iy, s: 1.7 }); for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.4, d = 11 + (i % 3) * 3.4, x = ILE.x + Math.cos(a) * d, z = ILE.z + Math.sin(a) * d; put('palmier' + (1 + i % 3), { x, y: land.at(x, z) - 0.1, z, s: 0.9 + (i % 3) * 0.15, ry: a }); }
   for (let i = 0; i < 12; i++) { const a = i * 0.55, d = 24 + (i % 4) * 2.4, x = ILE.x + Math.cos(a) * d, z = ILE.z + Math.sin(a) * d; put('rochem' + (1 + i % 3), { x, y: land.at(x, z) - 0.4, z, s: 0.6 + (i % 3) * 0.4, ry: a }); }
   W.chalut = P('chalutier', -92, 330, { y: -0.5, ry: 1 }); W.barque = P('barque', 8, 122, { y: -0.3, ry: 0.2 });

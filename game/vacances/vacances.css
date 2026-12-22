@@ -63,3 +63,20 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 9px;border-radius:8px;backg
 @media (max-height:520px){.c{padding:16px 20px}.c h2{font-size:25px;margin-bottom:8px}.c p,.sais{font-size:17px!important;margin-bottom:10px;padding-block:8px}.c button{padding:9px 16px;font-size:18px}.med>b{font-size:58px}.med{margin-bottom:8px}.med div{font-size:18px}.lieux{gap:8px;margin-bottom:10px}.titre .c h1{font-size:48px}.cmd{gap:6px 14px;font-size:17px}}
 @media (max-width:520px){.lieux{grid-template-columns:1fr}.c .b button{flex:1 1 100%;text-align:center}}
 @media (max-width:1050px){#barre{font-size:15px;gap:10px}}
+
+/* appareil photo de la grande roue */
+#viseur{position:fixed;left:50%;top:50%;width:min(56vh,62vw);height:min(40vh,46vw);transform:translate(-50%,-50%);pointer-events:none;display:none}
+#viseur.on{display:block}.ecran #viseur{display:none}
+#viseur i{position:absolute;width:22%;height:26%;border:6px solid #fff;border-radius:6px;filter:drop-shadow(0 2px 3px #0008)}
+#viseur i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}#viseur i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}#viseur i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}#viseur i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+#viseur.ok i{border-color:#ffd23f}
+#viseur::before,#viseur::after{position:absolute;top:50%;transform:translateY(-50%);font-size:64px;line-height:1;color:#ffd23f;text-shadow:0 3px 6px #0009}
+#viseur[data-v=g]::before{content:'◀';right:112%;animation:bat .7s infinite}#viseur[data-v=d]::after{content:'▶';left:112%;animation:bat .7s infinite}
+#eclair{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}#eclair.on{animation:eclair .45s ease-out}@keyframes eclair{0%{opacity:.85}100%{opacity:0}}
+
+.c:has(.lieux){max-width:min(1000px,96vw)}
+.c .x.x{position:sticky;top:0;float:right;z-index:2;width:52px;height:52px;padding:0;border-radius:50%;font-size:24px;line-height:1;text-align:center!important;margin:-10px -10px -44px 10px;box-shadow:0 0 0 6px #fffdf7}
+@media (min-width:700px){.lieux{grid-template-columns:1fr 1fr 1fr}}
+@media (max-width:900px) and (min-width:700px){.lieux button{padding:8px 10px;font-size:17px;gap:8px;text-align:left}.lieux button i{font-size:26px}.lieux button em{font-size:18px}}
+@media (max-width:520px){.c:has(.lieux) .b button{flex:1 1 40%}.lieux button{padding-block:9px}}
+@media (max-height:520px){.c .x.x{width:44px;height:44px;margin:-8px -8px -38px 8px}.niv{gap:8px}.niv button{padding-block:6px}}
