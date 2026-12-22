@@ -232,7 +232,7 @@ export function construit(scene, R) {
     }
     for (let i = 0, m = 0; i < 6000 && m < 190; i++) { const x = r() * 720 - 360, z = r() * 200 - 115; if (z > 84 || Math.hypot(x, z - 20) < 22 || !libre(x, z, 5) || enCirc(x, z) && near(x, z)[0] < 13 || z < -44 && Math.abs(x) < 90) continue; put(r() < 0.5 ? 'buisson1' : 'buisson2', { x, y: land.at(x, z) - 0.1, z, s: 0.7 + r() * 0.6, ry: r() * TAU, c: c().setHSL(0.24 + r() * 0.08, 0.45, 0.24 + r() * 0.1) }); collide(x, z, 0.6); m++; }
     for (let i = 0, m = 0; i < 6000 && m < 170; i++) { const x = r() * 760 - 380, z = r() * 680 - 560, y = land.at(x, z); if (z > 110 || Math.hypot(x, z - 20) < 34 || !libre(x, z, 6) || enCirc(x, z) && near(x, z)[0] < 14 || z < -44 && Math.abs(x - pisteX(z)) < 30 || y < 6 && r() < 0.7) continue; const s = 0.6 + r() * 1.6; put('roche' + (1 + Math.floor(r() * 3)), { x, y: y - 0.2 * s, z, s, ry: r() * TAU }); collide(x, z, 1.4 * s); m++; }
-    for (const k in T) scatter(root, k, T[k], { near: /neige/.test(k) ? 85 : /palmier/.test(k) ? 200 : 62, far: /banc|jardin|lampa/.test(k) ? 170 : 700 });
+    for (const k in T) scatter(root, k, T[k], { near: /neige/.test(k) ? 48 : /palmier/.test(k) ? 200 : /banc|jardin|lampa/.test(k) ? 62 : 46, far: /banc|jardin|lampa/.test(k) ? 170 : 700 });
   }
   // obstacles rangés par carrés de 12 m, pour des collisions rapides
   const G = new Map(), key = (i, j) => i * 4096 + j; for (const c of W.col) { const e = c.r + 2; for (let i = Math.floor((c.x - e) / 12); i <= Math.floor((c.x + e) / 12); i++) for (let j = Math.floor((c.z - e) / 12); j <= Math.floor((c.z + e) / 12); j++) { const k = key(i + 999, j + 999); if (!G.has(k)) G.set(k, []); G.get(k).push(c); } }
