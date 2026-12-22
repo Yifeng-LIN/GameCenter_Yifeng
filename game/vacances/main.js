@@ -2,7 +2,10 @@
 import * as THREE from 'three';
 import { charge } from './scene.js';
 import { Particules, Etoiles, posture, mix, doux, ecart, clamp, confetti, reveilleSon, son } from './effets.js';
-import { ski, auto, bateau, acro } from './jeux.js';
+import { ski, auto, bateau } from './jeux.js';
+import { acro } from './arbres.js';
+import { iles, grotte, singes } from './mondes.js';
+import { luge, parapente, boules } from './neige.js';
 import { VILLAGE } from './monde.js';
 import { pollInput, players, keyLabel, initKeyLabels } from '../js/input.js';
 import { touchState, IS_TOUCH } from '../js/touch.js';
@@ -12,7 +15,8 @@ import { makeNPC } from '../js/npc.js';
 const $ = (id) => document.getElementById(id), V3 = THREE.Vector3, body = document.body;
 if (IS_TOUCH) body.classList.add('tactile');
 body.classList.add('ecran');
-let sauve = { med: {}, temps: {}, etoiles: {}, cachees: [] }; try { sauve = { ...sauve, ...JSON.parse(localStorage.getItem('vacances.save') || '{}') }; } catch (e) { /* première partie */ }
+let sauve = { med: {}, temps: {}, etoiles: {}, cachees: [], niv: {} }; try { sauve = { ...sauve, ...JSON.parse(localStorage.getItem('vacances.save') || '{}') }; } catch (e) { /* première partie */ }
+if (!sauve.niv || !Object.keys(sauve.niv).length) { sauve.niv = {}; for (const k in sauve.med) sauve.niv[k] = [sauve.med[k], 0, 0]; } // anciennes parties : un seul niveau
 const garde = () => { try { localStorage.setItem('vacances.save', JSON.stringify(sauve)); } catch (e) { /* rien */ } };
 
 const G = await charge($('view'), (k) => { $('voile').querySelector('u').style.width = 6 + k * 90 + '%'; });
@@ -20,12 +24,12 @@ const { W, R, camera, bleuet: B, citron: C, scene } = G;
 
 // ---------- caméra : suit le caneton ; la souris ou le doigt la tourne ----------
 const cam = { yaw: Math.PI, pitch: 0.3, zoom: 1, dy: 0, dp: 0, calme: 9, pos: new V3(0, 30, 90), but: new V3(), saute: true, tremble: 0, ro: 0,
-  suit(p, yaw, { dist = 12, haut = 5, regard = 2.4, avant = 0, fov = 50, vite = 6, roulis = 0 } = {}, dt = pas) {
+  suit(p, yaw, { dist = 12, haut = 5, regard = 2.4, avant = 0, fov = 50, vite = 6, roulis = 0, libre = false } = {}, dt = pas) {
     this.calme += dt; if (this.calme > 1.6) { this.dy *= Math.exp(-dt * 2.2); this.dp *= Math.exp(-dt * 2.2); }
     const a = yaw + this.dy, d = dist * this.zoom, h = clamp(haut * this.zoom + this.dp * d, -1, d * 1.6), s = Math.sin(a), k = Math.cos(a), f = 1 - Math.min(1, Math.abs(this.dy));
     // l’angle tourne en douceur, la distance reste ferme : pas d’image qui traîne
     if (this.saute) { this.ya = a; this.hc = h; this.dc = d; this.py = p.y; } this.ya += ecart(a - this.ya) * doux(vite, dt); this.hc = mix(this.hc, h, doux(8, dt)); this.dc = mix(this.dc, d, doux(5, dt)); this.py = mix(this.py, p.y, doux(14, dt)); void s; void k;
-    const S = Math.sin(this.ya), K = Math.cos(this.ya); this.pos.set(p.x - S * this.dc, this.py + this.hc, p.z - K * this.dc); const sol = Math.max(0.4, W.y(this.pos.x, this.pos.z)) + 1.1; if (this.pos.y < sol) this.pos.y = sol;
+    const S = Math.sin(this.ya), K = Math.cos(this.ya); this.pos.set(p.x - S * this.dc, this.py + this.hc, p.z - K * this.dc); const sol = libre ? -1e9 : Math.max(0.4, W.y(this.pos.x, this.pos.z)) + 1.1; if (this.pos.y < sol) this.pos.y = sol;
     const b = new V3(p.x + S * avant * f, this.py + regard, p.z + K * avant * f); if (this.saute) this.but.copy(b); this.but.lerp(b, doux(18, dt)); if (this.saute) this.but.copy(b); this.saute = false;
     this.tremble = Math.max(0, this.tremble - dt); const q = this.tremble * 0.9; camera.position.set(this.pos.x + (Math.random() - 0.5) * q, this.pos.y + (Math.random() - 0.5) * q, this.pos.z + (Math.random() - 0.5) * q); camera.lookAt(this.but); this.ro = mix(this.ro, roulis, doux(5, dt)); camera.rotateZ(this.ro); G.cadre.fov = mix(G.cadre.fov, fov, doux(4, dt)); const F = G.cadre.fov + (camera.aspect < 1 ? 16 : 0); if (Math.abs(F - camera.fov) > 0.05) { camera.fov = F; camera.updateProjectionMatrix(); }
   } };
@@ -33,7 +37,7 @@ let pas = 0.016;
 
 // ---------- affichage ----------
 let msgT = 0, fin = false; const J = {
-  G, W, camera: cam, P: new Particules(scene), E: new Etoiles(scene, 90), cible: new V3(0, -99, 0), get tactile() { return IS_TOUCH || souris.mode; }, temps: 0, chrono: false, score: 0, jauge: 0, tour: '', place: 0,
+  G, W, camera: cam, P: new Particules(scene), E: new Etoiles(scene, 90), cible: new V3(0, -99, 0), get tactile() { return IS_TOUCH || souris.mode; }, temps: 0, chrono: false, score: 0, niv: 0, jauge: 0, tour: '', place: 0,
   msg(t, s = 1.6) { $('msg').textContent = t; $('msg').classList.add('on'); msgT = s; },
   gros(t) { const e = $('gros'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); },
   gagne(p) { this.score++; sfx.good(); this.P.boum(p.x, p.y, p.z, 10, { vie: 0.6, taille: 0.4, croit: 0, g: 4, c: [1, 0.8, 0.15], a: 1 }, 6); if (IS_TOUCH && this.score % 5 === 0) this.msg(`⭐ ${this.score}`, 0.8); },
@@ -41,12 +45,18 @@ let msgT = 0, fin = false; const J = {
   fondu(f) { $('voile').classList.add('vide'); $('voile').classList.remove('non'); setTimeout(() => { f(); setTimeout(() => $('voile').classList.add('non'), 80); }, 360); },
   fini(r) { if (fin) return; fin = true; resultat(r); },
 };
-const A = { ski: ski(J), auto: auto(J), bateau: bateau(J), acro: acro(J) };
+const A = { ski: ski(J), auto: auto(J), bateau: bateau(J), acro: acro(J), iles: iles(J), grotte: grotte(J), singes: singes(J), luge: luge(J), parapente: parapente(J), boules: boules(J) };
 const LIEUX = [
-  { id: 'ski', ic: '⛷️', nom: 'La Descente', x: -4, z: -47, np: 'penguin', nx: -7.5, nz: -44, arr: [-1, -38, Math.PI], sais: 'Accroupi en boule, tu vas plus vite : l’air glisse mieux autour de toi. Les champions de ski font pareil !', best: 0 },
-  { id: 'auto', ic: '🏎️', nom: 'La Course de 4x4', x: 108, z: 7, np: 'fox', nx: 104, nz: 11, arr: [98, 11, Math.PI / 2], sais: 'Les gros crampons des pneus s’enfoncent dans la terre et la poussent en arrière. C’est comme ça que le 4x4 avance !', best: 5 },
-  { id: 'bateau', ic: '🚤', nom: 'La Balade en vedette', x: 0, z: 134, np: 'seal', nx: -1.4, nz: 137.6, arr: [0, 112, 0], sais: 'Dans un virage, la bouée part vers l’extérieur : elle voudrait continuer tout droit, et la corde la retient.', best: 16 },
-  { id: 'acro', ic: '🌲', nom: 'Le Grand Parcours', x: -69, z: 10, np: 'squirrel', nx: -66, nz: 14.5, arr: [-58, 15, -Math.PI / 2], sais: 'Sur un pont qui bouge, écarte les bras : tu tournes moins vite, et tu as le temps de te rattraper.', best: 6 },
+  { id: 'ski', niv: ['La piste des sapins, le jour', 'La combe à bosses, au coucher du soleil', 'La piste noire, la nuit, avec une boule géante'], ic: '⛷️', nom: 'La Descente', x: -4, z: -47, np: 'penguin', nx: -7.5, nz: -44, arr: [-1, -38, Math.PI], sais: 'Accroupi en boule, tu vas plus vite : l’air glisse mieux autour de toi. Les champions de ski font pareil !', best: 0 },
+  { id: 'luge', niv: ['Deux pistes de glace, le jour', 'Troncs et tas de neige, le soir', 'Trois pistes très rapides, la nuit'], ic: '🛷', nom: 'La Luge', x: -34, z: -52, np: 'rabbit', nx: -38, nz: -50, arr: [-36, -42, 3], sais: 'Dans un virage serré, la luge monte toute seule sur le bord : c’est pour ça que les pistes de glace sont creuses.', best: 6 },
+  { id: 'parapente', niv: ['De la montagne à la plage', 'Jusqu’à l’île au phare, le soir', 'La nuit, avec du vent, sur un radeau'], ic: '🪂', nom: 'Le Parapente', x: 26, z: -50, np: 'owl', nx: 30, nz: -48, arr: [24, -40, 3], sais: 'Au-dessus d’un sol chaud, l’air monte. Les parapentes et les aigles tournent dedans pour gagner de la hauteur.', best: 6 },
+  { id: 'boules', niv: ['Contre le bonhomme de neige', 'Bombes à eau sur la plage', 'La grande bataille, la nuit'], ic: '❄️', nom: 'Les Boules de neige', x: 66, z: -62, np: 'penguin', nx: 70, nz: -59.5, arr: [58, -54, 2.2], sais: 'Une boule lancée retombe toujours : plus la cible est loin, plus il faut lancer haut.', best: 0 },
+  { id: 'auto', niv: ['Le circuit du village', 'La forêt et la plage, le soir', 'Le col enneigé, la nuit'], ic: '🏎️', nom: 'La Course de 4x4', x: 108, z: 7, np: 'fox', nx: 104, nz: 11, arr: [98, 11, Math.PI / 2], sais: 'Les gros crampons des pneus s’enfoncent dans la terre et la poussent en arrière. C’est comme ça que le 4x4 avance !', best: 5 },
+  { id: 'bateau', niv: ['Le tour de l’île', 'Les rochers, au coucher du soleil', 'La mer agitée, sous la lune'], ic: '🚤', nom: 'La Balade en vedette', x: 0, z: 134, np: 'seal', nx: -1.4, nz: 137.6, arr: [0, 112, 0], sais: 'Dans un virage, la bouée part vers l’extérieur : elle voudrait continuer tout droit, et la corde la retient.', best: 16 },
+  { id: 'acro', niv: ['Le parcours du village', 'Au-dessus de la forêt, le soir', 'Au-dessus de la mer, la nuit'], ic: '🌲', nom: 'Le Grand Parcours', x: -69, z: 10, np: 'squirrel', nx: -66, nz: 14.5, arr: [-58, 15, -Math.PI / 2], sais: 'Sur un pont qui bouge, écarte les bras : tu tournes moins vite, et tu as le temps de te rattraper.', best: 6 },
+  { id: 'singes', niv: ['Mes premières lianes', 'Le grand tour, au coucher du soleil', 'La jungle, la nuit'], ic: '🐒', nom: 'L’Île aux singes', x: 60, z: 107, np: 'koala', nx: 64.5, nz: 109, arr: [56, 98, 0.5], sais: 'Les singes lâchent la liane quand elle remonte vers l’avant : c’est là qu’elle les lance le plus loin.', best: 2 },
+  { id: 'grotte', niv: ['La galerie bleue', 'La rivière violette', 'La rivière de feu'], ic: '💎', nom: 'La Grotte aux cristaux', x: -98, z: -56, np: 'mole', nx: -93, nz: -54, arr: [-90, -46, -2.4], sais: 'Un cristal grandit tout doucement, goutte après goutte. Les plus grands du monde sont plus longs qu’un autobus !', best: 6 },
+  { id: 'iles', niv: ['Les îles vertes', 'Le pays des bonbons', 'Les cubes de lumière'], ic: '☁️', nom: 'Les Îles du ciel', x: -20, z: 83, np: 'owl', nx: -16.5, nz: 80, arr: [-14, 90, -2.4], sais: 'L’air chaud est plus léger que l’air froid : c’est lui qui fait monter la montgolfière.', best: 4 },
 ];
 const MED = ['', '🥉', '🥈', '🥇'];
 
@@ -70,22 +80,25 @@ function carte(html, cls = '') { const c = $('carte'); c.className = 'on ' + cls
 const ferme = () => { $('carte').className = ''; $('carte').innerHTML = ''; document.activeElement?.blur?.(); };
 $('carte').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; sfx.click(); FAIS[b.dataset.f]?.(b.dataset.v); });
 const FAIS = {
-  jouer() { ferme(); place(0, 44, Math.PI); va('marche'); if (!Object.keys(sauve.med).length) J.msg('Va voir un rond jaune : ski, 4x4, bateau ou tyrolienne !', 5); },
+  jouer() { ferme(); place(0, 44, Math.PI); va('marche'); if (!Object.keys(sauve.med).length) J.msg('Va voir un rond jaune, ou choisis une activité dans le menu !', 5); },
+  retour() { ferme(); va('marche'); pres = null; },
   reprend() { ferme(); va(jeu ? 'jeu' : 'marche'); },
   aller(id) { ferme(); J.fondu(() => { quitte(); const l = LIEUX.find((q) => q.id === id); place(...l.arr); va('marche'); }); },
   village() { ferme(); J.fondu(() => { quitte(); place(0, 44, Math.PI); va('marche'); }); },
-  encore(id) { ferme(); lance(id); },
-  suite() { ferme(); J.fondu(() => { const f = A[jeu].fin; quitte(); place(f.x, f.z, f.yaw); va('marche'); if (LIEUX.every((l) => sauve.med[l.id]) && !sauve.fete) { sauve.fete = 1; garde(); place(0, 44, Math.PI); fete = 14; J.gros('Bravo !'); J.msg('Quatre médailles ! Le village fait la fête !', 6); sfx.win(); } }); },
+  encore(v) { const [id, n] = v.split(':'); ferme(); lance(id, +n); },
+  suite() { ferme(); J.fondu(() => { const f = A[jeu].fin; quitte(); place(f.x, f.z, f.yaw); va('marche'); if (LIEUX.every((l) => sauve.med[l.id]) && !sauve.fete) { sauve.fete = 1; garde(); place(0, 44, Math.PI); fete = 14; J.gros('Bravo !'); J.msg('Une médaille partout ! Le village fait la fête !', 6); sfx.win(); } }); },
   son() { settings.sound = !settings.sound; saveSettings(); menu(); }, qualite() { const o = ['high', 'medium', 'low'], q = o[(o.indexOf(R.quality) + 1) % 3]; R.setQuality(q); settings.quality = q; saveSettings(); menu(); }, aide, menu, accueil() { location.href = '../'; }, barre() { $('barre').classList.toggle('off'); try { localStorage.setItem('keybar_off', $('barre').classList.contains('off') ? '1' : '0'); } catch (e) { /* rien */ } },
 };
-function menu() { va('menu'); son(); carte(`<h2>${jeu ? A[jeu].nom : 'Où veux-tu aller ?'}</h2><div class="lieux">${LIEUX.map((l) => `<button data-f="aller" data-v="${l.id}"><i>${l.ic}</i>${l.nom}<em>${MED[sauve.med[l.id] || 0]}</em></button>`).join('')}</div><div class="b"><button class="p" data-f="reprend">Continuer</button><button data-f="village">Le village</button><button data-f="aide">Commandes</button><button data-f="son">${settings.sound ? '🔊 Son' : '🔇 Son coupé'}</button><button data-f="qualite">Image : ${{ high: 'belle', medium: 'moyenne', low: 'rapide' }[R.quality]}</button><button data-f="accueil">Tous les jeux</button></div>`); }
+function menu() { va('menu'); son(); carte(`<h2>${jeu ? A[jeu].nom : 'Où veux-tu aller ?'}</h2><div class="lieux">${LIEUX.map((l) => `<button data-f="aller" data-v="${l.id}"><i>${l.ic}</i>${l.nom}<em>${(sauve.niv[l.id] || []).map((q) => MED[q] || '').join('')}</em></button>`).join('')}</div><div class="b"><button class="p" data-f="reprend">Continuer</button><button data-f="village">Le village</button><button data-f="aide">Commandes</button><button data-f="son">${settings.sound ? '🔊 Son' : '🔇 Son coupé'}</button><button data-f="qualite">Image : ${{ high: 'belle', medium: 'moyenne', low: 'rapide' }[R.quality]}</button><button data-f="accueil">Tous les jeux</button></div>`); }
 function aide() { va('menu'); const k = (c) => `<kbd>${keyLabel(c)}</kbd>`; carte(`<h2>Commandes</h2><div class="cmd">${IS_TOUCH ? '<b>Pouce gauche</b><span>avancer, tourner</span><b>Bouton rond</b><span>commencer, sauter, turbo</span><b>Glisser à droite</b><span>tourner la caméra</span><b>Deux doigts</b><span>zoomer</span>' : `<span>${k('KeyW')} ${k('KeyA')} ${k('KeyS')} ${k('KeyD')} ou flèches</span><span>avancer, freiner, tourner</span><span><kbd>Espace</kbd></span><span>sauter, déraper, turbo</span><span>${k('KeyE')}</span><span>commencer une activité</span><span>Souris</span><span>clic : marcher, glisser : tourner la caméra, molette : zoom.<br>Dans une activité, garde le bouton gauche appuyé pour diriger et clique à droite pour l’action.</span><span>🎮 Manette</span><span>stick pour bouger, A pour l’action, stick droit pour la caméra</span><span>${k('KeyR')}</span><span>remettre le 4x4 sur la piste</span><span><kbd>F</kbd> <kbd>H</kbd> <kbd>Échap</kbd></span><span>plein écran, aide, menu</span>`}</div><div class="b"><button class="p" data-f="reprend">Continuer</button>${IS_TOUCH ? '' : '<button data-f="barre">Barre des touches</button>'}</div>`); }
-function lance(id) { quitte(); J.fondu(() => { jeu = id; fin = false; J.score = 0; J.temps = 0; J.chrono = false; J.tour = ''; J.place = 0; J.jauge = 0; J.cible.y = -99; EC.im.visible = false; pres = null; $('tA').classList.remove('ici'); va('jeu'); A[id].debut(); $('tA').textContent = { ski: '⤴', auto: '↪', bateau: '⚡', acro: '⤴' }[id]; }); }
-function quitte() { if (!jeu) return; A[jeu].arrete(); jeu = null; J.E.pose([]); J.cible.y = -99; J.jauge = 0; son(); EC.im.visible = true; $('hud').textContent = ''; $('tA').textContent = '⤴'; J.chrono = false; G.cadre.fov = 50; }
+const NIV = [['🟢', 'Facile'], ['🔵', 'Moyen'], ['🔴', 'Difficile']], MOMENT = ['jour', 'soir', 'nuit'];
+function choix(id) { const l = LIEUX.find((q) => q.id === id), m = sauve.niv[id] || []; va('menu'); carte(`<h2>${l.ic} ${l.nom}</h2><div class="niv">${NIV.map(([ic, nom], n) => `<button data-f="encore" data-v="${id}:${n}"${n === (m.length ? Math.max(0, m.findIndex((q) => !q)) : 0) ? ' class="p"' : ''}><i>${ic}</i><span><b>${nom}</b>${l.niv[n]}</span><em>${MED[m[n] || 0]}</em></button>`).join('')}</div><div class="b"><button data-f="retour">Retour</button></div>`); }
+function lance(id, n = 0) { quitte(); J.fondu(() => { jeu = id; J.niv = n; G.ambiance((A[id].moments || MOMENT)[n]); fin = false; J.score = 0; J.temps = 0; J.chrono = false; J.tour = ''; J.place = 0; J.jauge = 0; J.cible.y = -99; EC.im.visible = false; pres = null; $('tA').classList.remove('ici'); va('jeu'); A[id].debut(); J.E.total ||= 1; $('tA').textContent = { ski: '⤴', auto: '↪', bateau: '⚡' }[id] || '⤴'; }); }
+function quitte() { G.ambiance('jour'); if (!jeu) return; A[jeu].arrete(); jeu = null; J.E.pose([]); J.cible.y = -99; J.jauge = 0; son(); EC.im.visible = true; $('hud').textContent = ''; $('tA').textContent = '⤴'; J.chrono = false; G.cadre.fov = 50; }
 function resultat(r) {
-  const l = LIEUX.find((q) => q.id === jeu), tot = J.E.total + l.best, k = J.score / tot, m = k >= 0.72 ? 3 : k >= 0.42 ? 2 : 1, bat = !sauve.temps[jeu] || J.temps < sauve.temps[jeu]; if (bat) sauve.temps[jeu] = Math.round(J.temps * 10) / 10; sauve.med[jeu] = Math.max(sauve.med[jeu] || 0, m); sauve.etoiles[jeu] = Math.max(sauve.etoiles[jeu] || 0, J.score); garde(); sfx.win(); va('fin'); son();
+  const l = LIEUX.find((q) => q.id === jeu), tot = J.E.total + l.best, k = J.score / tot, m = k >= 0.72 ? 3 : k >= 0.42 ? 2 : 1, kt = J.niv ? jeu + J.niv : jeu, bat = !sauve.temps[kt] || J.temps < sauve.temps[kt]; if (bat) sauve.temps[kt] = Math.round(J.temps * 10) / 10; sauve.med[jeu] = Math.max(sauve.med[jeu] || 0, m); (sauve.niv[jeu] ||= [0, 0, 0])[J.niv] = Math.max(sauve.niv[jeu][J.niv] || 0, m); garde(); sfx.win(); va('fin'); son();
   const s = m < 3 ? Math.ceil(tot * (m === 2 ? 0.72 : 0.42)) - J.score : 0;
-  carte(`<div class="med"><b>${MED[m]}</b><div><h2>${['', 'Médaille de bronze', 'Médaille d’argent', 'Médaille d’or !'][m]}</h2>⭐ ${J.score} étoiles<br>⏱ ${duree(J.temps)}${bat ? ', ton record !' : `, record ${duree(sauve.temps[jeu])}`}${r.premier ? '<br>🏁 Tu arrives premier !' : r.premier === false ? '<br>🏁 Citron est arrivé premier.' : ''}</div></div><p class="sais">💡 ${l.sais}</p>${s > 0 ? `<p>Encore ${s} étoiles pour la médaille d’${m === 2 ? 'or' : 'argent'}.</p>` : ''}<div class="b"><button class="p" data-f="suite">Continuer</button><button data-f="encore" data-v="${jeu}">Rejouer</button></div>`);
+  carte(`<div class="med"><b>${MED[m]}</b><div><h2>${['', 'Médaille de bronze', 'Médaille d’argent', 'Médaille d’or !'][m]}</h2>⭐ ${J.score} étoiles<br>⏱ ${duree(J.temps)}${bat ? ', ton record !' : `, record ${duree(sauve.temps[kt])}`}${r.premier ? '<br>🏁 Tu arrives premier !' : r.premier === false ? '<br>🏁 Citron est arrivé premier.' : ''}</div></div><p class="sais">💡 ${l.sais}</p>${s > 0 ? `<p>Encore ${s} étoiles pour la médaille d’${m === 2 ? 'or' : 'argent'}.</p>` : ''}<div class="b">${J.niv < 2 ? `<button class="p" data-f="encore" data-v="${jeu}:${J.niv + 1}">Niveau suivant ${NIV[J.niv + 1][0]}</button>` : ''}<button${J.niv < 2 ? '' : ' class="p"'} data-f="suite">Continuer</button><button data-f="encore" data-v="${jeu}:${J.niv}">Rejouer</button></div>`);
 }
 const duree = (s) => (s >= 60 ? Math.floor(s / 60) + ' min ' : '') + (s % 60).toFixed(s >= 60 ? 0 : 1).replace('.', ',') + ' s';
 
@@ -106,7 +119,7 @@ function vise(x, y) { ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1
 addEventListener('keydown', (e) => { souris.mode = false; if (e.code === 'KeyF' && !e.repeat) plein(); if (e.code === 'KeyH' && !e.repeat) (etat === 'menu' ? FAIS.reprend : aide)(); });
 const plein = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch (e) { /* rien */ } };
 $('bPlein').onclick = plein; $('bMenu').onclick = () => { sfx.click(); menu(); }; if (!document.documentElement.requestFullscreen) $('bPlein').style.display = 'none';
-$('bulle').onclick = () => { if (pres) lance(pres.id); };
+$('bulle').onclick = () => { if (pres) choix(pres.id); };
 for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { unlockAudio(); reveilleSon(); }, { passive: true });
 { // joystick : il apparaît sous le pouce
   const j = $('joy'), b = $('bouton'); let id = null, cx, cy; const bouge = (x, y) => { let dx = (x - cx) / 46, dy = (y - cy) / 46; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } b.style.transform = `translate(${dx * 42}px,${dy * 42}px)`; const m = Math.hypot(dx, dy) < 0.14; touchState.x = m ? 0 : dx; touchState.y = m ? 0 : dy; };
@@ -143,7 +156,7 @@ function marche(dt) {
   // la caméra se remet peu à peu derrière le caneton quand il marche
   if (pl > 0.2 && I.y < 0.3) cam.yaw += ecart(Math.atan2(mx, mz) - cam.yaw) * dt * 0.75 * (cam.calme > 1 ? 1 : 0); cam.suit(V.copy(B.root.position), cam.yaw, { dist: 13, haut: 1 + cam.pitch * 13, regard: 3, vite: 14 }); cam.dy = cam.dp = 0;
   EC.maj(dt, [B.root.position], 2.2, (p) => { sauve.cachees.push(p.i); garde(); sfx.win(); J.P.boum(p.x, p.y, p.z, 26, confetti, 7); J.msg(`Étoile cachée : ${sauve.cachees.length} / ${CACHEES.length}`, 2); });
-  let q = null; for (const l of LIEUX) if (Math.hypot(l.x - B.pos.x, l.z - B.pos.z) < 5) q = l; if (q !== pres) { pres = q; $('bulle').classList.toggle('on', !!q); $('tA').classList.toggle('ici', !!q); if (q) { msgT = Math.min(msgT, 0.01); $('bulle').innerHTML = `${q.ic} ${q.nom} <kbd>${keyLabel('KeyE')}</kbd>`; $('tA').textContent = q.ic; sfx.move(); } else $('tA').textContent = '⤴'; } if (pres && I.ok) { const l = pres; lance(l.id); }
+  let q = null; for (const l of LIEUX) if (Math.hypot(l.x - B.pos.x, l.z - B.pos.z) < 5) q = l; if (q !== pres) { pres = q; $('bulle').classList.toggle('on', !!q); $('tA').classList.toggle('ici', !!q); if (q) { msgT = Math.min(msgT, 0.01); $('bulle').innerHTML = `${q.ic} ${q.nom} <kbd>${keyLabel('KeyE')}</kbd>`; $('tA').textContent = q.ic; sfx.move(); } else $('tA').textContent = '⤴'; } if (pres && I.ok) choix(pres.id);
 }
 const V = new V3();
 function decor(dt) {
@@ -157,17 +170,17 @@ function decor(dt) {
 // ---------- boucle ----------
 let hudT = 0; function affiche(dt) {
   if (msgT > 0 && (msgT -= dt) <= 0) $('msg').classList.remove('on'); if (J.chrono && etat === 'jeu') J.temps += dt;
-  if (etat === 'jeu' && !IS_TOUCH && (hudT += dt) > 0.12) { hudT = 0; $('hud').innerHTML = `<span>⭐ ${J.score}</span><span>⏱ ${J.temps.toFixed(1).replace('.', ',')}</span>${J.tour ? `<span>${jeu === 'bateau' ? '🛟' : 'Tour'} ${J.tour}</span>` : ''}${J.place ? `<span>${J.place === 1 ? '1<sup>er</sup>' : '2<sup>e</sup>'}</span>` : ''}`; }
+  if (etat === 'jeu' && !IS_TOUCH && (hudT += dt) > 0.12) { hudT = 0; $('hud').innerHTML = `<span>⭐ ${J.score}</span><span>⏱ ${J.temps.toFixed(1).replace('.', ',')}</span>${J.tour ? `<span>${{ bateau: '🛟', auto: 'Tour', luge: 'Piste', parapente: '⭕', boules: '⏳' }[jeu] || '🚩'} ${J.tour}</span>` : ''}${J.place ? `<span>${J.place === 1 ? '1<sup>er</sup>' : '2<sup>e</sup>'}</span>` : ''}`; }
   const j = $('jauge'), on = jeu === 'acro' && etat === 'jeu' && J.jauge !== 0; j.classList.toggle('on', on); if (on) j.firstChild.style.left = 50 - J.jauge * 46 + '%';
 }
 function image(dt) {
   pas = dt; t += dt; commandes(dt);
   if (etat === 'titre') { const a = Math.sin(t * 0.2) * 1.6; camera.position.set(-3 + a, 7.6, 62); camera.lookAt(-4 + a * 0.4, 8.2, 20); C.root.rotation.y = 0.1; posture(B, { hanche: 0.15, genou: 0.3 }, t); B.root.position.set(B.pos.x, W.marche(B.pos.x, B.pos.z), B.pos.z); C.root.position.set(C.pos.x, W.marche(C.pos.x, C.pos.z), C.pos.z); }
   else if (etat === 'marche') marche(dt); else if (etat === 'jeu' && jeu) A[jeu].maj(dt, t, I); else if (jeu && etat === 'fin') { /* image arrêtée derrière la carte */ }
-  decor(dt); affiche(dt); J.P.maj(dt, R.r.domElement.height * R.scale); G.image(etat === 'menu' ? 0 : dt, t, etat === 'titre' ? V.set(0, 2.7, 20) : B.root.position, etat === 'marche');
+  decor(dt); affiche(dt); J.P.maj(dt, R.r.domElement.height * R.scale); G.image(etat === 'menu' ? 0 : dt, t, etat === 'titre' ? V.set(0, 2.7, 20) : B.root.position, etat === 'marche' || !!(jeu && A[jeu].voir));
 }
 R.fusion.prepare(); poseCachees(); image(0.016); R.render();
-carte('<h1>La Base de Vacances</h1><p>Du ski, du 4x4, un bateau et des tyroliennes. En route avec Bleuet et Citron !</p><div class="b"><button class="p" data-f="jouer">Jouer</button><button data-f="aide0">Commandes</button><button data-f="accueil">Tous les jeux</button></div>', 'titre'); FAIS.aide0 = aide;
+carte('<h1>La Base de Vacances</h1><p>Dix activités, trois niveaux chacune : ski, luge, parapente, grotte, îles du ciel… En route avec Bleuet et Citron !</p><div class="b"><button class="p" data-f="jouer">Jouer</button><button data-f="aide0">Commandes</button><button data-f="accueil">Tous les jeux</button></div>', 'titre'); FAIS.aide0 = aide;
 $('voile').querySelector('u').style.width = '100%'; setTimeout(() => $('voile').classList.add('non'), 250);
 const h = new THREE.Timer(); let arret = false;
 window.__vac = { J, A, G, cam, image, B, C, I, lance, get etat() { return etat; }, set arret(v) { arret = v; }, get jeu() { return jeu; }, FAIS, souris, place, menu, get cible() { return cible; } };

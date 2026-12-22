@@ -7,6 +7,7 @@ import { U } from '../js/gfx/shared.js';
 import { Grass } from '../js/gfx/land.js';
 import { loadHabitants, setHabitantsQuality } from '../js/npc.js';
 import { loadKit, updateFlora, setFloraQuality } from '../js/gfx/flora.js';
+import { jourP } from './effets.js';
 import { construit } from './monde.js';
 
 export async function charge(canvas, avance = () => {}) {
@@ -16,13 +17,26 @@ export async function charge(canvas, avance = () => {}) {
   let puce = ''; try { const gl = R.r.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); puce = x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; } catch (e) { /* inconnue */ }
   R.setQuality(settings.quality || (/Intel/i.test(puce) && !/Arc/i.test(puce) ? 'medium' : 'high')); R.scale = 0.8; R.build(); // l’image s’affine ensuite toute seule si l’ordinateur suit
   const cadre = { fov: 50 }, fit = () => { camera.aspect = innerWidth / innerHeight; camera.fov = cadre.fov + (camera.aspect < 1 ? 16 : 0); camera.updateProjectionMatrix(); }; addEventListener('resize', fit); fit();
-  scene.add(new THREE.HemisphereLight(0xdff3ff, 0x6f9a52, 0.12));
+  const hemi = new THREE.HemisphereLight(0xdff3ff, 0x6f9a52, 0.12); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffe9c4, 3.7), S = 46; sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
   Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 1, far: 280 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
   const off = R.sunDir.clone().multiplyScalar(130), pas = S * 2 / 1536 * 6;
   U.uFogCol.value.set(0x9cc6ea); U.uFogSun.value.set(0xffdfa8); U.uFogP.value.fromArray([0.0009, 0.006, 40, 0.92]);
   R.rays = 0.4; R.envGround.material.color.set(0x8f9f78); R.envI = 0.95; scene.environmentIntensity = 0.95; R.r.toneMappingExposure = 0.92; R.saturation = 1.1;
-  let n = 0; const T = [loadKit('nature', 'ville', 'lieux', 'faune', '../vacances/loisirs', '../vacances/sapins'), loadHabitants(), loadDuck()]; T.forEach((p) => p.then(() => avance(++n / 5)));
+  // ---------- moments de la journée : le même décor, le jour, au coucher du soleil, la nuit, ou au fond d’une grotte ----------
+  const JOUR = R.skyU.tSky.value, CIELS = { jour: JOUR };
+  const ciel = (nom, haut, bas, etoiles) => { if (CIELS[nom]) return CIELS[nom]; const im = JOUR.image, c = document.createElement('canvas'), w = c.width = 1024, h = c.height = 520, g = c.getContext('2d'); g.drawImage(im, 0, 0, w, h); g.globalCompositeOperation = 'multiply'; const d = g.createLinearGradient(0, 0, 0, h); d.addColorStop(0, haut); d.addColorStop(0.72, bas); d.addColorStop(1, bas); g.fillStyle = d; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter';
+    if (etoiles) for (let i = 0; i < 520; i++) { const y = Math.pow(Math.random(), 1.4) * h * 0.86, r = 0.55 + Math.random() ** 3 * 1.3; g.fillStyle = `rgba(${200 + Math.random() * 55 | 0},${215 + Math.random() * 40 | 0},255,${0.6 + Math.random() * 0.4})`; g.beginPath(); g.ellipse(Math.random() * w, y, r / Math.max(0.25, Math.sin(Math.max(0.12, y / h * Math.PI / 2))), r, 0, 0, 7); g.fill(); } else { g.fillStyle = d2(g, h); g.fillRect(0, 0, w, h); }
+    const t = new THREE.CanvasTexture(c); for (const k of ['wrapS', 'wrapT', 'minFilter', 'magFilter', 'colorSpace', 'flipY', 'anisotropy', 'generateMipmaps']) t[k] = JOUR[k]; return CIELS[nom] = t; };
+  const d2 = (g, h) => { const d = g.createLinearGradient(0, h * 0.4, 0, h); d.addColorStop(0, 'rgba(0,0,0,0)'); d.addColorStop(1, 'rgba(120,46,10,.75)'); return d; };
+  const AMB = {
+    jour: { soleil: [43, 215], c: 0xffe9c4, i: 3.7, h: [0xdff3ff, 0x6f9a52, 0.12], f: 0x9cc6ea, fs: 0xffdfa8, p: [0.0009, 0.006, 40, 0.92], env: 0.95, exp: 0.92, rayons: 0.4, sat: 1.1, sol: 0x8f9f78, halo: 1, gain: 1 },
+    soir: { soleil: [21, 236], c: 0xffa862, i: 4.6, h: [0xffd9c4, 0x9a7a5c, 0.6], f: 0xe9a98c, fs: 0xffa04e, p: [0.0012, 0.006, 40, 0.92], env: 0.95, exp: 1.0, rayons: 0.75, sat: 1.14, sol: 0x9a7a62, halo: 1.1, gain: 1, ciel: ['soir', '#9d9ad8', '#ffb48c', false] },
+    nuit: { soleil: [46, 168], c: 0xa9c2ff, i: 2.1, h: [0x8fadff, 0x34436a, 1.0], f: 0x1d3158, fs: 0x35528c, p: [0.0011, 0.006, 40, 0.92], env: 1.5, exp: 1.12, rayons: 0.12, sat: 1.06, sol: 0x33425e, halo: 0.34, gain: 1, ciel: ['nuit', '#101a44', '#2a4680', true] },
+    grotte: { soleil: [62, 200], c: 0xbcd4ff, i: 1.5, h: [0x9ab8ff, 0x5a4a78, 1.15], f: 0x0d1226, fs: 0x141c3a, p: [0.009, 0.0001, 6, 0.97], env: 0.5, exp: 1.15, rayons: 0, sat: 1.12, sol: 0x33425e, halo: 0, gain: 0.02, ciel: ['nuit', '#101a44', '#2a4680', true] },
+  };
+  let actuelle = 'jour'; const ambiance = (nom = 'jour') => { if (nom === actuelle) return; actuelle = nom; const a = AMB[nom]; R.setSun(...a.soleil); off.copy(R.sunDir).multiplyScalar(130); sun.color.set(a.c); sun.intensity = a.i; hemi.color.set(a.h[0]); hemi.groundColor.set(a.h[1]); hemi.intensity = a.h[2]; U.uFogCol.value.set(a.f); U.uFogSun.value.set(a.fs); U.uFogP.value.fromArray(a.p); R.skyU.tSky.value = a.ciel ? ciel(...a.ciel) : JOUR; R.skyU.uGain.value = a.gain; R.skyU.uHaze.value = a.halo; R.envGround.material.color.set(a.sol); R.envI = a.env; R.updateEnv(); scene.environmentIntensity = a.env; R.r.toneMappingExposure = a.exp; R.rays = a.rayons; R.saturation = a.sat; jourP.value = { jour: 1, soir: 0.85, nuit: 0.5, grotte: 0.5 }[nom]; };
+  let n = 0; const T = [loadKit('nature', 'ville', 'lieux', 'faune', '../vacances/loisirs', '../vacances/parc', '../vacances/sapins'), loadHabitants(), loadDuck()]; T.forEach((p) => p.then(() => avance(++n / 5)));
   await Promise.all(T); await new Promise((r) => setTimeout(r, 20));
   const W = construit(scene, R); avance(0.85); await new Promise((r) => setTimeout(r, 20));
   const grass = new Grass(scene); grass.use(W.land);
@@ -32,6 +46,6 @@ export async function charge(canvas, avance = () => {}) {
   for (const d of [bleuet, citron]) { scene.add(d.root); d.ring.visible = false; }
   // l’ombre suit ce que l’on regarde, par petits pas pour ne pas trembler
   const f = new THREE.Vector3(), soleil = (p) => { f.set(Math.round(p.x / pas) * pas, Math.round(p.y / pas) * pas, Math.round(p.z / pas) * pas); sun.target.position.copy(f); sun.position.copy(f).add(off); };
-  const image = (dt, t, focus, libre = true) => { U.uTime.value = t; if (libre) U.uHero.value.copy(focus); else U.uHero.value.set(focus.x, -999, focus.z); for (const a of W.anim) a(dt, t); soleil(focus); grass.update(camera, [bleuet, citron], focus); updateFlora(camera); };
-  return { scene, camera, R, W, sun, grass, bleuet, citron, image, cadre, fit };
+  const image = (dt, t, focus, libre = true) => { U.uTime.value = t; if (libre) U.uHero.value.copy(focus); else U.uHero.value.copy(camera.position).setY(camera.position.y - 0.5); for (const a of W.anim) a(dt, t); soleil(focus); grass.update(camera, [bleuet, citron], focus); updateFlora(camera); };
+  return { ambiance, get moment() { return actuelle; }, scene, camera, R, W, sun, grass, bleuet, citron, image, cadre, fit };
 }
