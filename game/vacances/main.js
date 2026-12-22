@@ -149,7 +149,7 @@ const V = new V3();
 function decor(dt) {
   LIEUX.forEach((l, i) => { const m = etat === 'marche', d = Math.hypot(l.x - camera.position.x, l.z - camera.position.z), on = m && d > 9; l.s.visible = on; anneaux[i].visible = m; if (on) { const k = clamp(0.115 - d * 0.0003, 0.062, 0.1) * (camera.aspect < 1 ? 0.8 : 1); l.s.position.set(l.x, l.y + 7.4 + Math.sin(t * 2 + i) * 0.3, l.z); l.s.scale.set(k, k, 1); l.s.material.opacity = sauve.med[l.id] ? 0.72 : 1; } anneaux[i].scale.setScalar(1 + Math.sin(t * 3) * 0.06);
     const n = l.n, dc = n.position.distanceTo(camera.position); n.visible = dc < 190; if (n.visible) { const a = Math.atan2(B.root.position.x - n.position.x, B.root.position.z - n.position.z); n.rotation.y += ecart(a - n.rotation.y) * doux(4, dt); n.userData.tick(dt, t, false, { duck: B.root.position, cam: dc, solved: false }); } });
-  for (const n of GENS) { const dc = n.position.distanceTo(camera.position); n.visible = dc < 150; if (n.visible) n.userData.tick(dt, t, false, { duck: B.root.position, cam: dc, solved: fete > 0 }); }
+  for (const n of GENS) { const dc = n.position.distanceTo(camera.position); n.visible = dc < 95; if (n.visible) n.userData.tick(dt, t, false, { duck: B.root.position, cam: dc, solved: fete > 0 }); }
   fleche.visible = J.cible.y > -50; if (fleche.visible) { fleche.position.set(J.cible.x, J.cible.y + 2.5 + Math.sin(t * 5) * 0.6, J.cible.z); fleche.rotation.y = t * 2; }
   if (fete > 0) { fete -= dt; if (Math.random() < dt * 2.2) { const a = Math.random() * 6.28; J.P.boum(VILLAGE.x + Math.sin(a) * 14, 16 + Math.random() * 9, VILLAGE.z + Math.cos(a) * 14, 60, confetti, 14); sfx.good(); } }
 }
