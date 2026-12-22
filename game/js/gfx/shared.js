@@ -44,6 +44,13 @@ THREE.Material.prototype.onBeforeCompile = function (sh) { Object.assign(sh.unif
 // à appeler au début d’un onBeforeCompile personnalisé
 export const share = (sh, extra) => { Object.assign(sh.uniforms, U, extra || {}); };
 
+// Herbe et feuilles : l’ombre portée est lue une fois par sommet au lieu de cinq fois par pixel (même aspect sur des formes si fines).
+export function ombreSommet(sh) {
+  const T = '#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0\n';
+  sh.vertexShader = T + 'uniform highp sampler2DShadow directionalShadowMap[ NUM_DIR_LIGHT_SHADOWS ]; varying float vOmb;\n#endif\n' + sh.vertexShader.replace('#include <shadowmap_vertex>', '#include <shadowmap_vertex>\n' + T + ` { vec3 q = vDirectionalShadowCoord[0].xyz; q.z += directionalLightShadows[0].shadowBias; vec2 a = abs(q.xy - .5); vOmb = max(a.x, a.y) > .499 || q.z > 1. ? 1. : texture(directionalShadowMap[0], q); }\n#endif`);
+  sh.fragmentShader = T + 'varying float vOmb;\n#endif\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>', SC.lights_fragment_begin.replace(/getShadow\( directionalShadowMap\[ i \][^;]*?vDirectionalShadowCoord\[ i \] \)/, 'vOmb'));
+}
+
 // ---------- chargement des textures ----------
 const L = new THREE.TextureLoader();
 const cache = new Map();

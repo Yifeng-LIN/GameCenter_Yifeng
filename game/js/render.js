@@ -145,11 +145,11 @@ export class Renderer {
   }
   setQuality(q) { if (q === this.quality) return; this.quality = q; this.build(); if (this.onQuality) this.onQuality(q); }
   resize() { this.build(); }
-  // Fluidité : la finesse de l’image s’ajuste toute seule (de 100 % à 50 %) pour garder un mouvement régulier.
+  // Fluidité : la finesse de l’image s’ajuste toute seule (de 100 % à 60 %) pour garder un mouvement régulier.
   rythme(dt) {
-    const a = this._a || (this._a = { t: 0, n: 0, haut: 0, essai: 6 }); if (dt > 0.4) return; a.t += dt; a.n++; if (a.t < 0.8 || a.n < 6) return;
+    const a = this._a || (this._a = { t: 0, n: 0, haut: 0, essai: 6 }); if (dt > 1.5) return; a.t += dt; a.n++; if (a.t < 0.8 || a.n < 4) return;
     const ms = a.t / a.n * 1000; a.t = a.n = 0; this.ms = ms; const k = this.scale; let v = k;
-    if (ms > 23 && k > 0.5) { v = Math.max(0.5, k * Math.max(0.75, Math.sqrt(19 / ms))); a.haut = 0; if (a.monte) { a.essai = Math.min(60, a.essai * 2); a.monte = false; } }
+    if (ms > 25 && k > 0.6) { v = Math.max(0.6, k * Math.max(0.75, Math.sqrt(21 / ms))); a.haut = 0; if (a.monte) { a.essai = Math.min(60, a.essai * 2); a.monte = false; } }
     else if (ms < 17.8 && k < 1) { a.haut += 0.8; if (a.haut > a.essai) { v = Math.min(1, k * 1.12); a.haut = 0; a.monte = true; } } else a.haut = 0;
     v = Math.round(v * 50) / 50; if (v !== k) { this.scale = v; this.build(); }
   }

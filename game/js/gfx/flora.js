@@ -2,7 +2,7 @@
 // et les objets lointains utilisent leur version légère).
 import * as THREE from 'three';
 import { GLTFLoader } from '../../lib/addons/loaders/GLTFLoader.js';
-import { BASE, U, share, tex, matTex } from './shared.js';
+import { BASE, U, share, ombreSommet, tex, matTex } from './shared.js';
 
 const KIT = {};
 export async function loadKit(...files) {
@@ -24,7 +24,7 @@ const MATS = {};
 const make = {
   feuille() {
     const m = new THREE.MeshLambertMaterial({ map: tex('feuilles', { wrap: false }), alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true, alphaToCoverage: true });
-    m.onBeforeCompile = (sh) => { share(sh); wind(sh, 1);
+    m.onBeforeCompile = (sh) => { share(sh); wind(sh, 1); ombreSommet(sh);
       sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
         .replace('#include <emissivemap_fragment>', `{ float b = pow(max(dot(normalize(vFogW - cameraPosition), uSunDir) * .6 + .4, 0.), 3.); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.15, 1.2, .5) * b * .85 * vColor.g; }`); };
     m.customProgramCacheKey = () => 'feuille'; return m;

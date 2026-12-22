@@ -23,7 +23,7 @@ export const FOREST_BUILD = [
     for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) { const sick = (i * 4 + j) % 5 === 2, x = -8 + i * 4 + Math.sin(i * 7 + j) * 0.5, zz = -6 + j * 4 + Math.cos(i + j * 5) * 0.5; K(g, ['chene1', 'bouleau', 'chene2'][(i + j) % 3], x, 0, zz, { s: 0.42 + ((i * 3 + j) % 4) * 0.03, ry: i * 2 + j, mats: sick ? { feuille: sickM } : { feuille: okM } }); addCol(W, S, x, zz, 0.6); }
     K(g, 'cabane', 13.5, 0, -1, { ry: -0.5 }); addCol(W, S, 13.5, -1, 4.6);
     const lens = new THREE.Group(); lens.position.set(5, 3, 7); g.add(lens);
-    mesh(G.tor, mat(0x795548, z), 0, 0, 0, 1.2, 1.2, 1.2, lens); mesh(G.cyl, new THREE.MeshPhysicalMaterial({ color: 0xbfe9ff, transmission: 0.7, transparent: true, opacity: 0.5, roughness: 0.05 }), 0, 0, 0, 1.1, 0.06, 1.1, lens).rotation.x = Math.PI / 2;
+    mesh(G.tor, mat(0x795548, z), 0, 0, 0, 1.2, 1.2, 1.2, lens); mesh(G.cyl, new THREE.MeshPhysicalMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.5, roughness: 0.05 }), 0, 0, 0, 1.1, 0.06, 1.1, lens).rotation.x = Math.PI / 2;
     mesh(G.cyl, mat(0x795548, z), 0, -1.9, 0, 0.15, 2.4, 0.15, lens);
     S.update = (dt, t) => { lens.rotation.y = Math.sin(t * 0.8) * 0.6; lens.position.y = 3 + Math.sin(t * 1.6) * 0.2; };
   },
