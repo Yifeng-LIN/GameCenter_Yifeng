@@ -7,11 +7,14 @@ import { ENCOUNTERS } from './encounters.js';
 const NE = ENCOUNTERS.length;
 import { buildWorld, updateZones, zones, isWater } from './world.js';
 import { buildStations } from './stations.js';
-import { Duck } from './duck.js';
+import { Duck, loadDuck } from './duck.js';
 import { createPadGuide } from './padguide.js';
 import { IS_TOUCH, initTouch, touchFrame } from './touch.js';
 import { loadCreatures, addWildlife } from './creatures.js';
-import { Renderer, upgradeTextures } from './render.js';
+import { Renderer } from './render.js';
+import { U } from './gfx/shared.js';
+import { Grass } from './gfx/land.js';
+import { loadKit, updateFlora, setFloraQuality } from './gfx/flora.js';
 import { WORLDS, worldAt } from './worlds.js';
 import { keyBar, guideArrow } from '../demo/camctl.js';
 
@@ -21,33 +24,37 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 // ---------- 渲染器 / 场景 ----------
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xc9dbe6, 140, 520);
-const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.5, 1400);
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.3, 2600);
 let guide = null; // flèche-guide (étiquette + distance + flèche au bord de l'écran)
 const R = new Renderer($('view'), scene, camera);
 const renderer = R.r;
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 if (settings.quality) R.setQuality(settings.quality);
 
-const hemi = new THREE.HemisphereLight(0xdff3ff, 0x6f9a52, 0.45); scene.add(hemi);
+const hemi = new THREE.HemisphereLight(0xdff3ff, 0x6f9a52, 0.15); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0d8, 3.1);
-sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
-Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 260 });
-sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05; sun.shadow.radius = 3;
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+const SHW = 44;
+Object.assign(sun.shadow.camera, { left: -SHW, right: SHW, top: SHW, bottom: -SHW, near: 1, far: 260 });
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; sun.shadow.radius = 2.2;
 scene.add(sun, sun.target);
-const SUN_OFF = R.sunDir.clone().multiplyScalar(110);
+const SUN_OFF = R.sunDir.clone().multiplyScalar(120);
 
-const W = buildWorld(scene);
-setTimeout(() => upgradeTextures(scene, W.tex), 300);
+await loadKit('nature', 'ville');
+const W = buildWorld(scene, R);
+const grass = new Grass(scene); { const q = (v) => { grass.setQuality(v); setFloraQuality(v); }; q(R.quality); R.onQuality = q; }
 const CR = await loadCreatures();
 const S = buildStations(scene, W, CR);
+W.townRows(); W.plant(); W.plantForest();
 addWildlife(scene, W, CR);
 
 // ---------- 主角 ----------
+await loadDuck();
 const ducks = [
-  new Duck({ shell: 0x7cc8f2, beak: 0xf2a000, eye: 0xff7a10, feet: 0xf2b000, sole: 0x2f62d6, name: 'Bleuet' }),
-  new Duck({ shell: 0xffd23f, beak: 0xe84a00, eye: 0x7d6bff, feet: 0xf0a800, sole: 0x9b8cff, name: 'Citron' }),
+  new Duck({ shell: 0x4fa9ea, beak: 0xffb21a, eye: 0xff7d1a, feet: 0xffb21a, sole: 0x2456c9, name: 'Bleuet' }),
+  new Duck({ shell: 0xffc92e, beak: 0xf2571d, eye: 0x7a5cff, feet: 0xf2571d, sole: 0x6a4be0, name: 'Citron' }),
 ];
-ducks.forEach((d) => scene.add(d.root));
+ducks.forEach((d) => { scene.add(d.root); d.ground = 0; });
 
 // ---------- 游戏状态 ----------
 const game = {
@@ -79,23 +86,27 @@ function placeDucksAt(i) {
   ducks[0].pos.set(p.x - dir.z * 1.6, 0, p.z + dir.x * 1.6);
   ducks[1].pos.set(p.x + dir.z * 1.6 - dir.x * 2, 0, p.z - dir.x * 1.6 - dir.z * 2);
   ducks.forEach((d) => { d.facing = Math.atan2(dir.x, dir.z); d.vel.set(0, 0, 0); });
+  game.camYaw = Math.atan2(dir.x, dir.z) + Math.PI;
+  ducks.forEach((d) => { d.ground = d.pos.y = W.heightAt(d.pos.x, d.pos.z); });
   setEnv(worldAt(ducks[0].pos.x), true);
 }
 
 // ---------- 三个世界的光线和雾 ----------
 const ENV = {
-  city: { fog: 0xc9dbe6, near: 140, far: 520, sky: true, hemi: [0xdff3ff, 0x6f9a52, 0.45], sun: [0xfff0d8, 3.1], exp: 0.78 },
-  forest: { fog: 0xa7bf98, near: 70, far: 330, sky: true, hemi: [0xe0f2d8, 0x3d5c2a, 0.55], sun: [0xffeec0, 2.5], exp: 0.85 },
-  ocean: { fog: 0x0b4f78, near: 2, far: 80, sky: false, hemi: [0x8fe0ff, 0x123a4a, 0.9], sun: [0xa8ecff, 1.0], exp: 0.72, bg: 0x0b4f78 },
+  city: { fog: 0x9cc6ea, fogSun: 0xffdfa8, fogP: [0.00125, 0.006, 40, 0.93], hemi: [0xdff3ff, 0x6f9a52, 0.12], sun: [0xffe9c4, 3.7], env: 0.95, exp: 0.92, ground: 0x7f9a4c, rays: 0.4, sky: 1 },
+  forest: { fog: 0x9cc0a8, fogSun: 0xffe9a8, fogP: [0.0075, 0.02, 14, 0.94], hemi: [0xe0f2d8, 0x3d5c2a, 0.2], sun: [0xffe2a6, 4.0], env: 0.72, exp: 0.98, ground: 0x4a6a2c, rays: 0.75, sky: 0.9 },
+  ocean: { fog: 0x0f6f9c, fogSun: 0x38b6cf, fogP: [0.021, 0.004, 5, 1], hemi: [0x7fdcff, 0x1d5566, 1.35], sun: [0xb8f0ff, 2.3], env: 0.35, exp: 1.0, ground: 0x2a6a7a, rays: 0, sky: 0, bg: 0x0f6f9c, caust: 0.55 },
 };
 game.world = 'city';
 function setEnv(w, instant) {
   if (game.world === w && !instant) return;
   game.world = w; const e = ENV[w];
-  scene.fog.color.set(e.fog); scene.fog.near = e.near; scene.fog.far = e.far;
-  R.sky.visible = e.sky; scene.background = e.bg ? new THREE.Color(e.bg) : null;
+  U.uFogCol.value.set(e.fog); U.uFogSun.value.set(e.fogSun); U.uFogP.value.fromArray(e.fogP); U.uCaust.value = e.caust || 0;
+  R.sky.visible = !!e.sky; R.skyU.uGain.value = e.sky || 1; R.rays = e.rays; scene.background = e.bg ? new THREE.Color(e.bg) : null;
   hemi.color.set(e.hemi[0]); hemi.groundColor.set(e.hemi[1]); hemi.intensity = e.hemi[2];
   sun.color.set(e.sun[0]); sun.intensity = e.sun[1]; renderer.toneMappingExposure = e.exp;
+  R.envGround.material.color.set(e.ground); R.envI = e.env; scene.environmentIntensity = e.env;
+  W.show(w); grass.use(W.lands[w]); U.uWind.value = w === 'ocean' ? 2.2 : 1;
   ducks.forEach((d) => d.setUnderwater && d.setUnderwater(w === 'ocean'));
 }
 
@@ -110,6 +121,7 @@ function travel(portal) {
     const fx = Math.sin(portal.face), fz = Math.cos(portal.face);
     const p = portal.dest.clone(); p.x += fx * 8; p.z += fz * 8; // un peu à l’écart, pour ne pas repartir tout de suite
     ducks[0].pos.set(p.x + fz * 1.6, 0, p.z - fx * 1.6); ducks[1].pos.set(p.x - fz * 1.6 - fx * 2, 0, p.z + fx * 1.6 - fz * 2);
+    game.camYaw = portal.face + Math.PI;
     ducks.forEach((d) => { d.facing = portal.face; d.vel.set(0, 0, 0); d.vy = 0; d.y = 0; });
     setEnv(portal.to, true); updateCamera(0, true);
   }, 900);
@@ -147,6 +159,7 @@ function blocked(x, z) {
   const wn = worldAt(x), w = WORLDS[wn];
   if (Math.abs(x - w.cx) > w.half || Math.abs(z - w.cz) > w.half) return true;
   if (wn === 'city' && isWater(x, z)) return true;
+  if (W.lands[wn].at(x, z) > 9) return true; // trop raide : la montagne
   for (const c of W.colliders) { const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz < (c.r + 0.8) ** 2) return true; }
   return false;
 }
@@ -172,7 +185,7 @@ game.camYaw = 0; game.zoom = 1;
   let drag = null;
   const cv = $('view');
   cv.addEventListener('pointerdown', (e) => { if (drag) { drag.multi = true; drag = null; return; } drag = { x: e.clientX, x0: e.clientX, y0: e.clientY, t0: performance.now(), id: e.pointerId }; cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener('pointermove', (e) => { if (drag && e.pointerId === drag.id && game.state !== 'menu') { game.camYaw -= (e.clientX - drag.x) * 0.006; drag.x = e.clientX; } });
+  cv.addEventListener('pointermove', (e) => { if (drag && e.pointerId === drag.id && game.state !== 'menu') { game.camYaw -= (e.clientX - drag.x) * 0.006; game.camHold = 2.5; game.pitch = Math.min(1.25, Math.max(0.06, game.pitch + (e.clientY - (drag.y ?? drag.y0)) * 0.004)); drag.x = e.clientX; drag.y = e.clientY; } });
   // un clic (ou une petite touche) sur le sol = marcher jusque-là ; sur un habitant ou un train = y aller et lui parler
   cv.addEventListener('pointerup', (e) => {
     const d = drag; drag = null;
@@ -203,19 +216,27 @@ function clickWalk(cx, cy) {
   sfx.click();
 }
 game.clickWalk = clickWalk;
+const _want = new THREE.Vector3();
+game.pitch = 0.25; // angle de la caméra au-dessus de l’horizon (glisser la souris vers le haut / le bas)
 function updateCamera(dt, instant) {
-  const a = ducks[0].pos, b = ducks[1].pos;
-  let tx, tz, sep;
-  if (game.twoP) { tx = (a.x + b.x) / 2; tz = (a.z + b.z) / 2; sep = Math.hypot(a.x - b.x, a.z - b.z); }
-  else { tx = a.x; tz = a.z; sep = 0; }
-  const k = instant ? 1 : Math.min(1, dt * 3);
-  camTarget.x += (tx - camTarget.x) * k; camTarget.z += (tz - camTarget.z) * k; camTarget.y = 1.5;
-  const want = ((game.state === 'panel' ? 22 : 27) + sep * 0.7) * game.zoom;
-  camDist += (want - camDist) * (instant ? 1 : Math.min(1, dt * 2));
-  const cy = game.camYaw;
-  camera.position.set(camTarget.x + Math.sin(cy) * camDist * 0.82, camTarget.y + camDist * (0.55 + 0.23 * Math.min(1, game.zoom)), camTarget.z + Math.cos(cy) * camDist * 0.82);
-  camera.lookAt(camTarget);
-  sun.position.copy(camTarget).add(SUN_OFF); sun.target.position.copy(camTarget);
+  const a = ducks[0].pos, k = instant ? 1 : 1 - Math.exp(-dt * 7);
+  camTarget.x += (a.x - camTarget.x) * k; camTarget.z += (a.z - camTarget.z) * k;
+  camTarget.y += (ducks[0].ground + 3.7 + ducks[0].y * 0.35 - camTarget.y) * (instant ? 1 : 1 - Math.exp(-dt * 5));
+  const want = (game.state === 'panel' ? 12 : 14) * game.zoom;
+  camDist += (want - camDist) * (instant ? 1 : 1 - Math.exp(-dt * 4));
+  const cy = game.camYaw, p = game.pitch, c = Math.cos(p) * camDist;
+  _want.set(camTarget.x + Math.sin(cy) * c, camTarget.y + Math.sin(p) * camDist, camTarget.z + Math.cos(cy) * c);
+  _want.y = Math.max(_want.y, W.heightAt(_want.x, _want.z) + 1.1, W.lands[game.world].at(_want.x, _want.z) + 1.1);
+  camera.position.copy(_want); camera.lookAt(camTarget);
+}
+// la carte d’ombres suit le joueur, calée sur ses propres pixels pour que les ombres ne tremblent pas
+const _sx = new THREE.Vector3(), _sy = new THREE.Vector3(), _sc = new THREE.Vector3(), _sd = new THREE.Vector3();
+_sx.crossVectors(new THREE.Vector3(0, 1, 0), R.sunDir).normalize(); _sy.crossVectors(R.sunDir, _sx).normalize();
+function updateSun(focus) {
+  camera.getWorldDirection(_sd); _sd.y = 0; _sd.normalize(); _sc.copy(focus).addScaledVector(_sd, SHW * 0.45);
+  const px = SHW * 2 / sun.shadow.mapSize.x, u = _sc.dot(_sx), v = _sc.dot(_sy);
+  _sc.addScaledVector(_sx, Math.round(u / px) * px - u).addScaledVector(_sy, Math.round(v / px) * px - v);
+  sun.target.position.copy(_sc); sun.position.copy(_sc).add(SUN_OFF);
 }
 
 // ---------- 标记：下一个目标的光柱、“！”与箭头 ----------
@@ -231,7 +252,10 @@ S.forEach((s) => {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBang, depthTest: false }));
   sp.scale.set(2.2, 2.2, 1); sp.renderOrder = 10; scene.add(sp); s.marker = sp;
 });
-const beam = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 60, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff176, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }));
+const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 60, 24, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { opacity: { value: 0.2 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: 'varying vec2 vUv; uniform float opacity; void main(){ gl_FragColor = vec4(vec3(1., .78, .3) * opacity * pow(1. - vUv.y, 2.5) * 1.6, 1.); }' }));
+Object.defineProperty(beam.material, 'opacity', { set(v) { if (this.uniforms) this.uniforms.opacity.value = v; }, get() { return this.uniforms ? this.uniforms.opacity.value : 1; } });
 scene.add(beam);
 const arrow = new THREE.Group();
 {
@@ -401,7 +425,7 @@ game.camera = camera; game.panel = panel; game.ducks = ducks; game.S = S; game.R
 // ---------- 主循环 ----------
 const timer = new THREE.Timer();
 const v3 = new THREE.Vector3();
-let hudT = 0, envDirty = false, envT = 0;
+let hudT = 0;
 // 自动画质：开头几秒太卡就降一档
 let fpsAcc = 0, fpsN = 0, fpsDone = false;
 function autoQuality(dt) {
@@ -427,15 +451,11 @@ function frame() {
   W.anim.forEach((f) => f(dt));
   S.forEach((s, i) => { if (s.update) s.update(dt, t, i < game.solved); });
   updateZones(dt);
-  // 城市越有活力，画面越鲜艳、天空越清澈
+  // plus la ville est aidée, plus ses couleurs sont vives
   const prog = game.solved / NE;
-  R.saturation += ((0.82 + prog * 0.33) - R.saturation) * Math.min(1, dt);
-  const turb = 6 - prog * 4;
-  const su = R.sky.material.uniforms;
-  if (Math.abs(su.turbidity.value - turb) > 0.01) { su.turbidity.value += (turb - su.turbidity.value) * Math.min(1, dt); R.sky2.material.uniforms.turbidity.value = su.turbidity.value; envDirty = true; }
-  if (envDirty && (envT += dt) > 1.5) { envT = 0; envDirty = false; R.updateEnv(); }
-  W.lampM.emissiveIntensity = 0.15 + prog * 1.2;
-  W.windU.value = t;
+  R.saturation += ((1.06 + prog * 0.12) - R.saturation) * Math.min(1, dt);
+  W.lampM.emissiveIntensity = 0.6 + prog * 1.2;
+  U.uTime.value = t;
   autoQuality(dt);
 
   const st = game.state;
@@ -449,10 +469,9 @@ function frame() {
       if (p.pressed.confirm || p.pressed.start) { chooseMenu(items[game.menuSel][0]); break; }
     }
     // 菜单时镜头慢慢环绕城市
-    const a = t * 0.05;
-    camera.position.set(Math.cos(a) * 150, 85, Math.sin(a) * 150);
-    camera.lookAt(0, 0, 0);
-    sun.position.copy(SUN_OFF); sun.target.position.set(0, 0, 0);
+    const a = t * 0.03 + 2.2;
+    camera.position.set(16 + Math.cos(a) * 74, 25, 20 + Math.sin(a) * 74); camera.position.y += Math.max(0, W.land.at(camera.position.x, camera.position.z)); camera.lookAt(10, 14, 14);
+    updateSun(v3.copy(camera.position).setY(0)); U.uHero.value.set(0, -999, 0);
     if ((hudT += dt) > 0.5) { hudT = 0; $('menuPad').textContent = padCount ? `🎮 ${padCount} manette(s) connectée(s) : choisis avec le stick, appuie sur A pour commencer` : `⌨ Clavier : ${keyLabel('KeyW')}/${keyLabel('KeyS')} pour choisir, Espace pour commencer  ·  🎮 Manette Bluetooth : connecte-la puis appuie sur un bouton`; }
   } else {
     if (st === 'pads') { padGuide.update(); if (players.some((p) => p.pressed.back)) padGuide.hide(); }
@@ -464,7 +483,7 @@ function frame() {
     // 镜头旋转 / 缩放（任何玩家都可以转）
     if (st === 'play' || st === 'ending') {
       const rot = players[0].rot + players[1].rot, zm = players[0].zoom + players[1].zoom;
-      game.camYaw -= rot * dt * 1.8;
+      game.camYaw -= rot * dt * 1.8; if (rot) game.camHold = 1.5;
       if (zm) game.zoom = Math.min(1.7, Math.max(0.45, game.zoom * (1 + zm * dt * 0.9)));
     }
     if (players.some((p) => p.pressed.help) && st !== 'panel' && st !== 'pads') toggleHelp();
@@ -503,8 +522,12 @@ function frame() {
         }
       }
       d.update(dt, mx, mz, t, tryMove);
+      d.ground += (W.heightAt(d.pos.x, d.pos.z) - d.ground) * Math.min(1, dt * 14); d.pos.y = d.ground;
     }
 
+    // la caméra se replace doucement derrière le caneton quand il marche (sauf si on vient de la tourner)
+    game.camHold = Math.max(0, (game.camHold || 0) - dt);
+    if (st === 'play' && !game.camHold && ducks[0].speed > 2) { const df = ducks[0].facing + Math.PI - game.camYaw; game.camYaw += Math.sin(df) * Math.min(1, ducks[0].speed / 9) * dt * 1.15; }
     if (st === 'play') setEnv(worldAt(ducks[0].pos.x));
     // 互动
     const next = game.solved;
@@ -584,7 +607,7 @@ function frame() {
 
     // 名字标签
     for (let i = 0; i < 2; i++) {
-      v3.copy(ducks[i].pos); v3.y += 5.4 + ducks[i].y; v3.project(camera);
+      v3.copy(ducks[i].pos); v3.y += 5.7 + ducks[i].y; v3.project(camera);
       const el = $('tag' + (i + 1));
       el.style.left = ((v3.x + 1) / 2 * innerWidth) + 'px'; el.style.top = ((1 - v3.y) / 2 * innerHeight) + 'px';
       el.textContent = i === 0 ? (game.twoP ? 'J1 Bleuet' : 'Bleuet') : (game.twoP ? 'J2 Citron' : 'Citron 🤖');
@@ -597,10 +620,13 @@ function frame() {
     // 走路的小脚步声
     ducks.forEach((d, i) => { if (d.speed > 3 && d.onGround && Math.sin(d.walk) * Math.sin(d.walk - dt * 8) < 0) sfx.step(); });
     if (game.camShot) { camera.position.copy(game.camShot.p); camera.lookAt(game.camShot.l); } else updateCamera(dt);
+    updateSun(ducks[0].pos); U.uHero.value.set(ducks[0].pos.x, ducks[0].pos.y + 2.4, ducks[0].pos.z); if (game.camShot) U.uHero.value.y = -999;
     if ((hudT += dt) > 0.25) { hudT = 0; drawMinimap(); updateHUD(); }
   }
   updateConfetti(dt);
-  R.render(camera);
+  S.forEach((s) => { const d = Math.hypot(s.anchor.x - camera.position.x, s.anchor.z - camera.position.z); s.npc.visible = d < 85; s.props.visible = d < 150; });
+  updateFlora(camera); grass.update(camera, ducks);
+  R.render();
 }
 
 // ---------- 小地图 ----------

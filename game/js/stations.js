@@ -2,6 +2,7 @@
 import * as THREE from '../lib/three.module.js';
 import { mat, mesh, G, zones, isWater } from './world.js';
 import { makeNPC } from './npc.js';
+import { matTex } from './gfx/shared.js';
 import { spawn } from './creatures.js';
 import { FOREST_BUILD, OCEAN_BUILD } from './stations2.js';
 import { forestBuild2, oceanBuild2 } from './stations3.js';
@@ -13,10 +14,10 @@ const NPCS_F2 = ['squirrel2', 'rabbit2', 'bear3', 'doe', 'mole', 'fox2', 'owl3',
 const NPCS_O2 = ['gull', 'pelican', 'otter', 'walrus', 'starfish', 'whale', 'grouper', 'shrimp', 'turtle2', 'herring', 'seal3', 'sealion', 'dolphin2', 'crab2', 'octopus2'].map((k) => [k]);
 NPCS.splice(24, 0, ...NPCS_F2); NPCS.splice(44, 0, ...NPCS_O2);
 
-export function buildStations(scene, W, C = {}) {
+export function buildStations(root, W, C = {}) {
   const list = [];
   W.stations.forEach((st, i) => {
-    const g = new THREE.Group();
+    const scene = W.groups[st.world];
     const base = st.pos.clone().addScaledVector(st.nrm, 6);
     // 场景道具放在路边稍远一点
     const propC = st.pos.clone().addScaledVector(st.nrm, 18);
@@ -435,7 +436,7 @@ const CITY_BUILD = [
   // 15 未来广场
   (S, g, scene, W) => {
     const z = 'plaza';
-    { const pm = mat(0xf0e2c8, z); pm.map = W.tex.road.clone(); pm.map.repeat.set(5, 5); pm.normalMap = W.tex.roadN.clone(); pm.normalMap.repeat.set(5, 5); mesh(G.cyl, pm, 0, 0.15, 0, 14, 0.3, 14, g).receiveShadow = true; mesh(G.tor, mat(0xd8c7a6, z), 0, 0.3, 0, 14, 14, 1.2, g).rotation.x = Math.PI / 2; }
+    { const pm = mat(0xf0e2c8, z); Object.assign(pm, matTex('dalle', 6)); mesh(G.cyl, pm, 0, 0.15, 0, 14, 0.3, 14, g).receiveShadow = true; mesh(G.tor, mat(0xd8c7a6, z), 0, 0.3, 0, 14, 14, 1.2, g).rotation.x = Math.PI / 2; }
     mesh(G.cyl, mat(0x90caf9, z), 0, 0.6, 0, 4, 0.8, 4, g);
     mesh(G.cyl, mat(0xffffff, z), 0, 1.8, 0, 0.6, 2.4, 0.6, g);
     const water = []; for (let k = 0; k < 8; k++) { const w = mesh(G.sph, mat(0x7fd3ff, z, { emissive: 0x2a8ad0, ei: 0.4 }), 0, 3, 0, 0.25, 0.25, 0.25, g); w.castShadow = false; water.push(w); }
