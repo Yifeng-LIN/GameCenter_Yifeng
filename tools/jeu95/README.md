@@ -13,6 +13,9 @@ Le crédit est affiché dans « Commandes ». Les noms des écoles ne sont écri
 | Préparer la carte (3 min) | `python -I tools/jeu95/prep.py /tmp/w game/jeu95/data` (numpy, pillow, scipy, shapely, pyproj, tifffile) |
 | Modèles | `python tools/jeu95/modeles.py game/assets/jeu95/karts.glb` (`bpy`, voir `tools/monde/README.md`) |
 | Façades | `python tools/jeu95/facades.py game/assets/monde game/assets/jeu95/facades.webp` |
+| Fêtes foraines | `python tools/jeu95/foire.py game/assets/jeu95/foire.glb` (`bpy`) |
+
+Fêtes foraines : `foire_modeles.js` (places sur les parkings OpenStreetMap, câbles, décor), `foire.js` (les 5 sortes d’attractions, jouées pendant la balade ; `__95.FO` pour les essais).
 
 Code : `sol.js` (relief et sol), `ville.js` (maisons), `semis.js` (arbres, voitures, lampadaires), `monde.js` (tout assembler, obstacles, train), `conduite.js` (karts et patins), `jeux.js` (les 6 activités), `main.js` (balade, menus, plan).
 
