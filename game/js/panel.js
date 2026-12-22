@@ -3,7 +3,7 @@
 import { players } from './input.js';
 import { sfx, say, stopSay } from './audio.js';
 import { EXPLAIN } from './explain.js';
-import { TXT_MIN } from './encounters.js';
+import { TXT_MIN, H } from './dessin.js';
 import { Table3D, loadJouets } from './table3d.js';
 // typographie française : espace insécable avant ! ? : ; » et après «
 const fr = (t) => String(t).replace(/ ([!?:;»])/g, '\u202f$1').replace(/« /g, '«\u202f');
@@ -30,10 +30,36 @@ export class Panel {
     $('pclose').addEventListener('click', () => this.close());
     $('psay').addEventListener('click', () => this.def && say(this.def.npc + ' dit : ' + this.def.intro));
     $('pwinbtn').addEventListener('click', () => this.finishWin());
+    this.main();
     this.exp = -1;
     $('pexpBtn').addEventListener('click', () => this.showExplain(0));
     $('pexpNext').addEventListener('click', () => this.expStep(1));
     $('pexpPrev').addEventListener('click', () => this.expStep(-1));
+  }
+
+  // la main du joueur dans les défis d’action : souris, doigt, flèches ou manette
+  main() {
+    const M = this.hand = { x: 280, y: 180, act: false, hold: false, down: false, doigt: false, libre: true, tap: null, prev: {} }, cv = this.canvas;
+    const at = (e) => { const b = cv.getBoundingClientRect(), k = Math.min(b.width / 560, b.height / 360); return [(e.clientX - b.left - (b.width - 560 * k) / 2) / k, (e.clientY - b.top - (b.height - 360 * k) / 2) / k]; };
+    const va = (x, y) => { M.x = Math.max(0, Math.min(560, x)); M.y = Math.max(0, Math.min(360, y)); };
+    const rel = () => this.inst && this.inst.relatif && this.inst.relatif();
+    cv.addEventListener('pointerdown', (e) => {
+      if (!this.inst || !this.inst.action || (e.pointerType === 'mouse' && e.button)) return; const [x, y] = at(e); M.libre = false; M.down = true; M.doigt = e.pointerType !== 'mouse'; try { cv.setPointerCapture(e.pointerId); } catch { /* doigt déjà levé */ }
+      if (!M.doigt) { va(x, y); M.act = true; } else { M.tap = { x, y, t: performance.now(), mx: M.x, my: M.y, bouge: false }; if (!rel()) va(x, y); }
+    });
+    cv.addEventListener('pointermove', (e) => {
+      if (!this.inst || !this.inst.action) return; const [x, y] = at(e); if (e.pointerType === 'mouse') { M.libre = false; va(x, y); return; }
+      const T = M.tap; if (!T) return; if (Math.hypot(x - T.x, y - T.y) > 7) T.bouge = true; if (T.bouge) rel() ? va(T.mx + (x - T.x) * 1.25, T.my + (y - T.y) * 1.25) : va(x, y);
+    });
+    const fin = (e) => { M.down = false; const T = M.tap; M.tap = null; if (T && e.type === 'pointerup' && !T.bouge && performance.now() - T.t < 450) M.act = true; };
+    cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
+  }
+
+  bougeMain(dt) {
+    const M = this.hand, h = {}; let ax = 0, ay = 0, act = M.act, hold = M.down;
+    for (const p of [0, 1]) { const st = players[p]; ax += (st.held.right ? 1 : 0) - (st.held.left ? 1 : 0) || st.x; ay += (st.held.down ? 1 : 0) - (st.held.up ? 1 : 0) || st.y; if (st.pressed.confirm || st.pressed.jump) act = true; if (st.held.confirm || st.held.jump) hold = true; for (const k of ['left', 'right', 'up', 'down']) { if (st.held[k] && !M.prev[p + k]) h[k] = true; M.prev[p + k] = st.held[k]; } }
+    if (ax || ay) { M.libre = true; const v = M.v = Math.min(430, (M.v || 150) + dt * 900); M.x = Math.max(4, Math.min(556, M.x + Math.max(-1, Math.min(1, ax)) * v * dt)); M.y = Math.max(4, Math.min(356, M.y + Math.max(-1, Math.min(1, ay)) * v * dt)); } else M.v = 150;
+    M.act = false; h.x = M.x; h.y = M.y; h.act = act; h.hold = hold; return h;
   }
 
   show(def, { twoPlayer, replay }) {
@@ -48,11 +74,12 @@ export class Panel {
     const api = {
       sfx, say,
       twoPlayer,
-      status: (text, kind = '') => { const s = $('pstatus'); s.textContent = fr(text); s.className = kind; },
+      status: (text, kind = '') => { const s = $('pstatus'); s.textContent = fr(text); s.className = kind; if (this.inst && this.inst.action) { s.style.animation = 'none'; void s.offsetWidth; s.style.animation = ''; } },
       rebuild: () => this.render(),
       win: (msg) => this.win(msg),
     };
-    this.inst = def.create(api);
+    this.inst = def.create(api); const A = !!this.inst.action; this.el.classList.toggle('action', A); Object.assign(this.hand, { x: 280, y: 180, act: false, down: false, tap: null });
+    $('phint').textContent = A ? 'Souris, doigt, flèches ou manette pour bouger · clic, Espace ou A pour agir · B pour partir' : '↑↓ choisir · ←→ régler · A / Espace / Entrée valider · la souris marche aussi';
     api.status(this.inst.startStatus || '↑↓ pour choisir, ←→ pour régler, A / Espace pour valider', 'start');
     this.render();
     this.el.classList.add('show');
@@ -226,6 +253,10 @@ export class Panel {
       else if (pr('left')) this.expStep(-1);
       else if (pr('back')) this.hideExplain();
     } else {
+      if (this.inst.action) {
+        if (players[0].pressed.back || players[1].pressed.back) { this.close(); return; }
+        this.inst.update(dt, this.bougeMain(dt)); if (!this.inst) return;
+      }
       const cs = this.visibleControls();
       const nP = this.twoPlayer ? 2 : 2; // 单人模式也允许键盘2/手柄2操作光标1
       for (let p = 0; p < nP; p++) {
@@ -250,7 +281,7 @@ export class Panel {
         }
         if (st.pressed.back) { this.close(); return; }
       }
-      if (this.inst.update) this.inst.update(dt);
+      if (this.inst.update && !this.inst.action) this.inst.update(dt);
     }
     if (!this.open) return;
     this.updateLabels();
@@ -264,8 +295,9 @@ export class Panel {
     }
     const T = this.table && !this.table.lost ? this.table : null;
     if (!this.inst || !this.inst.draw) return;
-    if (T) { T.begin(); this.inst.draw(T.ctx, 560, 360, this.t); T.end(ctx, dt); }
-    else { const k = this.canvas.width / 560; ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, 560, 360); this.inst.draw(ctx, 560, 360, this.t); ctx.setTransform(1, 0, 0, 1, 0, 0); }
+    const main = (c) => { const M = this.hand; if (this.inst.action && M.libre && !this.inst.over && !this.inst.viseur) H.emoji(c, this.inst.icone || '👆', M.x, M.y + 6, 30); };
+    if (T) { T.begin(); this.inst.draw(T.ctx, 560, 360, this.t); main(T.ctx); T.end(ctx, dt); }
+    else { const k = this.canvas.width / 560; ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, 560, 360); this.inst.draw(ctx, 560, 360, this.t); main(ctx); ctx.setTransform(1, 0, 0, 1, 0, 0); }
   }
 
   ownerHint(c) {

@@ -2,7 +2,7 @@
 // risque, seuil d’IA, arbre de décision, robot qui apprend, ADN, quota, sacs de probabilité, brin d’ADN,
 // coefficient de sécurité). Chaque énigme les utilise avec SA propre histoire, ses données et ses réponses.
 // Toutes les réponses se valident avec un bouton ✅ (jamais automatiquement).
-import { H, TXT_MIN } from './encounters.js';
+import { H, TXT_MIN } from './dessin.js';
 
 
 // texte qui tient dans une largeur : on réduit un peu la taille, sinon on coupe en deux lignes

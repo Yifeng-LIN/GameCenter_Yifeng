@@ -1,7 +1,7 @@
 // Deux nouveaux grands mondes : la Forêt et le Monde sous-marin.
 // Chaque réponse se valide avec un bouton (jamais automatiquement).
 // Niveau visé : enfants d’environ 10 ans — il faut réfléchir, mais tout est expliqué.
-import { H } from './encounters.js';
+import { H } from './dessin.js';
 
 const STATS = 'Probabilités';
 const RISK = 'Risque et sécurité';

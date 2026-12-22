@@ -1,6 +1,6 @@
 // Quartier de la fête foraine : hasard, probabilités, risque et coefficient de sécurité.
 // Chaque réponse se valide avec un bouton (jamais automatiquement).
-import { H } from './encounters.js';
+import { H } from './dessin.js';
 
 const CHANCE = 'Probabilités';
 const RISK = 'Risque et sécurité';
