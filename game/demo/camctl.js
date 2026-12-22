@@ -210,8 +210,10 @@ export function keyBar(html, { parent = null, prepend = false, btnClass = '' } =
   if (parent) (prepend ? parent.prepend(btn) : parent.append(btn));
   else { btn.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:11;width:46px;height:46px;border-radius:50%;border:3px solid #fff;background:#ffffffd9;font-size:22px'; document.body.append(btn); }
   const set = (on) => { bar.style.display = on ? '' : 'none'; btn.classList.toggle('on', on); try { localStorage.setItem('keybar_off', on ? '0' : '1'); } catch (e) { /* ignore */ } };
-  let on = true; try { on = localStorage.getItem('keybar_off') !== '1'; } catch (e) { /* ignore */ }
-  set(on);
+  // sur un petit écran tactile, le bandeau est replié tant qu’on ne l’a pas demandé (il cacherait les canetons)
+  const small = document.body.classList.contains('touch') && innerHeight < 520;
+  let on = true; try { const v = localStorage.getItem('keybar_off'); on = small ? v === '0' : v !== '1'; } catch (e) { /* ignore */ }
+  if (on) set(true); else { bar.style.display = 'none'; }
   const tap = (el, fn) => el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
   tap(bar.querySelector('#keyBarX'), () => set(false));
   tap(btn, () => set(bar.style.display === 'none'));

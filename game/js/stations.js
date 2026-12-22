@@ -114,10 +114,10 @@ const CITY_BUILD = [
   // 5 河边：河堤会升高
   (S, g, scene, W) => {
     const z = 'river';
-    W.house(S.propC.x + S.st.dir.x * 8, S.propC.z + S.st.dir.z * 8, 0, 1, z).lookAt(S.st.pos.x, 0, S.st.pos.z);
-    W.house(S.propC.x - S.st.dir.x * 6 + S.st.nrm.x * 6, S.propC.z - S.st.dir.z * 6 + S.st.nrm.z * 6, 0, 1, z).lookAt(S.st.pos.x, 0, S.st.pos.z);
+    // deux maisons au bord de l’eau, sur la terre ferme
+    for (const [x, zz] of [[8.5, 0], [10.5, -13]]) { const v = new THREE.Vector3(x, 0, zz).applyAxisAngle(new THREE.Vector3(0, 1, 0), S.ang).add(S.propC); W.house(v.x, v.z, 0, 1, z).lookAt(S.st.pos.x, 0, S.st.pos.z); }
     // 水位尺
-    K(g, 'regle', 0, 0, -6, { s: 0.85 }); addCol(W, S, 0, -6, 0.9);
+    K(g, 'regle', -3.2, -0.4, 3, { s: 0.85 }); addCol(W, S, -3.2, 3, 0.9);
     // 河堤（沿河西岸）
     const levees = [];
     for (let k = -6; k <= 6; k++) {
@@ -131,14 +131,14 @@ const CITY_BUILD = [
   },
   // 6 relais colis : escalier et robot livreur
   (S, g, scene, W) => {
-    K(g, 'relais', -5, 0, -3); addCol(W, S, -7.4, -3, 4.2); addCol(W, S, -2.6, -3, 4.2);
-    K(g, 'escalier', 5, 0, -1); addCol(W, S, 5, -2.5, 2); addCol(W, S, 5, 1, 2);
-    const bot = K(g, 'livreur', 5, 0, -6);
-    K(g, 'camionette', -11.6, 0, 5.4, { ry: 1.2 }); addCol(W, S, -11.6, 5.4, 2.4);
-    for (const [x, y, zz, r] of [[-4.6, 0, 2.4, 0.2], [-3.3, 0, 2.6, -0.3], [-4, 1, 2.5, 0.5], [-1.9, 0, 2.3, 0.1]]) K(g, 'colis', x, y, zz, { ry: r });
+    K(g, 'relais', -7, 0, -3); addCol(W, S, -9.4, -3, 4.2); addCol(W, S, -4.8, -3, 4.2);
+    K(g, 'escalier', 1.3, 0, 0); addCol(W, S, 1.3, -1.5, 1.9); addCol(W, S, 1.3, 2, 1.9);
+    const bot = K(g, 'livreur', 1.3, 0, -5);
+    K(g, 'camionette', -12.6, 0, 5.8, { ry: 1.2 }); addCol(W, S, -12.6, 5.8, 2.4);
+    for (const [x, y, zz, r] of [[-5.6, 0, 2.4, 0.2], [-4.3, 0, 2.6, -0.3], [-5, 1, 2.5, 0.5], [-2.9, 0, 2.3, 0.1]]) K(g, 'colis', x, y, zz, { ry: r });
     S.update = (dt, t, solved) => {
-      if (solved) { const p = (Math.sin(t * 0.6) + 1) / 2, k = p * 4; bot.position.set(5, 0.88 + 0.8 * (Math.floor(k) + Math.min(1, (k % 1) * 3)), -3.8 + p * 5.4); bot.rotation.y = Math.cos(t * 0.6) > 0 ? 0 : Math.PI; }
-      else { bot.position.set(5 + Math.sin(t * 3) * 1.2, 0, -7.5 + Math.cos(t * 3) * 1.2); bot.rotation.y = t * 3; }
+      if (solved) { const p = (Math.sin(t * 0.6) + 1) / 2, k = p * 4; bot.position.set(1.3, 0.88 + 0.8 * (Math.floor(k) + Math.min(1, (k % 1) * 3)), -2.8 + p * 5.4); bot.rotation.y = Math.cos(t * 0.6) > 0 ? 0 : Math.PI; }
+      else { bot.position.set(1.3 + Math.sin(t * 3) * 0.9, 0, -5.2 + Math.cos(t * 3) * 1.2); bot.rotation.y = t * 3; }
     };
   },
   // 7 rizière à sec
@@ -173,7 +173,7 @@ const CITY_BUILD = [
   },
   // 10 port : ponton, phare, chalutiers, plastique en mer
   (S, g, scene, W) => {
-    K(g, 'ponton', 2, 0, -8); K(g, 'phare', -10, 0, -4); addCol(W, S, -10, -4, 3);
+    K(scene, 'ponton', S.propC.x + 4, 0.25, -69); K(g, 'phare', -10, 0, -4); addCol(W, S, -10, -4, 3);
     const lamp = mesh(G.sph, mat(0xfff0b0, null, { emissive: 0xffd060, ei: 1 }), -10, 12.4, -4, 0.5, 0.6, 0.5, g);
     K(g, 'casier', 6.6, 0, 1.5, { ry: 0.4 }); K(g, 'casier', 6.8, 0.62, 1.4, { ry: 0.2 }); K(g, 'casier', 8.3, 0, 1.9, { ry: -0.5 }); K(g, 'tonneau', 7.6, 0, 3.6); K(g, 'caisse', -5.5, 0, 1);
     const boats = [];
@@ -194,7 +194,7 @@ const CITY_BUILD = [
   // 11 hôpital et ambulance
   (S, g, scene, W) => {
     K(g, 'hopital', 1, 0, -3); for (const x of [-4.5, 1, 6.5]) addCol(W, S, x, -4.5, 5); addCol(W, S, 3.6, 0.5, 4);
-    const amb = K(g, 'ambulance', -10.4, 0, 4.6, { ry: 0.5 }); addCol(W, S, -10.4, 4.6, 2.6); const gyro = K(amb, 'gyrophare', 0, 3.62, 1);
+    const amb = K(g, 'ambulance', -3.6, 0, 6, { ry: 1.35 }); addCol(W, S, -4.6, 5.8, 1.9); addCol(W, S, -2.4, 6.2, 1.9); const gyro = K(amb, 'gyrophare', 0, 3.62, 1);
     const glow = [-4.6, 0.6, 3.6, 6.6].map((x) => { const m = mesh(G.box, new THREE.MeshBasicMaterial({ color: 0xffe3a0, transparent: true, opacity: 0.55 }), x, 5.3, -0.78, 2, 1.7, 0.02, g); m.castShadow = false; m.visible = false; return m; });
     K(g, 'banc', 9.8, 0, 5, { ry: -0.5 });
     S.update = (dt, t, solved) => { gyro.visible = solved && Math.sin(t * 10) > 0; glow.forEach((m) => { m.visible = solved; }); };
@@ -285,7 +285,7 @@ const CITY_BUILD = [
   (S, g, scene, W) => {
     const z = 'playground';
     const wood = mat(0xc28a55, z), metal = mat(0x90a4ae, z, { metal: 0.6, rough: 0.35 });
-    mesh(G.cyl, mat(0xffd8a8, z), 0, 0.05, 0, 11, 0.1, 11, g).receiveShadow = true; // sable
+    { const sm = mat(0xf0cf98, z, { rough: 0.95 }); Object.assign(sm, matTex('sable', 5)); mesh(G.cyl, sm, 0, 0.05, 0, 11, 0.1, 11, g).receiveShadow = true; }
     // toboggan
     const sl = new THREE.Group(); sl.position.set(-5, 0, -3); g.add(sl);
     for (const sx of [-1, 1]) mesh(G.cyl, metal, sx * 0.8, 1.6, -1.4, 0.1, 3.2, 0.1, sl);
@@ -361,7 +361,7 @@ const CITY_BUILD = [
   (S, g, scene, W) => {
     const z = 'plaza';
     { const pm = mat(0xf0e2c8, z); Object.assign(pm, matTex('dalle', 6)); mesh(G.cyl, pm, 0, 0.15, 0, 14, 0.3, 14, g).receiveShadow = true; mesh(G.tor, mat(0xd8c7a6, z), 0, 0.3, 0, 14, 14, 1.2, g).rotation.x = Math.PI / 2; }
-    K(g, 'fontaine', 0, 0.2, 0); K(g, 'mairie', 0, 0, -19); for (const x of [-7, 0, 7]) addCol(W, S, x, -19, 5.6);
+    K(g, 'fontaine', 0, 0.2, 0); K(g, 'mairie', -20.6, 0, -4.7, { ry: 1.346 }); for (const k of [-7, 0, 7]) addCol(W, S, -20.6 + k * 0.223, -4.7 - k * 0.975, 5.6);
     const water = []; for (let k = 0; k < 8; k++) { const w = mesh(G.sph, mat(0x7fd3ff, z, { emissive: 0x2a8ad0, ei: 0.4 }), 0, 3, 0, 0.25, 0.25, 0.25, g); w.castShadow = false; water.push(w); }
     addCol(W, S, 0, 0, 4.5);
     // 两只鸭子雕像（金色）
