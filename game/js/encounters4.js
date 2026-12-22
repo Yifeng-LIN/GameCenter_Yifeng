@@ -1,6 +1,6 @@
 // 15 nouvelles énigmes dans la Forêt + 15 dans le Monde sous-marin (chaque monde a 20 énigmes en tout).
 // Chaque énigme a sa propre histoire, ses données, sa note pour le carnet et son explication « Comprendre ».
-import { regression, sample, risk, threshold, tree2, bandit, dnaMatch, quota, bags, dnaPair, safety } from './engines.js';
+import { regression, sample, risk, threshold, tree2, bandit, dnaMatch, quota, bags, dnaPair, safety } from './action.js';
 
 const F = (id, icon, title, level, npc, intro, goal, note, explain) => ({ id, icon, title, level, zone: 'f_' + id, world: 'forest', npc, intro, goal, note, explain });
 const O = (id, icon, title, level, npc, intro, goal, note, explain) => ({ id, icon, title, level, zone: 'o_' + id, world: 'ocean', npc, intro, goal, note, explain });
