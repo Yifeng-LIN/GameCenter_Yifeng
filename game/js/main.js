@@ -41,7 +41,7 @@ sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; sun.shadow.radius = 2.2
 scene.add(sun, sun.target);
 const SUN_OFF = R.sunDir.clone().multiplyScalar(120);
 
-await Promise.all([loadKit('nature', 'ville'), loadHabitants()]);
+await Promise.all([loadKit('nature', 'ville', 'lieux', 'faune'), loadHabitants(), loadDuck()]);
 const W = buildWorld(scene, R);
 const grass = new Grass(scene); { const q = (v) => { grass.setQuality(v); setFloraQuality(v); setHabitantsQuality(v); }; q(R.quality); R.onQuality = q; }
 const CR = await loadCreatures();
@@ -50,7 +50,6 @@ W.townRows(); W.plant(); W.plantForest();
 addWildlife(scene, W, CR);
 
 // ---------- 主角 ----------
-await loadDuck();
 const ducks = [
   new Duck({ shell: 0x4fa9ea, beak: 0xffb21a, eye: 0xff7d1a, feet: 0xffb21a, sole: 0x2456c9, name: 'Bleuet' }),
   new Duck({ shell: 0xffc92e, beak: 0xf2571d, eye: 0x7a5cff, feet: 0xf2571d, sole: 0x6a4be0, name: 'Citron' }),
@@ -625,7 +624,7 @@ function frame() {
     if ((hudT += dt) > 0.25) { hudT = 0; drawMinimap(); updateHUD(); }
   }
   updateConfetti(dt);
-  S.forEach((s) => { const d = Math.hypot(s.anchor.x - camera.position.x, s.anchor.z - camera.position.z); s.npc.visible = d < 85; s.props.visible = d < 150; });
+  S.forEach((s) => { const d = Math.hypot(s.anchor.x - camera.position.x, s.anchor.z - camera.position.z); s.npc.visible = d < 85; s.props.visible = d < 125; });
   updateFlora(camera); grass.update(camera, ducks);
   R.render();
 }

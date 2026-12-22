@@ -40,6 +40,8 @@ const make = {
 };
 export function addMats(o) { Object.assign(make, o); }
 export const material = (n) => (MATS[n] ||= (make[n] || make.pied)());
+// matière d’un objet du kit avec une autre couleur
+export function tinted(name, color) { const m = make[name](); m.color.set(color); return m; }
 const TINTED = new Set(['feuille', 'corail', 'chapeau', 'roche']);
 
 // ---------- morceaux d’un objet du kit : [{ geo, mat, matrix }] ----------
@@ -57,6 +59,15 @@ export function place(name, parent, x = 0, y = 0, z = 0, { s = 1, ry = 0, mats =
   const src = KIT[name]; if (!src) { console.error('kit : objet inconnu', name); parent.add(g); return g; }
   const c = src.clone(true); c.position.set(0, 0, 0); c.traverse((o) => { if (o.isMesh) { const n = o.material.name; o.material = mats[n] || material(n); o.castShadow = n !== 'verre'; o.receiveShadow = true; } });
   g.add(c); parent.add(g); return g;
+}
+
+// petits objets répétés d’un décor, dessinés ensemble : items [{x,y,z,s,sy,ry,c}] ; .set(i, it) déplace un exemplaire
+export function batch(name, parent, items, { tint, mats = {}, cast = true } = {}) {
+  const g = new THREE.Group(), m = new THREE.Matrix4(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(); parent.add(g);
+  const L = pieces(name).map((o) => { const im = new THREE.InstancedMesh(o.geo, mats[o.mat] || material(o.mat), items.length); im.castShadow = cast; im.receiveShadow = true; im.userData.mx = o.matrix; if (tint === o.mat) items.forEach((it, i) => im.setColorAt(i, new THREE.Color(it.c))); g.add(im); return im; });
+  g.set = (i, it) => { q.setFromEuler(e.set(it.rx || 0, it.ry || 0, it.rz || 0)); const k = it.s ?? 1; m.compose(p.set(it.x, it.y || 0, it.z), q, s.set(k, k * (it.sy ?? 1), k)); for (const im of L) { im.setMatrixAt(i, M.multiplyMatrices(m, im.userData.mx)); im.instanceMatrix.needsUpdate = true; } };
+  items.forEach((it, i) => g.set(i, it)); L.forEach((im) => { im.computeBoundingSphere(); im.boundingSphere.radius += 4; });
+  return g;
 }
 
 const CELL = 36, all = [];

@@ -13,6 +13,12 @@ addMats({
   terre: S(0xc4683f, 0.8), plante: S(0xffffff, 0.8), toile: S(0xffffff, 0.8, { side: THREE.DoubleSide }), enseigne: S(0xfff0cf, 0.6),
   verre: () => new THREE.MeshStandardMaterial({ color: 0x31485c, roughness: 0.07, metalness: 0.55, envMapIntensity: 1.5, emissive: 0xffb45e, emissiveIntensity: 0.05 }),
   lampe: () => new THREE.MeshStandardMaterial({ color: 0xfff0c8, roughness: 0.4, emissive: 0xffc46a, emissiveIntensity: 1.1 }),
+  // lieux.py : bâtiments publics, véhicules, robots
+  peint: S(0xffffff, 0.42), metal: S(0xc3ccd4, 0.32, { metalness: 0.75 }), gomme: S(0x23272d, 0.65), carton: S(0xc79a62, 0.9), corde: S(0xc9a877, 0.95),
+  planche2: S(0x8a6a4c, 0.85, () => matTex('bois', 0.4, 1.1)), rondin: S(0xa87c52, 0.9, () => matTex('ecorce', 0.35, 0.8)),
+  petale: S(0xffffff, 0.7), fruit: S(0xd6322a, 0.35), algue: S(0x7f9a34, 0.6, { side: THREE.DoubleSide }), algue2: S(0xffffff, 0.7, { side: THREE.DoubleSide }),
+  neon: () => new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true }), gyro: () => new THREE.MeshBasicMaterial({ color: 0x3f8cff }),
+  vitre: () => new THREE.MeshStandardMaterial({ color: 0xcdeeff, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.6 }),
   eauf: () => new THREE.MeshStandardMaterial({ color: 0x2f9fc4, roughness: 0.06, metalness: 0.1, envMapIntensity: 1.4 }),
 });
 const C = (h) => new THREE.Color(h);

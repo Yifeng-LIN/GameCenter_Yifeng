@@ -2,6 +2,7 @@
 // Chaque animal : corps, tête (+ paupières), deux bras (le même morceau en miroir), queue.
 import * as THREE from 'three';
 import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js';
+import { addMats } from './gfx/flora.js';
 import { BASE, share } from './gfx/shared.js';
 
 const KIT = {}, waiting = {};
@@ -40,6 +41,7 @@ const M = {
   eclat: new THREE.MeshBasicMaterial({ color: 0xffffff }), aile: std({ roughness: 0.2, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }, lisse),
 };
 const DUVET = new THREE.MeshLambertMaterial({ vertexColors: true }); DUVET.onBeforeCompile = duvet; DUVET.customProgramCacheKey = () => 'duvet';
+addMats({ poil: () => M.poil, tissu: () => M.tissu, peau: () => M.peau, verni: () => M.verni }); // aussi pour les animaux du décor (faune.py)
 let furOn = true;
 export const setHabitantsQuality = (q) => { furOn = q === 'high'; };
 const ID = new THREE.Matrix4();
