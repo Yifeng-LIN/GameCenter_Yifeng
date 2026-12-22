@@ -12,6 +12,8 @@ Le crédit est affiché dans « Commandes ». Les noms des écoles ne sont écri
 | Télécharger | `python tools/jeu95/fetch.py /tmp/w` |
 | Préparer la carte (3 min) | `python -I tools/jeu95/prep.py /tmp/w game/jeu95/data` (numpy, pillow, scipy, shapely, pyproj, tifffile) |
 | Modèles | `python tools/jeu95/modeles.py game/assets/jeu95/karts.glb` (`bpy`, voir `tools/monde/README.md`) |
+| Voitures garées | `python tools/jeu95/voitures.py game/assets/jeu95/voitures.glb` (`bpy`) |
+| Relief des maisons proches | calculé dans le jeu par `maisons.js`, posé sur la façade peinte de `facades.py` |
 | Façades | `python tools/jeu95/facades.py game/assets/monde game/assets/jeu95/facades.webp` |
 | Fêtes foraines | `python tools/jeu95/foire.py game/assets/jeu95/foire.glb` (`bpy`) |
 
