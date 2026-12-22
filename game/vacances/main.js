@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { charge } from './scene.js';
 import { Particules, Etoiles, posture, mix, doux, ecart, clamp, confetti, reveilleSon, son } from './effets.js';
 import { ski, auto, bateau, acro } from './jeux.js';
+import { iles, grotte, singes } from './mondes.js';
 import { VILLAGE } from './monde.js';
 import { pollInput, players, keyLabel, initKeyLabels } from '../js/input.js';
 import { touchState, IS_TOUCH } from '../js/touch.js';
@@ -21,12 +22,12 @@ const { W, R, camera, bleuet: B, citron: C, scene } = G;
 
 // ---------- caméra : suit le caneton ; la souris ou le doigt la tourne ----------
 const cam = { yaw: Math.PI, pitch: 0.3, zoom: 1, dy: 0, dp: 0, calme: 9, pos: new V3(0, 30, 90), but: new V3(), saute: true, tremble: 0, ro: 0,
-  suit(p, yaw, { dist = 12, haut = 5, regard = 2.4, avant = 0, fov = 50, vite = 6, roulis = 0 } = {}, dt = pas) {
+  suit(p, yaw, { dist = 12, haut = 5, regard = 2.4, avant = 0, fov = 50, vite = 6, roulis = 0, libre = false } = {}, dt = pas) {
     this.calme += dt; if (this.calme > 1.6) { this.dy *= Math.exp(-dt * 2.2); this.dp *= Math.exp(-dt * 2.2); }
     const a = yaw + this.dy, d = dist * this.zoom, h = clamp(haut * this.zoom + this.dp * d, -1, d * 1.6), s = Math.sin(a), k = Math.cos(a), f = 1 - Math.min(1, Math.abs(this.dy));
     // l’angle tourne en douceur, la distance reste ferme : pas d’image qui traîne
     if (this.saute) { this.ya = a; this.hc = h; this.dc = d; this.py = p.y; } this.ya += ecart(a - this.ya) * doux(vite, dt); this.hc = mix(this.hc, h, doux(8, dt)); this.dc = mix(this.dc, d, doux(5, dt)); this.py = mix(this.py, p.y, doux(14, dt)); void s; void k;
-    const S = Math.sin(this.ya), K = Math.cos(this.ya); this.pos.set(p.x - S * this.dc, this.py + this.hc, p.z - K * this.dc); const sol = Math.max(0.4, W.y(this.pos.x, this.pos.z)) + 1.1; if (this.pos.y < sol) this.pos.y = sol;
+    const S = Math.sin(this.ya), K = Math.cos(this.ya); this.pos.set(p.x - S * this.dc, this.py + this.hc, p.z - K * this.dc); const sol = libre ? -1e9 : Math.max(0.4, W.y(this.pos.x, this.pos.z)) + 1.1; if (this.pos.y < sol) this.pos.y = sol;
     const b = new V3(p.x + S * avant * f, this.py + regard, p.z + K * avant * f); if (this.saute) this.but.copy(b); this.but.lerp(b, doux(18, dt)); if (this.saute) this.but.copy(b); this.saute = false;
     this.tremble = Math.max(0, this.tremble - dt); const q = this.tremble * 0.9; camera.position.set(this.pos.x + (Math.random() - 0.5) * q, this.pos.y + (Math.random() - 0.5) * q, this.pos.z + (Math.random() - 0.5) * q); camera.lookAt(this.but); this.ro = mix(this.ro, roulis, doux(5, dt)); camera.rotateZ(this.ro); G.cadre.fov = mix(G.cadre.fov, fov, doux(4, dt)); const F = G.cadre.fov + (camera.aspect < 1 ? 16 : 0); if (Math.abs(F - camera.fov) > 0.05) { camera.fov = F; camera.updateProjectionMatrix(); }
   } };
@@ -42,12 +43,15 @@ let msgT = 0, fin = false; const J = {
   fondu(f) { $('voile').classList.add('vide'); $('voile').classList.remove('non'); setTimeout(() => { f(); setTimeout(() => $('voile').classList.add('non'), 80); }, 360); },
   fini(r) { if (fin) return; fin = true; resultat(r); },
 };
-const A = { ski: ski(J), auto: auto(J), bateau: bateau(J), acro: acro(J) };
+const A = { ski: ski(J), auto: auto(J), bateau: bateau(J), acro: acro(J), iles: iles(J), grotte: grotte(J), singes: singes(J) };
 const LIEUX = [
   { id: 'ski', niv: ['La piste des sapins, le jour', 'La combe à bosses, au coucher du soleil', 'La piste noire, la nuit, avec une boule géante'], ic: '⛷️', nom: 'La Descente', x: -4, z: -47, np: 'penguin', nx: -7.5, nz: -44, arr: [-1, -38, Math.PI], sais: 'Accroupi en boule, tu vas plus vite : l’air glisse mieux autour de toi. Les champions de ski font pareil !', best: 0 },
   { id: 'auto', niv: ['Le circuit du village', 'La forêt et la plage, le soir', 'Le col enneigé, la nuit'], ic: '🏎️', nom: 'La Course de 4x4', x: 108, z: 7, np: 'fox', nx: 104, nz: 11, arr: [98, 11, Math.PI / 2], sais: 'Les gros crampons des pneus s’enfoncent dans la terre et la poussent en arrière. C’est comme ça que le 4x4 avance !', best: 5 },
   { id: 'bateau', niv: ['Le tour de l’île', 'Les rochers, au coucher du soleil', 'La mer agitée, sous la lune'], ic: '🚤', nom: 'La Balade en vedette', x: 0, z: 134, np: 'seal', nx: -1.4, nz: 137.6, arr: [0, 112, 0], sais: 'Dans un virage, la bouée part vers l’extérieur : elle voudrait continuer tout droit, et la corde la retient.', best: 16 },
   { id: 'acro', niv: ['Le parcours du village', 'Au-dessus de la forêt, le soir', 'Au-dessus de la mer, la nuit'], ic: '🌲', nom: 'Le Grand Parcours', x: -69, z: 10, np: 'squirrel', nx: -66, nz: 14.5, arr: [-58, 15, -Math.PI / 2], sais: 'Sur un pont qui bouge, écarte les bras : tu tournes moins vite, et tu as le temps de te rattraper.', best: 6 },
+  { id: 'singes', niv: ['Mes premières lianes', 'Le grand tour, au coucher du soleil', 'La jungle, la nuit'], ic: '🐒', nom: 'L’Île aux singes', x: 60, z: 107, np: 'koala', nx: 64.5, nz: 109, arr: [56, 98, 0.5], sais: 'Les singes lâchent la liane quand elle remonte vers l’avant : c’est là qu’elle les lance le plus loin.', best: 2 },
+  { id: 'grotte', niv: ['La galerie bleue', 'La rivière violette', 'La rivière de feu'], ic: '💎', nom: 'La Grotte aux cristaux', x: -98, z: -56, np: 'mole', nx: -93, nz: -54, arr: [-90, -46, -2.4], sais: 'Un cristal grandit tout doucement, goutte après goutte. Les plus grands du monde sont plus longs qu’un autobus !', best: 6 },
+  { id: 'iles', niv: ['Les îles vertes', 'Le pays des bonbons', 'Les cubes de lumière'], ic: '☁️', nom: 'Les Îles du ciel', x: -20, z: 83, np: 'owl', nx: -16.5, nz: 80, arr: [-14, 90, -2.4], sais: 'L’air chaud est plus léger que l’air froid : c’est lui qui fait monter la montgolfière.', best: 4 },
 ];
 const MED = ['', '🥉', '🥈', '🥇'];
 
@@ -84,7 +88,7 @@ function menu() { va('menu'); son(); carte(`<h2>${jeu ? A[jeu].nom : 'Où veux-t
 function aide() { va('menu'); const k = (c) => `<kbd>${keyLabel(c)}</kbd>`; carte(`<h2>Commandes</h2><div class="cmd">${IS_TOUCH ? '<b>Pouce gauche</b><span>avancer, tourner</span><b>Bouton rond</b><span>commencer, sauter, turbo</span><b>Glisser à droite</b><span>tourner la caméra</span><b>Deux doigts</b><span>zoomer</span>' : `<span>${k('KeyW')} ${k('KeyA')} ${k('KeyS')} ${k('KeyD')} ou flèches</span><span>avancer, freiner, tourner</span><span><kbd>Espace</kbd></span><span>sauter, déraper, turbo</span><span>${k('KeyE')}</span><span>commencer une activité</span><span>Souris</span><span>clic : marcher, glisser : tourner la caméra, molette : zoom.<br>Dans une activité, garde le bouton gauche appuyé pour diriger et clique à droite pour l’action.</span><span>🎮 Manette</span><span>stick pour bouger, A pour l’action, stick droit pour la caméra</span><span>${k('KeyR')}</span><span>remettre le 4x4 sur la piste</span><span><kbd>F</kbd> <kbd>H</kbd> <kbd>Échap</kbd></span><span>plein écran, aide, menu</span>`}</div><div class="b"><button class="p" data-f="reprend">Continuer</button>${IS_TOUCH ? '' : '<button data-f="barre">Barre des touches</button>'}</div>`); }
 const NIV = [['🟢', 'Facile'], ['🔵', 'Moyen'], ['🔴', 'Difficile']], MOMENT = ['jour', 'soir', 'nuit'];
 function choix(id) { const l = LIEUX.find((q) => q.id === id), m = sauve.niv[id] || []; va('menu'); carte(`<h2>${l.ic} ${l.nom}</h2><div class="niv">${NIV.map(([ic, nom], n) => `<button data-f="encore" data-v="${id}:${n}"${n === (m.length ? Math.max(0, m.findIndex((q) => !q)) : 0) ? ' class="p"' : ''}><i>${ic}</i><span><b>${nom}</b>${l.niv[n]}</span><em>${MED[m[n] || 0]}</em></button>`).join('')}</div><div class="b"><button data-f="retour">Retour</button></div>`); }
-function lance(id, n = 0) { quitte(); J.fondu(() => { jeu = id; J.niv = n; G.ambiance((A[id].moments || MOMENT)[n]); fin = false; J.score = 0; J.temps = 0; J.chrono = false; J.tour = ''; J.place = 0; J.jauge = 0; J.cible.y = -99; EC.im.visible = false; pres = null; $('tA').classList.remove('ici'); va('jeu'); A[id].debut(); $('tA').textContent = { ski: '⤴', auto: '↪', bateau: '⚡', acro: '⤴' }[id]; }); }
+function lance(id, n = 0) { quitte(); J.fondu(() => { jeu = id; J.niv = n; G.ambiance((A[id].moments || MOMENT)[n]); fin = false; J.score = 0; J.temps = 0; J.chrono = false; J.tour = ''; J.place = 0; J.jauge = 0; J.cible.y = -99; EC.im.visible = false; pres = null; $('tA').classList.remove('ici'); va('jeu'); A[id].debut(); $('tA').textContent = { ski: '⤴', auto: '↪', bateau: '⚡' }[id] || '⤴'; }); }
 function quitte() { G.ambiance('jour'); if (!jeu) return; A[jeu].arrete(); jeu = null; J.E.pose([]); J.cible.y = -99; J.jauge = 0; son(); EC.im.visible = true; $('hud').textContent = ''; $('tA').textContent = '⤴'; J.chrono = false; G.cadre.fov = 50; }
 function resultat(r) {
   const l = LIEUX.find((q) => q.id === jeu), tot = J.E.total + l.best, k = J.score / tot, m = k >= 0.72 ? 3 : k >= 0.42 ? 2 : 1, kt = J.niv ? jeu + J.niv : jeu, bat = !sauve.temps[kt] || J.temps < sauve.temps[kt]; if (bat) sauve.temps[kt] = Math.round(J.temps * 10) / 10; sauve.med[jeu] = Math.max(sauve.med[jeu] || 0, m); (sauve.niv[jeu] ||= [0, 0, 0])[J.niv] = Math.max(sauve.niv[jeu][J.niv] || 0, m); garde(); sfx.win(); va('fin'); son();
@@ -168,7 +172,7 @@ function image(dt) {
   pas = dt; t += dt; commandes(dt);
   if (etat === 'titre') { const a = Math.sin(t * 0.2) * 1.6; camera.position.set(-3 + a, 7.6, 62); camera.lookAt(-4 + a * 0.4, 8.2, 20); C.root.rotation.y = 0.1; posture(B, { hanche: 0.15, genou: 0.3 }, t); B.root.position.set(B.pos.x, W.marche(B.pos.x, B.pos.z), B.pos.z); C.root.position.set(C.pos.x, W.marche(C.pos.x, C.pos.z), C.pos.z); }
   else if (etat === 'marche') marche(dt); else if (etat === 'jeu' && jeu) A[jeu].maj(dt, t, I); else if (jeu && etat === 'fin') { /* image arrêtée derrière la carte */ }
-  decor(dt); affiche(dt); J.P.maj(dt, R.r.domElement.height * R.scale); G.image(etat === 'menu' ? 0 : dt, t, etat === 'titre' ? V.set(0, 2.7, 20) : B.root.position, etat === 'marche');
+  decor(dt); affiche(dt); J.P.maj(dt, R.r.domElement.height * R.scale); G.image(etat === 'menu' ? 0 : dt, t, etat === 'titre' ? V.set(0, 2.7, 20) : B.root.position, etat === 'marche' || (jeu && A[jeu].voir));
 }
 R.fusion.prepare(); poseCachees(); image(0.016); R.render();
 carte('<h1>La Base de Vacances</h1><p>Du ski, du 4x4, un bateau et des tyroliennes. En route avec Bleuet et Citron !</p><div class="b"><button class="p" data-f="jouer">Jouer</button><button data-f="aide0">Commandes</button><button data-f="accueil">Tous les jeux</button></div>', 'titre'); FAIS.aide0 = aide;

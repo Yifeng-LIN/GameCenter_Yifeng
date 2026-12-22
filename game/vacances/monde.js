@@ -19,6 +19,10 @@ addMats({
   glace: () => new THREE.MeshStandardMaterial({ color: 0xd9f1ff, roughness: 0.08, metalness: 0.1, vertexColors: true, envMapIntensity: 1.5 }),
   gonfle: () => new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.38, clearcoat: 0.4, clearcoatRoughness: 0.2, vertexColors: true }),
   sablem: () => new THREE.MeshStandardMaterial({ color: 0xe3c58c, roughness: 0.95, vertexColors: true }),
+  feuillage: () => { const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, side: THREE.DoubleSide, vertexColors: true }); return m; },
+  metalr: () => new THREE.MeshStandardMaterial({ color: 0xa8542c, roughness: 0.55, metalness: 0.35, vertexColors: true }),
+  lueur: () => { const m = new THREE.MeshStandardMaterial({ color: 0xffe9a8, emissive: 0xffc861, emissiveIntensity: 1.7, roughness: 0.5 }); return m; },
+  cristal: () => new THREE.MeshPhysicalMaterial({ color: 0x7ad7ff, emissive: 0x2a9dff, emissiveIntensity: 0.55, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08, flatShading: true }),
   tissu2: () => new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, vertexColors: true }),
   etoile: () => new THREE.MeshStandardMaterial({ color: 0xffc21a, roughness: 0.25, metalness: 0.35, emissive: 0xff9500, emissiveIntensity: 0.55, vertexColors: true }),
   fanion: () => new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, side: THREE.DoubleSide, vertexColors: true }),
@@ -44,6 +48,7 @@ export const VILLAGE = { x: 0, z: 20 };
 export const PISTE = { haut: -545, bas: -66 };
 export const RIVAGE = 118;
 export const ILE = { x: 118, z: 224 };
+export const SINGES = { x: 345, z: 262, r: 74 };  // l’île aux singes et ses arbres géants
 export const pisteX = (z) => 58 * Math.sin((z - PISTE.bas) * 0.0172) * smooth(0, -60, z - PISTE.bas);
 export const pisteY = (z) => { const t = (PISTE.bas - z) / (PISTE.bas - PISTE.haut), u = Math.max(0, Math.min(1, t)); return 3 + 142 * (u + 0.017 * Math.sin(u * TAU * 4)) * smooth(-0.02, 0.06, t); };
 export const pisteDir = (z) => Math.atan2(pisteX(z + 2) - pisteX(z - 2), 4);
@@ -110,6 +115,7 @@ export function construit(scene, R) {
     const s = z - RIVAGE + (noise(x * 0.03, 4) - 0.5) * 12 + (noise(x * 0.11, z * 0.05) - 0.5) * 2;
     if (s > -34) h = lerp(h, Math.max(-7, s < 0 ? -0.35 - s * 0.055 : -0.35 - s * 0.075), smooth(-34, -16, s));
     const i = Math.hypot(x - ILE.x, z - ILE.z) + (noise(x * 0.07, z * 0.07) - 0.5) * 7; if (i < 46) h = Math.max(h, lerp(3.4, -3.2, smooth(8, 42, i)));
+    { const j = Math.hypot(x - SINGES.x, z - SINGES.z) + (noise(x * 0.04 + 3, z * 0.04) - 0.5) * 16; if (j < SINGES.r + 6) h = Math.max(h, lerp(6.5, -5, smooth(18, SINGES.r + 4, j)) + (fbm(x * 0.05, z * 0.05, 3) - 0.4) * 5 * smooth(SINGES.r, 40, j)); }
     return h;
   };
   const PLATS = [[0, 20, 24, 2.6], [0, -52, 13, 3], [0, PISTE.haut - 8, 15, 145], [112, 8, 13, 3.2], [-78, 6, 11, 2.7], [84, -80, 17, 4]];
@@ -121,7 +127,7 @@ export function construit(scene, R) {
       let dirt = (1 - smooth(0.1, 1.5 + n2 * 1.6, road)) * 0.85, piste = 0; const [cz, , ci] = presCirc(x, z, 20), glacee = cz < 14 && CIRCUITS[ci].neige; if (cz < 14) { piste = 1 - smooth(7.2, 9.4 + n2, cz); dirt = Math.max(dirt, piste); }
       c.lerp(T(0.36, 0.235, 0.125).multiplyScalar(1 - 0.22 * Math.exp(-(((cz - 2.6) / 1.1) ** 2)) - 0.12 * n2), dirt);
       const s = z - RIVAGE + (noise(x * 0.03, 4) - 0.5) * 12, i = Math.hypot(x - ILE.x, z - ILE.z);
-      let sand = Math.max(smooth(-36, -29, s + n2 * 6 - (1 - smooth(4, 9, clear)) * 0), smooth(0.1, -0.2, h)); if (i < 50) sand = smooth(1.9, 1.2, h + n2 * 0.5);
+      let sand = Math.max(smooth(-36, -29, s + n2 * 6 - (1 - smooth(4, 9, clear)) * 0), smooth(0.1, -0.2, h)); if (i < 50 || Math.hypot(x - SINGES.x, z - SINGES.z) < SINGES.r + 14) sand = smooth(1.9, 1.2, h + n2 * 0.5);
       c.lerp(T(0.74, 0.60, 0.385), sand); const wet = smooth(-0.1, -0.42, h); c.multiplyScalar(1 - wet * 0.4);
       const nl = Math.max(smooth(-38, -56, z + (n1 - 0.5) * 34 + Math.max(0, Math.abs(x) - 60) * 0.95), smooth(34, 50, h + (n1 - 0.5) * 24)) * (1 - sand), enp = (presPiste(x, z)[0] < 27 || presLuge(x, z)[0] < 12) && z < -50 && z > PISTE.haut - 22 || Math.hypot(x - 84, z + 80) < 18;
       const rock = Math.max(smooth(0.84, 0.64, ny) * smooth(4, 12, h), 0) * (enp ? 0 : 1 - piste); c.lerp(T(0.30, 0.285, 0.275), rock);
@@ -213,6 +219,7 @@ export function construit(scene, R) {
   const r = rng(31), libre = (x, z, m) => routes.every((R2) => R2.every((q) => (q.x - x) ** 2 + (q.z - z) ** 2 > m * m)) && W.col.every((c) => (c.x - x) ** 2 + (c.z - z) ** 2 > (c.r + m * 0.6) ** 2);
   for (let i = 0, n = 0; i < 900 && n < 54; i++) { const x = r() * 560 - 280, z = 74 + r() * 22 + (r() < 0.2 ? 8 : 0); if (!libre(x, z, 5) || presCirc(x, z, 14)[0] < 14 || Math.abs(x) < 7 || Math.hypot(x - ACRO.fin.x, z - ACRO.fin.z) < 16 || x < -40 && x > -180 && z > 92) continue; const s = 0.85 + r() * 0.4; put('palmier' + (1 + Math.floor(r() * 3)), { x, y: land.at(x, z) - 0.15, z, s, ry: r() * TAU }); collide(x, z, 0.6); n++; }
   for (let i = 0, n = 0; i < 400 && n < 17; i++) { const x = (r() < 0.5 ? -1 : 1) * (10 + r() * 105), z = 99 + r() * 10; if (!libre(x, z, 5.5) || Math.hypot(x - ACRO.fin.x, z - ACRO.fin.z) < 15 || x > -170 && x < -60) continue; const k = 1 + n % 3; P('parasol' + k, x, z, { ry: r() * 6 }); P('transat', x + 2.6, z + 0.6, { ry: Math.PI + Math.PI + 0.2 }); P('serviette' + (1 + n % 2), x - 2.7, z + 0.8, { ry: 0.3 - r() * 0.6, dy: 0.02 }).rotation.x = 0.055; collide(x, z, 0.5); collide(x + 2.6, z + 0.6, 1.1); n++; }
+  P('montgolfiere', -27, 80, { ry: 0.6, r: 1.8 }); P('radeau', 66, 121, { y: 0.1, ry: 0.4 }); { const y = land.at(-102, -63); P('portailroc', -102, -63, { y: y - 0.4, ry: 0.6, s: 1.25 }); const m = P('meule', -106.5, -60.5, { y: y + 3.4, ry: 0.6, s: 1.1 }); void m; for (const [x, z, k, h] of [[-109, -68, 5.2, 0], [-103, -72, 6, 0], [-97, -70, 4.6, 0], [-112, -61, 3.4, 0], [-94, -65, 2.6, 0], [-105, -67, 3, 8]]) { P('roche' + (1 + (Math.round(-x) % 3)), x, z, { dy: h - 1, s: k, ry: x, r: h ? 0 : k * 1.05 }); } const n = new THREE.Mesh(new THREE.CircleGeometry(4.4, 24), new THREE.MeshBasicMaterial({ color: 0x070a16 })); n.position.set(-102.6, y + 3.6, -63.9); n.rotation.y = 0.6; root.add(n); collide(-102, -64, 3.4); P('lanterne', -96.5, -60, { ry: 2.4 }); P('cristal', -107.5, -57.5, { s: 0.9 }); }
   P('chateau', 14, 109, { r: 2 }); P('ballon', -11, 106, { dy: 0.8 }); [[0xf26a2a, 34], [0x20a0c8, 36.2], [0xf2c02a, 38.4]].forEach(([c, x], i) => { const g = P('surf', x, 96, { mats: { carros: peinture(c) } }); g.rotation.set(-0.12, 0.1 * i, 0.05 * i); });
   ['cabineplage', 'cabineplage', 'cabineplage'].forEach((n, i) => P(n, 48 + i * 6, 88, { ry: Math.PI * 0 + 0.0, r: 2.4 }));
   const iy = land.at(ILE.x, ILE.z); P('phare', ILE.x, ILE.z, { y: iy, s: 1.7 }); for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.4, d = 11 + (i % 3) * 3.4, x = ILE.x + Math.cos(a) * d, z = ILE.z + Math.sin(a) * d; put('palmier' + (1 + i % 3), { x, y: land.at(x, z) - 0.1, z, s: 0.9 + (i % 3) * 0.15, ry: a }); }
@@ -255,6 +262,9 @@ export function construit(scene, R) {
     for (let i = 0, m = 0; i < 6000 && m < 170; i++) { const x = r() * 760 - 380, z = r() * 680 - 560, y = land.at(x, z); if (z > 110 || Math.hypot(x, z - 20) < 34 || !libre(x, z, 6) || presCirc(x, z, 15)[0] < 14 || presLuge(x, z)[0] < 13 || Math.hypot(x - 84, z + 80) < 24 || z < -44 && presPiste(x, z)[0] < 30 || y < 6 && r() < 0.7) continue; const s = 0.6 + r() * 1.6; put('roche' + (1 + Math.floor(r() * 3)), { x, y: y - 0.2 * s, z, s, ry: r() * TAU }); collide(x, z, 1.4 * s); m++; }
     for (const k in T) scatter(root, k, T[k], { near: /neige/.test(k) ? 48 : /palmier/.test(k) ? 200 : /banc|jardin|lampa/.test(k) ? 62 : 46, far: /banc|jardin|lampa/.test(k) ? 170 : 700 });
   }
+  // jungle de l’île aux singes
+  { const N = {}, r2 = rng(77), pl = (n, o) => (N[n] ||= []).push(o); for (let i = 0; i < 260; i++) { const a = r2() * TAU, d = Math.sqrt(r2()) * 66, x = SINGES.x + Math.sin(a) * d, z = SINGES.z + Math.cos(a) * d, y = land.at(x, z); if (y < 0.7) continue; const q = r2(); if (y < 2.4) { if (q < 0.5) pl('palmier' + (1 + i % 3), { x, y: y - 0.1, z, s: 0.8 + r2() * 0.5, ry: r2() * TAU }); else pl('roche' + (1 + i % 3), { x, y: y - 0.3, z, s: 0.5 + r2(), ry: r2() * TAU }); } else if (q < 0.2) pl('palmier' + (1 + i % 3), { x, y: y - 0.1, z, s: 0.7 + r2() * 0.5, ry: r2() * TAU }); else pl('fougeant', { x, y: y - 0.1, z, s: 0.7 + r2() * 0.9, ry: r2() * TAU }); }
+    const g = [], h = []; for (const [a, d, s] of [[0.4, 67, 1], [1.5, 66, 0.9], [2.7, 68, 1.05], [3.9, 67, 0.95], [5.2, 66, 1], [4.6, 12, 1.1], [1.2, 8, 1]]) { const x = SINGES.x + Math.sin(a) * d, z = SINGES.z + Math.cos(a) * d, y = land.at(x, z); g.push({ x, y: y - 0.5, z, s, sy: 1.45, ry: a * 3 }); h.push({ x, y: y + 48 * s, z, s: 2.3 * s, ry: a, c: col(0x000000).setHSL(0.27, 0.5, 0.26) }); } N.geant = g; N.chene2 = h; for (const k in N) scatter(root, k, N[k], { near: 160, far: 700, cast: k !== 'chene2' }); W.geants = g; }
   // obstacles rangés par carrés de 12 m, pour des collisions rapides
   const G = new Map(), key = (i, j) => i * 4096 + j; for (const c of W.col) { const e = c.r + 2; for (let i = Math.floor((c.x - e) / 12); i <= Math.floor((c.x + e) / 12); i++) for (let j = Math.floor((c.z - e) / 12); j <= Math.floor((c.z + e) / 12); j++) { const k = key(i + 999, j + 999); if (!G.has(k)) G.set(k, []); G.get(k).push(c); } }
   // repousse un cercle hors des obstacles ; renvoie vrai s’il a touché

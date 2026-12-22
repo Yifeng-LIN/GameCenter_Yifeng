@@ -36,7 +36,7 @@ export async function charge(canvas, avance = () => {}) {
     grotte: { soleil: [62, 200], c: 0xbcd4ff, i: 1.5, h: [0x9ab8ff, 0x5a4a78, 1.15], f: 0x0d1226, fs: 0x141c3a, p: [0.009, 0.0001, 6, 0.97], env: 0.5, exp: 1.15, rayons: 0, sat: 1.12, sol: 0x33425e, halo: 0, gain: 0.02, ciel: ['nuit', '#101a44', '#2a4680', true] },
   };
   let actuelle = 'jour'; const ambiance = (nom = 'jour') => { if (nom === actuelle) return; actuelle = nom; const a = AMB[nom]; R.setSun(...a.soleil); off.copy(R.sunDir).multiplyScalar(130); sun.color.set(a.c); sun.intensity = a.i; hemi.color.set(a.h[0]); hemi.groundColor.set(a.h[1]); hemi.intensity = a.h[2]; U.uFogCol.value.set(a.f); U.uFogSun.value.set(a.fs); U.uFogP.value.fromArray(a.p); R.skyU.tSky.value = a.ciel ? ciel(...a.ciel) : JOUR; R.skyU.uGain.value = a.gain; R.skyU.uHaze.value = a.halo; R.envGround.material.color.set(a.sol); R.envI = a.env; R.updateEnv(); scene.environmentIntensity = a.env; R.r.toneMappingExposure = a.exp; R.rays = a.rayons; R.saturation = a.sat; jourP.value = { jour: 1, soir: 0.85, nuit: 0.5, grotte: 0.5 }[nom]; };
-  let n = 0; const T = [loadKit('nature', 'ville', 'lieux', 'faune', '../vacances/loisirs', '../vacances/sapins'), loadHabitants(), loadDuck()]; T.forEach((p) => p.then(() => avance(++n / 5)));
+  let n = 0; const T = [loadKit('nature', 'ville', 'lieux', 'faune', '../vacances/loisirs', '../vacances/parc', '../vacances/sapins'), loadHabitants(), loadDuck()]; T.forEach((p) => p.then(() => avance(++n / 5)));
   await Promise.all(T); await new Promise((r) => setTimeout(r, 20));
   const W = construit(scene, R); avance(0.85); await new Promise((r) => setTimeout(r, 20));
   const grass = new Grass(scene); grass.use(W.land);
