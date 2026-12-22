@@ -47,17 +47,38 @@ export const ILE = { x: 118, z: 224 };
 export const pisteX = (z) => 58 * Math.sin((z - PISTE.bas) * 0.0172) * smooth(0, -60, z - PISTE.bas);
 export const pisteY = (z) => { const t = (PISTE.bas - z) / (PISTE.bas - PISTE.haut), u = Math.max(0, Math.min(1, t)); return 3 + 142 * (u + 0.017 * Math.sin(u * TAU * 4)) * smooth(-0.02, 0.06, t); };
 export const pisteDir = (z) => Math.atan2(pisteX(z + 2) - pisteX(z - 2), 4);
+// trois pistes : elles partent du même sommet, s’écartent dans la montagne et se retrouvent en bas
+const ecartP = (z) => { const t = (PISTE.bas - z) / (PISTE.bas - PISTE.haut); return smooth(0.03, 0.38, t) * smooth(0.985, 0.62, t); };
+const branche = (x0, a, w) => (z) => { const b = ecartP(z); return pisteX(z) * (1 - b) + (x0 + a * Math.sin(z * w)) * b; };
+const dirDe = (f) => (z) => Math.atan2(f(z + 2) - f(z - 2), 4);
+export const PISTES = [{ x: pisteX, dir: pisteDir }, { x: branche(-128, 26, 0.040) }, { x: branche(122, 24, 0.047) }]; for (const q of PISTES) q.dir ||= dirDe(q.x);
+const bosse = (k, x, z) => { const b = ecartP(z); return k === 1 ? b * smooth(-330, -300, z) * smooth(-190, -220, z) * Math.sin(x * 0.42) * Math.sin(z * 0.30) * 0.75 : k === 2 ? b * 3.4 * Math.sin((PISTE.bas - z) * 0.082) : 0; };
+const presPiste = (x, z) => { let d = 1e9, k = 0; const Z = Math.max(z, PISTE.haut); for (let i = 0; i < 3; i++) { const e = Math.abs(x - PISTES[i].x(Z)); if (e < d) { d = e; k = i; } } return [d, k]; };
+// trois pistes de luge, côte à côte sur la montagne de l’ouest
+const LG = [[-226, 17, 0.060], [-296, 21, 0.071], [-368, 22, 0.083]];
+export const LUGE = { haut: -500, bas: -104 };
+const lx = (k, z) => LG[k][0] + LG[k][1] * Math.sin((z - LUGE.bas) * LG[k][2]) * smooth(LUGE.bas - 8, LUGE.bas - 60, z) * smooth(LUGE.haut + 6, LUGE.haut + 50, z), ly = (k, z) => { const t = Math.max(0, Math.min(1, (LUGE.bas - 26 - z) / (LUGE.bas - 26 - LUGE.haut))); return 9 + (104 + k * 14) * Math.pow(t, 1.12); };
+export const LUGES = LG.map((_, k) => { const P = []; for (let z = LUGE.haut; z <= LUGE.bas; z += 1.5) P.push(new V3(lx(k, z), ly(k, z), z)); return P; });
+const presLuge = (x, z) => { let d = 1e9, k = 0; if (z > LUGE.haut - 12 && z < LUGE.bas + 12 && x < -180) { const Z = Math.max(LUGE.haut, Math.min(LUGE.bas, z)); for (let i = 0; i < 3; i++) { const f = (lx(i, Z + 1) - lx(i, Z - 1)) / 2, e = Math.hypot(Math.abs(x - lx(i, Z)) / Math.hypot(1, f), z - Z); if (e < d) { d = e; k = i; } } } return [d, k]; };
 const CIRC = [[122, 14], [128, -34], [156, -84], [206, -108], [252, -92], [272, -54], [318, -40], [346, 0], [330, 48], [282, 66], [244, 40], [206, 28], [180, 56], [146, 58]];
+const BOSSES = [0.13, 0.42, 0.50, 0.76];       // sauts, en fraction du tour
 export const circuit = new THREE.CatmullRomCurve3(CIRC.map(([x, z]) => new V3(x, 0, z)), true, 'centripetal');
 export const CS = circuit.getSpacedPoints(420); CS.pop();
 export const CL = circuit.getLength();
-const BOSSES = [0.13, 0.42, 0.50, 0.76];       // sauts, en fraction du tour
+// les deux autres circuits : la forêt et la plage à l’ouest, le col enneigé au nord-est
+const fermeC = (pts, bosses, sol, neige) => { const c = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new V3(x, 0, z)), true, 'centripetal'), S = c.getSpacedPoints(420); S.pop(); const X = S.map((p) => p.x), Z = S.map((p) => p.z); return { CS: S, CL: c.getLength(), bosses, sol, neige, box: [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)] }; };
+export const CIRCUITS = [
+  { CS, CL, bosses: BOSSES, sol: (x, z) => 3.2 + 9 * smooth(0.25, 0.75, noise(x * 0.013 + 2, z * 0.013 + 5)), box: [118, -112, 350, 70] },
+  fermeC([[-112, 34], [-128, 62], [-166, 56], [-212, 36], [-262, 44], [-306, 76], [-350, 88], [-384, 56], [-372, 4], [-330, -34], [-318, -70], [-272, -84], [-226, -34], [-186, -52], [-146, -78], [-112, -48], [-122, -4]], [0.10, 0.33, 0.47, 0.63, 0.80, 0.92], (x, z) => 3.2 + 10 * smooth(0.3, 0.72, noise(x * 0.015 + 7, z * 0.015 + 1)) * smooth(84, 40, z), false),
+  fermeC([[196, -178], [252, -166], [318, -178], [366, -220], [340, -268], [286, -262], [262, -296], [304, -330], [366, -350], [376, -412], [326, -448], [264, -430], [226, -392], [240, -340], [206, -300], [214, -246], [184, -214]], [0.08, 0.27, 0.45, 0.60, 0.74, 0.90], (x, z) => 17 + 60 * smooth(-160, -450, z) + 6 * noise(x * 0.02, z * 0.02), true),
+];
+const presDe = (C, x, z) => { let d = 1e9, k = 0; const S = C.CS; for (let i = 0; i < S.length; i++) { const p = S[i], q = (p.x - x) ** 2 + (p.z - z) ** 2; if (q < d) { d = q; k = i; } } return [Math.sqrt(d), k]; };
+const presCirc = (x, z, m = 44) => { let b = [99, 0, 0]; CIRCUITS.forEach((C, i) => { if (x < C.box[0] - m || x > C.box[2] + m || z < C.box[1] - m || z > C.box[3] + m) return; const q = presDe(C, x, z); if (q[0] < b[0]) b = [q[0], q[1], i]; }); return b; };
 // parcours dans les arbres : trois tyroliennes et deux ponts de singe
 export const ACRO = {
   tours: [{ x: -78, z: 2, y: 60 }, { x: -238, z: -66, y: 36 }, { x: -262, z: -8, y: 36 }, { x: -206, z: 74, y: 21 }, { x: -168, z: 98, y: 21 }],
   fin: { x: -52, z: 102, y: 6.2 },
 };
-const near = (x, z) => { let d = 1e9, k = 0; for (let i = 0; i < CS.length; i++) { const p = CS[i], q = (p.x - x) ** 2 + (p.z - z) ** 2; if (q < d) { d = q; k = i; } } return [Math.sqrt(d), k]; };
 const enCirc = (x, z) => x > 90 && x < 380 && z > -145 && z < 100;
 
 export function construit(scene, R) {
@@ -73,17 +94,14 @@ export function construit(scene, R) {
     // montagne : elle suit la piste, puis s’élève en pics derrière
     const m = smooth(-44, -96, z);
     if (m > 0) {
-      const d = Math.abs(x - pisteX(Math.max(z, PISTE.haut))), py = pisteY(z), side = smooth(30, 250, d), wild = smooth(28, 90, d) * smooth(-70, -210, z - Math.max(0, d - 120) * 0.35);
+      const [d, kp] = presPiste(x, z), py = pisteY(z) + bosse(kp, x, z) * smooth(40, 24, d), side = smooth(30, 250, d), wild = smooth(28, 90, d) * smooth(-70, -210, z - Math.max(0, d - 120) * 0.35);
       let y = lerp(py, py * 0.32, side) + wild * (ridge(x * 0.0075 + 4, z * 0.0075 + 2, 4) * 74 - 22) + smooth(26, 40, d) * (fbm(x * 0.05, z * 0.05, 3) - 0.35) * 5;
       if (d < 40) y += (Math.min(d, 24) / 24) ** 2 * 2.6 + smooth(20, 27, d) * 1.6 - smooth(28, 40, d) * 2.5;
       y += smooth(PISTE.haut - 25, PISTE.haut - 210, z) * (60 + ridge(x * 0.005, z * 0.005 + 7, 4) * 210);
       h = lerp(h, y, m * (enCirc(x, z) ? smooth(-100, -145, z) : 1) * (1 - smooth(60, 120, Math.abs(x)) * smooth(-150, -90, z)));
     }
-    if (enCirc(x, z)) {
-      const [d, k] = near(x, z), t = k / CS.length; let y = 3.2 + 9 * smooth(0.25, 0.75, noise(x * 0.013 + 2, z * 0.013 + 5));
-      for (const b of BOSSES) { const s = (t - b) * CL; y += 2.7 * Math.exp(-((s / 6.5) ** 2)); }
-      if (d < 26) h = lerp(y, h, smooth(8.5, 26, d));
-    }
+    { const [d, k, i] = presCirc(x, z), C = CIRCUITS[i], R1 = i ? 38 : 26; if (d < R1) { const t = k / C.CS.length; let y = C.sol(x, z); for (const b of C.bosses) y += 2.7 * Math.exp(-((((t - b) * C.CL) / 6.5) ** 2)); h = lerp(y, h, smooth(8.5, R1, d)); } }
+    { const [d, k] = presLuge(x, z); if (d < 26) h = lerp(ly(k, Math.max(LUGE.haut, Math.min(LUGE.bas, z))) - 1.4, h, smooth(8, 26, d)); }
     for (const [cx, cz, r, y] of PLATS) { const d = Math.hypot(x - cx, z - cz); if (d < r * 1.7) h = lerp(y, h, smooth(r, r * 1.7, d)); }
     // pics lointains tout autour, sauf vers la mer
     const e = Math.max(Math.abs(x), -z - 150), f = smooth(330, 760, e) * smooth(150, -30, z);
@@ -94,20 +112,20 @@ export function construit(scene, R) {
     const i = Math.hypot(x - ILE.x, z - ILE.z) + (noise(x * 0.07, z * 0.07) - 0.5) * 7; if (i < 46) h = Math.max(h, lerp(3.4, -3.2, smooth(8, 42, i)));
     return h;
   };
-  const PLATS = [[0, 20, 24, 2.6], [0, -52, 13, 3], [0, PISTE.haut - 8, 15, 145], [112, 8, 13, 3.2], [-78, 6, 11, 2.7]];
+  const PLATS = [[0, 20, 24, 2.6], [0, -52, 13, 3], [0, PISTE.haut - 8, 15, 145], [112, 8, 13, 3.2], [-78, 6, 11, 2.7], [84, -80, 17, 4]];
   const land = W.land = new Land(root, {
     cx: 0, cz: -150, half: 420, step: 2.8, far: 1500, roads: routes, roadW: 3.4, keep: PLATS.map(([x, z, r]) => [x, z, r]), details: ['herbe', 'sable', 'roche'], tall: 0.85, height: relief,
     color(x, z, h, ny, clear, road, o) {
       const n1 = fbm(x * 0.021 + 40, z * 0.021, 3), n2 = noise(x * 0.13, z * 0.13), c = o.c, T = (r, g, b) => TMP.setRGB(r, g, b);
       c.setRGB(0.105, 0.245, 0.042).lerp(T(0.215, 0.315, 0.052), smooth(0.38, 0.66, n1)).lerp(T(0.055, 0.18, 0.045), smooth(0.52, 0.3, n1) * 0.7); c.multiplyScalar(0.88 + n2 * 0.24);
-      let dirt = (1 - smooth(0.1, 1.5 + n2 * 1.6, road)) * 0.85, piste = 0; const cz = enCirc(x, z) ? near(x, z)[0] : 99; if (cz < 14) { piste = 1 - smooth(7.2, 9.4 + n2, cz); dirt = Math.max(dirt, piste); }
+      let dirt = (1 - smooth(0.1, 1.5 + n2 * 1.6, road)) * 0.85, piste = 0; const [cz, , ci] = presCirc(x, z, 20), glacee = cz < 14 && CIRCUITS[ci].neige; if (cz < 14) { piste = 1 - smooth(7.2, 9.4 + n2, cz); dirt = Math.max(dirt, piste); }
       c.lerp(T(0.36, 0.235, 0.125).multiplyScalar(1 - 0.22 * Math.exp(-(((cz - 2.6) / 1.1) ** 2)) - 0.12 * n2), dirt);
       const s = z - RIVAGE + (noise(x * 0.03, 4) - 0.5) * 12, i = Math.hypot(x - ILE.x, z - ILE.z);
       let sand = Math.max(smooth(-36, -29, s + n2 * 6 - (1 - smooth(4, 9, clear)) * 0), smooth(0.1, -0.2, h)); if (i < 50) sand = smooth(1.9, 1.2, h + n2 * 0.5);
       c.lerp(T(0.74, 0.60, 0.385), sand); const wet = smooth(-0.1, -0.42, h); c.multiplyScalar(1 - wet * 0.4);
-      const nl = Math.max(smooth(-38, -56, z + (n1 - 0.5) * 34 + Math.max(0, Math.abs(x) - 60) * 0.95), smooth(34, 50, h + (n1 - 0.5) * 24)) * (1 - sand), enp = Math.abs(x - pisteX(Math.max(z, PISTE.haut))) < 27 && z < -50 && z > PISTE.haut - 22;
-      const rock = Math.max(smooth(0.84, 0.64, ny) * smooth(4, 12, h), 0) * (enp ? 0 : 1); c.lerp(T(0.30, 0.285, 0.275), rock);
-      const snow = nl * (enp ? 1 : smooth(0.42, 0.72, ny + (n2 - 0.5) * 0.2)); c.lerp(T(0.83, 0.89, 0.99), snow);
+      const nl = Math.max(smooth(-38, -56, z + (n1 - 0.5) * 34 + Math.max(0, Math.abs(x) - 60) * 0.95), smooth(34, 50, h + (n1 - 0.5) * 24)) * (1 - sand), enp = (presPiste(x, z)[0] < 27 || presLuge(x, z)[0] < 12) && z < -50 && z > PISTE.haut - 22 || Math.hypot(x - 84, z + 80) < 18;
+      const rock = Math.max(smooth(0.84, 0.64, ny) * smooth(4, 12, h), 0) * (enp ? 0 : 1 - piste); c.lerp(T(0.30, 0.285, 0.275), rock);
+      const snow = (enp ? 1 : nl * smooth(0.42, 0.72, ny + (n2 - 0.5) * 0.2)) * (cz < 14 && !glacee ? 1 - piste : 1); c.lerp(T(0.83, 0.89, 0.99), snow); if (glacee) c.lerp(T(0.50, 0.60, 0.74).multiplyScalar(1 - 0.16 * Math.exp(-(((cz - 2.6) / 1.1) ** 2))), piste * 0.85);
       o.m[1] = Math.max(sand, dirt * 0.8, snow); o.m[2] = rock * (1 - snow); o.m[3] = wet; o.neige = snow;
       o.g = Math.min(road - 0.5 - n2 * 0.5, cz - 9.6 - n2, (0.2 - Math.max(sand, snow)) * 14, rock > 0.3 ? -1 : 5, Math.hypot(x - VILLAGE.x, z - VILLAGE.z) - 19.5); if (h < -0.05) o.g = -1;
       o.flower = smooth(0.48, 0.7, fbm(x * 0.045 + 9, z * 0.045 + 70, 2)) * 0.85 + 0.06;
@@ -115,6 +133,7 @@ export function construit(scene, R) {
   });
   W.y = (x, z) => land.at(x, z);
   W.enNeige = (x, z) => z < -56 && Math.abs(x) < 90 || land.at(x, z) > 44;
+  W.pentes = PISTES.map((q) => ({ ...q, portes: [], tremplins: [], bonshommes: [] }));
 
   // ---------- eau et chemins ----------
   W.water = makeWater(root, land, R, { size: 3000, x: 0, z: 900, shallow: 0x4fd0c2, deep: 0x0a5f96 });
@@ -161,36 +180,38 @@ export function construit(scene, R) {
     for (let z = -80; z > -540; z -= 6) { const t = (z - L0.z) / (L1.z - L0.z), x = lerp(L0.x, L1.x, t); W.ligne = (W.ligne || []); W.ligne.push([x, z]); }
   }
   // portes de slalom
-  const rouge = peinture(0xe02b2b), bleu = peinture(0x2368d8); W.portes = [];
-  for (let i = 0, z = PISTE.haut + 42; z < PISTE.bas - 26; i++, z += 27) { const d = pisteDir(z), off = (i % 2 ? 1 : -1) * 8, c = Math.cos(d), s = Math.sin(d), x = pisteX(z) + off * c, zz = z - off * s, m = { carros: i % 2 ? bleu : rouge }, gs = []; for (const k of [-1, 1]) { const X = x + k * 5.2 * c, Z = zz - k * 5.2 * s; const g = place('porte', root, X, land.at(X, Z), Z, { ry: d, mats: m }); gs.push(g); } W.portes.push({ x, z: zz, d, gs }); }
+  const rouge = peinture(0xe02b2b), bleu = peinture(0x2368d8), vertp = peinture(0x22a052), noirp = peinture(0x23262e), PC = [[vertp, bleu], [bleu, peinture(0xf2b51d)], [rouge, noirp]];
+  W.pentes.forEach((Q, n) => { const pas = [27, 24, 22][n], larg = [5.2, 4.7, 4.3][n]; for (let i = 0, z = PISTE.haut + 42; z < PISTE.bas - 26; i++, z += pas) { if (n && ecartP(z) < 0.35) continue; const d = Q.dir(z), off = (i % 2 ? 1 : -1) * [8, 8.5, 10][n], c = Math.cos(d), s = Math.sin(d), x = Q.x(z) + off * c, zz = z - off * s, m = { carros: PC[n][i % 2] }, gs = []; for (const k of [-1, 1]) { const X = x + k * larg * c, Z = zz - k * larg * s; gs.push(place('porte', root, X, land.at(X, Z), Z, { ry: d, mats: m })); } Q.portes.push({ x, z: zz, d, gs, larg }); } });
+  W.portes = W.pentes[0].portes;
   const arche = (x, z, ry, m, s = 1) => { const g = place('arche', root, x, land.at(x, z) - 0.3, z, { ry, s, mats: m }); return g; };
   arche(pisteX(PISTE.haut + 14), PISTE.haut + 14, Math.PI, { carros: rouge }); arche(pisteX(PISTE.bas - 8), PISTE.bas - 8, pisteDir(PISTE.bas - 8) + Math.PI, { carros: bleu });
   // tremplins
   const PR = [[-7, -0.2], [-3, 0.15], [1, 0.8], [4.5, 1.75], [7, 2.3]]; W.tremplins = [];
-  for (const z of [-452, -290, -152]) { const x = pisteX(z), d = pisteDir(z), g = place('tremplin', root, x, land.at(x, z), z, { mats: { carros: rouge } }), a = Math.atan2(land.at(x + Math.sin(d) * 6, z + Math.cos(d) * 6) - land.at(x - Math.sin(d) * 6, z - Math.cos(d) * 6), 12); g.rotation.set(a, d + Math.PI, 0, 'YXZ'); W.tremplins.push({ x, z, c: Math.cos(d), s: Math.sin(d) }); }
+  W.pentes.forEach((Q, n) => { for (const z of [[-452, -290, -152], [-408, -278, -164], [-420, -352, -270, -196]][n]) { const x = Q.x(z), d = Q.dir(z), g = place('tremplin', root, x, land.at(x, z), z, { mats: { carros: PC[n][0] } }), a = Math.atan2(land.at(x + Math.sin(d) * 6, z + Math.cos(d) * 6) - land.at(x - Math.sin(d) * 6, z - Math.cos(d) * 6), 12); g.rotation.set(a, d + Math.PI, 0, 'YXZ'); const t = { x, z, c: Math.cos(d), s: Math.sin(d) }; Q.tremplins.push(t); W.tremplins.push(t); } });
   W.rampe = (x, z) => { let h = -9; for (const t of W.tremplins) { const dx = x - t.x, dz = z - t.z, u = dx * t.s + dz * t.c, v = dx * t.c - dz * t.s; if (Math.abs(v) > 4 || u < -7 || u > 7) continue; let i = 0; while (i < 3 && u > PR[i + 1][0]) i++; h = lerp(PR[i][1], PR[i + 1][1], (u - PR[i][0]) / (PR[i + 1][0] - PR[i][0])); } return h; };
   W.yPiste = (x, z) => { const r = W.rampe(x, z); return land.at(x, z) + Math.max(0, r); };
   // bonshommes de neige sur la piste
-  W.bonshommes = []; for (const [z, o] of [[-425, 13], [-372, -13], [-318, 12], [-238, -14], [-196, 3], [-120, 14]]) { const x = pisteX(z) + o; W.bonshommes.push({ x, z, g: P('bonhomme', x, z, { ry: Math.PI + o * 0.02, s: 0.8 }), vivant: true }); }
+  W.bonshommes = []; W.pentes.forEach((Q, n) => { for (const [z, o] of [[[-425, 13], [-372, -13], [-318, 12], [-238, -14], [-196, 3], [-120, 14]], [[-430, -11], [-388, 12], [-352, -4], [-318, 9], [-258, -12], [-226, 5], [-140, -11]], [[-444, 10], [-392, -9], [-376, 11], [-322, 0], [-300, 12], [-240, -10], [-222, 9], [-168, 2], [-134, -11]]][n]) { const x = Q.x(z) + o, b = { x, z, g: P('bonhomme', x, z, { ry: Math.PI + o * 0.02, s: 0.8 }), vivant: true }; Q.bonshommes.push(b); W.bonshommes.push(b); } });
   P('bonhomme', 14, -58, { r: 1.2, ry: -0.5 }); P('bonhomme', -33, -58, { s: 0.7, r: 0.9, ry: 0.4 });
   for (const [z, o] of [[-490, 27], [-400, -28], [-265, 28], [-175, -28]]) { const x = pisteX(z) + o; P('canonneige', x, z, { ry: -Math.sign(o) * 1.2 }); }
 
-  // ---------- circuit ----------
-  { const blanc = peinture(0xf2f2f2), p = CS[0], q = CS[2], ry = Math.atan2(q.x - p.x, q.z - p.z); arche(p.x, p.z, ry + Math.PI, { carros: rouge }, 1.05); void blanc;
-    P('tribune', 101, 30, { ry: Math.PI / 2 - 0.1, r: 0 }); for (const dz of [-5, 0, 5]) collide(99, 30 + dz, 3.4);
+  // ---------- circuits ----------
+  const FM = FAN.slice(0, 4).map((c) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, side: THREE.DoubleSide, vertexColors: true }); m.name = 'fanion'; return m; });
+  W.pneus = []; CIRCUITS.forEach((C, ci) => { const S = C.CS, N = S.length, p = S[0], q = S[2], ry = Math.atan2(q.x - p.x, q.z - p.z), libreC = (x, z, m) => presCirc(x, z)[0] > m; arche(p.x, p.z, ry + Math.PI, { carros: PC[ci][0] }, 1.05);
     // pneus dans les virages, flèches, drapeaux
-    W.pneus = []; const tn = new V3(), cv = [];
-    for (let i = 0; i < CS.length; i++) { const a = CS[(i + CS.length - 6) % CS.length], b = CS[i], c = CS[(i + 6) % CS.length]; let k = Math.atan2(c.x - b.x, c.z - b.z) - Math.atan2(b.x - a.x, b.z - a.z); k = Math.atan2(Math.sin(k), Math.cos(k)); cv.push(k); }
-    for (let i = 0; i < CS.length; i += 3) { if (Math.abs(cv[i]) < 0.3) continue; const s = Math.sign(cv[i]), b = CS[i]; tn.subVectors(CS[(i + 1) % CS.length], b).normalize(); const x = b.x - tn.z * s * 10.6, z = b.z + tn.x * s * 10.6; if (near(x, z)[0] < 10) continue; W.pneus.push({ x, z, r: 1.15 }); put('pneus', { x, y: land.at(x, z) - 0.1, z, s: 1, ry: i }); collide(x, z, 1.2); }
-    let der = -99; for (let i = 0; i < CS.length; i++) if (Math.abs(cv[i]) > 0.5 && i - der > 26) { der = i; const s = Math.sign(cv[i]), j = (i + 2) % CS.length, b = CS[j]; tn.subVectors(CS[(j + 1) % CS.length], b).normalize(); const x = b.x - tn.z * s * 13.6, z = b.z + tn.x * s * 13.6; if (near(x, z)[0] < 12) continue; const g = P('flechevirage', x, z, { ry: Math.atan2(-tn.x, -tn.z) }); if (s > 0) g.rotation.y += 0; g.scale.x = -s; }
-    for (let i = 6; i < CS.length; i += 24) { const b = CS[i]; tn.subVectors(CS[(i + 1) % CS.length], b).normalize(); const s = i % 48 ? 1 : -1, x = b.x + tn.z * s * 12.4, z = b.z - tn.x * s * 12.4; if (near(x, z)[0] < 11.5) continue; const fm = new THREE.MeshStandardMaterial({ color: FAN[i % 4], roughness: 0.8, side: THREE.DoubleSide, vertexColors: true }); fm.name = 'fanion'; P('fanion', x, z, { ry: i, mats: { fanion: fm } }); }
+    const tn = new V3(), cv = [];
+    for (let i = 0; i < N; i++) { const a = S[(i + N - 6) % N], b = S[i], c = S[(i + 6) % N]; const k = Math.atan2(c.x - b.x, c.z - b.z) - Math.atan2(b.x - a.x, b.z - a.z); cv.push(Math.atan2(Math.sin(k), Math.cos(k))); }
+    for (let i = 0; i < N; i += 3) { if (Math.abs(cv[i]) < 0.3) continue; const s = Math.sign(cv[i]), b = S[i]; tn.subVectors(S[(i + 1) % N], b).normalize(); const x = b.x - tn.z * s * 10.6, z = b.z + tn.x * s * 10.6; if (!libreC(x, z, 10)) continue; W.pneus.push({ x, z, r: 1.15 }); put('pneus', { x, y: land.at(x, z) - 0.1, z, s: 1, ry: i }); collide(x, z, 1.2); }
+    let der = -99; for (let i = 0; i < N; i++) if (Math.abs(cv[i]) > 0.5 && i - der > 26) { der = i; const s = Math.sign(cv[i]), j = (i + 2) % N, b = S[j]; tn.subVectors(S[(j + 1) % N], b).normalize(); const x = b.x - tn.z * s * 13.6, z = b.z + tn.x * s * 13.6; if (!libreC(x, z, 12)) continue; P('flechevirage', x, z, { ry: Math.atan2(-tn.x, -tn.z) }).scale.x = -s; }
+    for (let i = 6; i < N; i += 24) { const b = S[i]; tn.subVectors(S[(i + 1) % N], b).normalize(); const s = i % 48 ? 1 : -1, x = b.x + tn.z * s * 12.4, z = b.z - tn.x * s * 12.4; if (!libreC(x, z, 11.5)) continue; P('fanion', x, z, { ry: i, mats: { fanion: FM[i % 4] } }); } });
+  { P('tribune', 101, 30, { ry: Math.PI / 2 - 0.1, r: 0 }); for (const dz of [-5, 0, 5]) collide(99, 30 + dz, 3.4);
     for (const [x, z] of [[232, -20], [236, -23], [228, -24], [290, 14], [294, 10], [172, -30]]) { put('foin', { x, y: land.at(x, z), z, s: 1, ry: x }); collide(x, z, 1.6); } }
 
   // ---------- plage, mer, île ----------
   W.ponton = P('embarcadere', 0, 122, { y: 0 }); const surPonton = W.surPonton = (x, z) => Math.abs(x) < 2.5 && z > 100 && z < 139.6;
   W.marche = (x, z) => surPonton(x, z) ? Math.max(1.65, land.at(x, z)) : land.at(x, z);
   const r = rng(31), libre = (x, z, m) => routes.every((R2) => R2.every((q) => (q.x - x) ** 2 + (q.z - z) ** 2 > m * m)) && W.col.every((c) => (c.x - x) ** 2 + (c.z - z) ** 2 > (c.r + m * 0.6) ** 2);
-  for (let i = 0, n = 0; i < 900 && n < 54; i++) { const x = r() * 560 - 280, z = 74 + r() * 22 + (r() < 0.2 ? 8 : 0); if (!libre(x, z, 5) || Math.abs(x) < 7 || Math.hypot(x - ACRO.fin.x, z - ACRO.fin.z) < 16 || x < -40 && x > -180 && z > 92) continue; const s = 0.85 + r() * 0.4; put('palmier' + (1 + Math.floor(r() * 3)), { x, y: land.at(x, z) - 0.15, z, s, ry: r() * TAU }); collide(x, z, 0.6); n++; }
+  for (let i = 0, n = 0; i < 900 && n < 54; i++) { const x = r() * 560 - 280, z = 74 + r() * 22 + (r() < 0.2 ? 8 : 0); if (!libre(x, z, 5) || presCirc(x, z, 14)[0] < 14 || Math.abs(x) < 7 || Math.hypot(x - ACRO.fin.x, z - ACRO.fin.z) < 16 || x < -40 && x > -180 && z > 92) continue; const s = 0.85 + r() * 0.4; put('palmier' + (1 + Math.floor(r() * 3)), { x, y: land.at(x, z) - 0.15, z, s, ry: r() * TAU }); collide(x, z, 0.6); n++; }
   for (let i = 0, n = 0; i < 400 && n < 17; i++) { const x = (r() < 0.5 ? -1 : 1) * (10 + r() * 105), z = 99 + r() * 10; if (!libre(x, z, 5.5) || Math.hypot(x - ACRO.fin.x, z - ACRO.fin.z) < 15 || x > -170 && x < -60) continue; const k = 1 + n % 3; P('parasol' + k, x, z, { ry: r() * 6 }); P('transat', x + 2.6, z + 0.6, { ry: Math.PI + Math.PI + 0.2 }); P('serviette' + (1 + n % 2), x - 2.7, z + 0.8, { ry: 0.3 - r() * 0.6, dy: 0.02 }).rotation.x = 0.055; collide(x, z, 0.5); collide(x + 2.6, z + 0.6, 1.1); n++; }
   P('chateau', 14, 109, { r: 2 }); P('ballon', -11, 106, { dy: 0.8 }); [[0xf26a2a, 34], [0x20a0c8, 36.2], [0xf2c02a, 38.4]].forEach(([c, x], i) => { const g = P('surf', x, 96, { mats: { carros: peinture(c) } }); g.rotation.set(-0.12, 0.1 * i, 0.05 * i); });
   ['cabineplage', 'cabineplage', 'cabineplage'].forEach((n, i) => P(n, 48 + i * 6, 88, { ry: Math.PI * 0 + 0.0, r: 2.4 }));
@@ -218,11 +239,11 @@ export function construit(scene, R) {
   {
     const c = () => new THREE.Color(), ligne = (x, z) => W.ligne.some(([a, b]) => Math.abs(b - z) < 5 && Math.abs(a - x) < 9), zipLibre = (x, z, y) => W.zips.every((q) => { const dx = q.p1.x - q.p0.x, dz = q.p1.z - q.p0.z, u = ((x - q.p0.x) * dx + (z - q.p0.z) * dz) / (dx * dx + dz * dz); if (u < -0.05 || u > 1.05) return true; const d = Math.hypot(q.p0.x + dx * u - x, q.p0.z + dz * u - z); return d > 9 || lerp(q.p0.y, q.p1.y, u) - y > 24; });
     let n = 0;
-    for (let i = 0; i < 30000 && n < 1150; i++) {
+    for (let i = 0; i < 30000 && n < 1350; i++) {
       const x = r() * 800 - 400, z = r() * 690 - 565, y = land.at(x, z), sn = W.enNeige(x, z) || z < -52 + Math.max(0, Math.abs(x) - 60) * 0.9 * 0.6 - 8, k = noise(x * 0.024 + 7, z * 0.024);
-      const bord = z < -80 && Math.abs(Math.abs(x - pisteX(z)) - 35) < 7; if (r() > (bord ? 0.9 : smooth(0.4, 0.62, k) + 0.05)) continue;
-      if (z > 82 || y > 150 || Math.hypot(x, z - 20) < 58 && r() < 0.8 || Math.hypot(x, z - 20) < 30 || z < -48 && Math.abs(x - pisteX(z)) < 29 && z > PISTE.haut - 24 || ligne(x, z) || Math.abs(x) < 30 && z < -44 && z > -80) continue;
-      if (enCirc(x, z) && near(x, z)[0] < 17 || !libre(x, z, 8) || !zipLibre(x, z, y)) continue; const g = Math.abs(land.at(x + 2, z) - y) + Math.abs(land.at(x, z + 2) - y); if (g > 4) continue;
+      const dp = presPiste(x, z)[0], bord = z < -80 && Math.abs(dp - 35) < 7; if (r() > (bord ? 0.9 : smooth(0.4, 0.62, k) + 0.05)) continue;
+      if (z > 82 || y > 150 || Math.hypot(x, z - 20) < 58 && r() < 0.8 || Math.hypot(x, z - 20) < 30 || z < -48 && dp < 29 && z > PISTE.haut - 24 || presLuge(x, z)[0] < 13 || Math.hypot(x - 84, z + 80) < 24 || ligne(x, z) || Math.abs(x) < 30 && z < -44 && z > -80) continue;
+      if (presCirc(x, z, 18)[0] < 17 || !libre(x, z, 8) || !zipLibre(x, z, y)) continue; const g = Math.abs(land.at(x + 2, z) - y) + Math.abs(land.at(x, z + 2) - y); if (g > 4) continue;
       const s = 0.8 + r() * 0.55, q = r();
       if (sn) put(q < 0.55 ? 'neigesapin1' : 'neigesapin2', { x, y: y - 0.15, z, s: s * 1.05, ry: r() * TAU, cols: { feuilleneige: c().setHSL(0.38, 0.25, 0.3) } });
       else if (q < 0.45) put(q < 0.22 ? 'sapin1' : 'sapin2', { x, y: y - 0.1, z, s, ry: r() * TAU, c: c().setHSL(0.33 + r() * 0.05, 0.34, 0.24 + r() * 0.08) });
@@ -230,14 +251,14 @@ export function construit(scene, R) {
       else put('chene' + (1 + Math.floor(r() * 3)), { x, y: y - 0.1, z, s, ry: r() * TAU, c: c().setHSL(0.225 + r() * 0.07, 0.5, 0.25 + r() * 0.12) });
       collide(x, z, 0.65 * s); n++;
     }
-    for (let i = 0, m = 0; i < 6000 && m < 190; i++) { const x = r() * 720 - 360, z = r() * 200 - 115; if (z > 84 || Math.hypot(x, z - 20) < 22 || !libre(x, z, 5) || enCirc(x, z) && near(x, z)[0] < 13 || z < -44 && Math.abs(x) < 90) continue; put(r() < 0.5 ? 'buisson1' : 'buisson2', { x, y: land.at(x, z) - 0.1, z, s: 0.7 + r() * 0.6, ry: r() * TAU, c: c().setHSL(0.24 + r() * 0.08, 0.45, 0.24 + r() * 0.1) }); collide(x, z, 0.6); m++; }
-    for (let i = 0, m = 0; i < 6000 && m < 170; i++) { const x = r() * 760 - 380, z = r() * 680 - 560, y = land.at(x, z); if (z > 110 || Math.hypot(x, z - 20) < 34 || !libre(x, z, 6) || enCirc(x, z) && near(x, z)[0] < 14 || z < -44 && Math.abs(x - pisteX(z)) < 30 || y < 6 && r() < 0.7) continue; const s = 0.6 + r() * 1.6; put('roche' + (1 + Math.floor(r() * 3)), { x, y: y - 0.2 * s, z, s, ry: r() * TAU }); collide(x, z, 1.4 * s); m++; }
+    for (let i = 0, m = 0; i < 6000 && m < 190; i++) { const x = r() * 720 - 360, z = r() * 200 - 115; if (z > 84 || Math.hypot(x, z - 20) < 22 || !libre(x, z, 5) || presCirc(x, z, 14)[0] < 13 || z < -44 && Math.abs(x) < 104) continue; put(r() < 0.5 ? 'buisson1' : 'buisson2', { x, y: land.at(x, z) - 0.1, z, s: 0.7 + r() * 0.6, ry: r() * TAU, c: c().setHSL(0.24 + r() * 0.08, 0.45, 0.24 + r() * 0.1) }); collide(x, z, 0.6); m++; }
+    for (let i = 0, m = 0; i < 6000 && m < 170; i++) { const x = r() * 760 - 380, z = r() * 680 - 560, y = land.at(x, z); if (z > 110 || Math.hypot(x, z - 20) < 34 || !libre(x, z, 6) || presCirc(x, z, 15)[0] < 14 || presLuge(x, z)[0] < 13 || Math.hypot(x - 84, z + 80) < 24 || z < -44 && presPiste(x, z)[0] < 30 || y < 6 && r() < 0.7) continue; const s = 0.6 + r() * 1.6; put('roche' + (1 + Math.floor(r() * 3)), { x, y: y - 0.2 * s, z, s, ry: r() * TAU }); collide(x, z, 1.4 * s); m++; }
     for (const k in T) scatter(root, k, T[k], { near: /neige/.test(k) ? 48 : /palmier/.test(k) ? 200 : /banc|jardin|lampa/.test(k) ? 62 : 46, far: /banc|jardin|lampa/.test(k) ? 170 : 700 });
   }
   // obstacles rangés par carrés de 12 m, pour des collisions rapides
   const G = new Map(), key = (i, j) => i * 4096 + j; for (const c of W.col) { const e = c.r + 2; for (let i = Math.floor((c.x - e) / 12); i <= Math.floor((c.x + e) / 12); i++) for (let j = Math.floor((c.z - e) / 12); j <= Math.floor((c.z + e) / 12); j++) { const k = key(i + 999, j + 999); if (!G.has(k)) G.set(k, []); G.get(k).push(c); } }
   // repousse un cercle hors des obstacles ; renvoie vrai s’il a touché
   W.pousse = (p, rad) => { const L = G.get(key(Math.floor(p.x / 12) + 999, Math.floor(p.z / 12) + 999)); let hit = null; if (L) for (const c of L) { const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + rad; if (d < m && d > 1e-4) { p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; hit = { x: dx / d, z: dz / d }; } } return hit; };
-  W.presCircuit = near; void tex; return W;
+  W.presCircuit = (x, z, i = 0) => presDe(CIRCUITS[i], x, z); void tex; return W;
 }
 const TMP = new THREE.Color();

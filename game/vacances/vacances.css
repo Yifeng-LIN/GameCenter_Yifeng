@@ -49,6 +49,8 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 9px;border-radius:8px;backg
 .lieux{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
 .lieux button{display:flex;align-items:center;gap:12px}
 .lieux button i{font-style:normal;font-size:32px;line-height:1}.lieux button em{margin-left:auto;font-style:normal;font-size:26px}
+.niv{display:grid;gap:12px;margin-bottom:14px}
+.niv button{display:flex;align-items:center;gap:16px;width:100%}.niv i{font-style:normal;font-size:34px;line-height:1}.niv b{display:block;font-size:23px}.niv span{font-size:18px;font-weight:700;line-height:1.35}.niv em{margin-left:auto;font-style:normal;font-size:34px}
 .med{display:flex;align-items:center;gap:20px;margin-bottom:14px}
 .med>b{font-size:92px;line-height:1}
 .med div{font-size:22px;font-weight:800;line-height:1.5}

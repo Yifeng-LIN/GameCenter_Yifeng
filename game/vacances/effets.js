@@ -26,13 +26,14 @@ export const POSE = {
   pend: { hanche: 0.45, genou: 0.8, balance: true, pied: 0.2 },
 };
 
+export const jourP = { value: 1 }; // clarté des particules selon l’heure
 // ---------- particules (neige, poussière, embruns, confettis) ----------
 export class Particules {
   constructor(scene, n = 700) {
     this.n = n; this.i = 0; this.v = new Float32Array(n * 3); this.vie = new Float32Array(n); this.max = new Float32Array(n).fill(1); this.g = new Float32Array(n); this.t0 = new Float32Array(n); this.cr = new Float32Array(n); this.al = new Float32Array(n);
     const g = this.geo = new THREE.BufferGeometry(); this.p = new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage); this.c = new THREE.BufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); this.s = new THREE.BufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', this.p); g.setAttribute('aC', this.c); g.setAttribute('aS', this.s);
-    this.u = { uH: { value: 800 } };
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: this.u, vertexShader: 'attribute vec4 aC; attribute float aS; uniform float uH; varying vec4 vC; void main(){ vC = aC; vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; gl_PointSize = aC.a > 0. ? min(uH * .35, aS * uH * projectionMatrix[1][1] * .5 / max(.5, -p.z)) : 0.; }', fragmentShader: 'varying vec4 vC; void main(){ float d = length(gl_PointCoord - .5) * 2.; float a = smoothstep(1., .15, d) * vC.a; if (a < .01) discard; gl_FragColor = vec4(vC.rgb, a); }' });
+    this.u = { uH: { value: 800 }, uJ: jourP };
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: this.u, vertexShader: 'attribute vec4 aC; attribute float aS; uniform float uH; varying vec4 vC; void main(){ vC = aC; vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; gl_PointSize = aC.a > 0. ? min(uH * .35, aS * uH * projectionMatrix[1][1] * .5 / max(.5, -p.z)) : 0.; }', fragmentShader: 'varying vec4 vC; uniform float uJ; void main(){ float d = length(gl_PointCoord - .5) * 2.; float a = smoothstep(1., .15, d) * vC.a; if (a < .01) discard; gl_FragColor = vec4(vC.rgb * uJ, a); }' });
     const o = this.o = new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = 8; scene.add(o);
   }
   jette(x, y, z, vx, vy, vz, { vie = 0.8, taille = 0.6, croit = 1, g = 8, c = [1, 1, 1], a = 0.8 } = {}) {
