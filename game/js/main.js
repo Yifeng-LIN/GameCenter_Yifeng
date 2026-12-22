@@ -14,6 +14,7 @@ import { loadCreatures, addWildlife } from './creatures.js';
 import { Renderer } from './render.js';
 import { U } from './gfx/shared.js';
 import { Grass } from './gfx/land.js';
+import { loadHabitants, setHabitantsQuality } from './npc.js';
 import { loadKit, updateFlora, setFloraQuality } from './gfx/flora.js';
 import { WORLDS, worldAt } from './worlds.js';
 import { keyBar, guideArrow } from '../demo/camctl.js';
@@ -40,9 +41,9 @@ sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; sun.shadow.radius = 2.2
 scene.add(sun, sun.target);
 const SUN_OFF = R.sunDir.clone().multiplyScalar(120);
 
-await loadKit('nature', 'ville');
+await Promise.all([loadKit('nature', 'ville'), loadHabitants()]);
 const W = buildWorld(scene, R);
-const grass = new Grass(scene); { const q = (v) => { grass.setQuality(v); setFloraQuality(v); }; q(R.quality); R.onQuality = q; }
+const grass = new Grass(scene); { const q = (v) => { grass.setQuality(v); setFloraQuality(v); setHabitantsQuality(v); }; q(R.quality); R.onQuality = q; }
 const CR = await loadCreatures();
 const S = buildStations(scene, W, CR);
 W.townRows(); W.plant(); W.plantForest();
@@ -254,7 +255,7 @@ S.forEach((s) => {
 });
 const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 60, 24, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { opacity: { value: 0.2 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: 'varying vec2 vUv; uniform float opacity; void main(){ gl_FragColor = vec4(vec3(1., .78, .3) * opacity * pow(1. - vUv.y, 2.5) * 1.6, 1.); }' }));
+  fragmentShader: 'varying vec2 vUv; uniform float opacity; void main(){ gl_FragColor = vec4(vec3(1., .78, .3) * opacity * pow(1. - vUv.y, 2.5) * .8, 1.); }' }));
 Object.defineProperty(beam.material, 'opacity', { set(v) { if (this.uniforms) this.uniforms.opacity.value = v; }, get() { return this.uniforms ? this.uniforms.opacity.value : 1; } });
 scene.add(beam);
 const arrow = new THREE.Group();
@@ -586,7 +587,7 @@ function frame() {
       s.marker.visible = i <= next;
       s.marker.material.map = i < next ? texDone : texBang;
       s.marker.position.set(s.anchor.x, 5.6 + Math.sin(t * 3 + i) * 0.3, s.anchor.z);
-      if (s.npc.userData.tick) s.npc.userData.tick(dt, t + i, i === next, { duck: nearDuck(s.anchor), solved: i < next && t % 20 < 4 + (i % 3) });
+      if (s.npc.userData.tick) s.npc.userData.tick(dt, t + i, i === next, { duck: nearDuck(s.anchor), cam: camera.position.distanceTo(s.npc.position), solved: i < next && t % 20 < 4 + (i % 3) });
     });
     const gt = guideTarget(next);
     if (gt) {
