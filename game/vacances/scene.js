@@ -38,14 +38,17 @@ export async function charge(canvas, avance = () => {}) {
   let actuelle = 'jour'; const ambiance = (nom = 'jour') => { if (nom === actuelle) return; actuelle = nom; const a = AMB[nom]; R.setSun(...a.soleil); off.copy(R.sunDir).multiplyScalar(130); sun.color.set(a.c); sun.intensity = a.i; hemi.color.set(a.h[0]); hemi.groundColor.set(a.h[1]); hemi.intensity = a.h[2]; U.uFogCol.value.set(a.f); U.uFogSun.value.set(a.fs); U.uFogP.value.fromArray(a.p); R.skyU.tSky.value = a.ciel ? ciel(...a.ciel) : JOUR; R.skyU.uGain.value = a.gain; R.skyU.uHaze.value = a.halo; R.envGround.material.color.set(a.sol); R.envI = a.env; R.updateEnv(); scene.environmentIntensity = a.env; R.r.toneMappingExposure = a.exp; R.rays = a.rayons; R.saturation = a.sat; jourP.value = { jour: 1, soir: 0.85, nuit: 0.5, grotte: 0.5 }[nom]; };
   let n = 0; const T = [loadKit('nature', 'ville', 'lieux', 'faune', '../vacances/loisirs', '../vacances/parc', '../vacances/sapins'), loadHabitants(), loadDuck()]; T.forEach((p) => p.then(() => avance(++n / 5)));
   await Promise.all(T); await new Promise((r) => setTimeout(r, 20));
-  const W = construit(scene, R); avance(0.85); await new Promise((r) => setTimeout(r, 20));
+  const W = construit(scene, R);
+  // de loin, les petits objets ne se voient plus : on ne les dessine pas (règle selon leur taille)
+  const PETITS = []; { const b = new THREE.Box3(), s = new THREE.Sphere(); W.root.updateMatrixWorld(true); for (const c of W.root.children) { if (!c.isGroup || !c.visible || !c.children.length) continue; let ok = true; c.traverse((o) => { if (o.isInstancedMesh) ok = false; }); if (!ok) continue; b.setFromObject(c).getBoundingSphere(s); if (s.radius > 34 || !(s.radius > 0)) continue; const m = 90 + s.radius * 32; PETITS.push({ c, m, h: 0 }); } }
+  const loin = () => { const p = camera.position; for (const q of PETITS) { const o = q.c.position, x = o.x - p.x, y = o.y - p.y, z = o.z - p.z, d = x * x + y * y + z * z, m = q.m * (q.h ? 0.95 : 1.02); if (d > m * m) { if (q.c.visible) { q.c.visible = false; q.h = 1; } } else if (q.h) { q.c.visible = q.c.userData.vif ? q.c.userData.vif() : true; q.h = 0; } } }; avance(0.85); await new Promise((r) => setTimeout(r, 20));
   const grass = new Grass(scene); grass.use(W.land);
-  const q = (v) => { grass.setQuality(v); for (const m of [grass.tuft, grass.flower]) m.geometry.instanceCount = Math.floor(m.geometry.instanceCount * 0.62); // la carte est grande : herbe un peu moins serrée, image plus fluide
+  const q = (v) => { grass.setQuality(v); for (const m of [grass.tuft, grass.flower]) m.geometry.instanceCount = Math.floor(m.geometry.instanceCount * 0.52); // la carte est grande : herbe un peu moins serrée, image plus fluide
     setFloraQuality(v); setHabitantsQuality(v); }; q(R.quality); R.onQuality = q;
   const bleuet = new Duck({ shell: 0x4fa9ea, beak: 0xffb21a, eye: 0xff7d1a, feet: 0xffb21a, sole: 0x2456c9, name: 'Bleuet' }), citron = new Duck({ shell: 0xffc92e, beak: 0xf2571d, eye: 0x7a5cff, feet: 0xf2571d, sole: 0x6a4be0, name: 'Citron' });
   for (const d of [bleuet, citron]) { scene.add(d.root); d.ring.visible = false; }
   // l’ombre suit ce que l’on regarde, par petits pas pour ne pas trembler
   const f = new THREE.Vector3(), soleil = (p) => { f.set(Math.round(p.x / pas) * pas, Math.round(p.y / pas) * pas, Math.round(p.z / pas) * pas); sun.target.position.copy(f); sun.position.copy(f).add(off); };
-  const image = (dt, t, focus, libre = true) => { U.uTime.value = t; if (libre) U.uHero.value.copy(focus); else U.uHero.value.copy(camera.position).setY(camera.position.y - 0.5); for (const a of W.anim) a(dt, t); soleil(focus); grass.update(camera, [bleuet, citron], focus); updateFlora(camera); };
+  const image = (dt, t, focus, libre = true) => { U.uTime.value = t; if (libre) U.uHero.value.copy(focus); else U.uHero.value.copy(camera.position).setY(camera.position.y - 0.5); for (const a of W.anim) a(dt, t); soleil(focus); loin(); grass.update(camera, [bleuet, citron], focus); updateFlora(camera); };
   return { ambiance, get moment() { return actuelle; }, scene, camera, R, W, sun, grass, bleuet, citron, image, cadre, fit };
 }

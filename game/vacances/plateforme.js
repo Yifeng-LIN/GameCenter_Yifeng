@@ -105,11 +105,14 @@ export function aventure(J, cfg) {
   const etat0 = () => { const p = P[0]; e = { x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, sol: p, sur: p, i: 0, coy: 0, buf: 0, dbl: 0, yaw: p.a, m: 0, kx: 0, kz: 0, liane: null, repos: 0, chutes: 0 }; const [x, y, z] = surPlace(p, 1); c = { x, y, z, i: 0, but: null, u: 1, yaw: p.a, m: 0 }; camA = vers(p); yc = p.y; };
 
   return {
+    point: () => phase === 'jeu' && e && { i: e.sur.i, cles: N.cles.map((q) => +!!q.pris) },
     nom: cfg.nom, fin: cfg.fin, voir: cfg.voir, moments: cfg.moments, niv: NIV,
     debut() {
       N = NIV[J.niv] ||= construit(J.niv); P = N.P; N.gr.visible = true; T = 0; phase = 'jeu'; J.temps = 0; J.chrono = true; e = null; if (cfg.entre) cfg.entre(G, J.niv, true);
       for (const p of P) { if (p.liane) { p.th = 0; continue; } p.etat = 0; p.t = 0; p.s0 = 0; p.vv = 0; p.x = p.x0; p.y = p.y0; p.z = p.z0; p.sale = true; } N.ennemis.forEach((q) => { q.vie = true; }); N.cles.forEach((q) => { q.pris = false; }); N.portes.forEach((q) => { q.k = 0; q.att = 0; }); N.jalons.forEach((q) => { if (q.p.i < P.length - 1) { q.vu = false; q.m.color.set(0x9aa5ae); } });
-      etat0(); J.E.pose(N.etoiles); ombre.visible = true; J.camera.saute = true; sfx.open(); J.msg(N.def.mot || (J.tactile ? 'Saute d’une île à l’autre ! Appuie deux fois pour sauter plus loin.' : 'Espace : sauter. Encore Espace en l’air : sauter plus loin !'), 4.5);
+      etat0(); if (J.reprise && P[J.reprise.i]) { // partie reprise : on repart de la dernière plateforme sûre
+        const p = P[J.reprise.i]; Object.assign(e, { x: p.x, y: p.y, z: p.z, sol: p, sur: p, i: p.i, yaw: p.a }); const [x, y, z] = surPlace(p, 1); Object.assign(c, { x, y, z, i: p.i, yaw: p.a }); camA = vers(p); yc = p.y; N.cles.forEach((q, i) => { q.pris = !!J.reprise.cles[i]; }); N.jalons.forEach((q) => { if (q.p.i <= p.i) { q.vu = true; q.m.color.set(0x2fb457); } }); }
+      J.E.pose(N.etoiles); ombre.visible = true; J.camera.saute = true; sfx.open(); J.msg(N.def.mot || (J.tactile ? 'Saute d’une île à l’autre ! Appuie deux fois pour sauter plus loin.' : 'Espace : sauter. Encore Espace en l’air : sauter plus loin !'), 4.5);
     },
     arrete() { if (N) N.gr.visible = false; ombre.visible = false; bulles.forEach((b) => { b.visible = false; }); if (cfg.entre) cfg.entre(G, J.niv, false); for (const d of [B, C]) d.model.position.y = 0; },
     maj(dt, t, I) {
