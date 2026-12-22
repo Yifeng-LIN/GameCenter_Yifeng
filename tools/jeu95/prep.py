@@ -73,7 +73,7 @@ print('voies', len(routes), len(allees), len(chemins))
 # ---------- circuits (plus court chemin dans le vrai réseau) ----------
 GR = {}
 for o in hw:
-    f = {'footway': 1.6, 'path': 1.6, 'steps': 6, 'cycleway': 1.5, 'service': 1.25, 'motorway': 3}.get(o['k'], 1)
+    f = {'footway': 7, 'path': 7, 'steps': 20, 'cycleway': 4, 'service': 1.6, 'motorway': 9}.get(o['k'], 1)
     r = [i for i in o['r'] if i in NO]
     for a, b in zip(r, r[1:]): d = math.dist(NO[a], NO[b]) * f; GR.setdefault(a, []).append((b, d)); GR.setdefault(b, []).append((a, d))
 def pres(p): return min(GR, key=lambda i: (NO[i][0] - p[0]) ** 2 + (NO[i][1] - p[1]) ** 2)
@@ -99,7 +99,7 @@ CIRC = {
   'chateau': (lisse([(644899, 6879681), (644902, 6879697), (644912, 6879708), (644928, 6879711), (644946, 6879706), (644965, 6879698), (644990, 6879696), (645016, 6879694), (645034, 6879684), (645050, 6879659), (645072, 6879639), (645086, 6879625), (645099, 6879591), (645106, 6879565), (645102, 6879541), (645087, 6879522), (645070, 6879505), (645040, 6879492), (645008, 6879480), (644975, 6879475), (644946, 6879482), (644930, 6879500), (644932, 6879520), (644950, 6879551), (644967, 6879577), (644970, 6879603), (644966, 6879623), (644953, 6879642), (644936, 6879646), (644922, 6879656), (644912, 6879668)], True, 2, 4), 5.0),
   'etangs': (lisse([(647554, 6878299), (647570, 6878289), (647583, 6878283), (647596, 6878273), (647606, 6878261), (647611, 6878240), (647615, 6878215), (647618, 6878190), (647620, 6878170), (647615, 6878157), (647600, 6878152), (647562, 6878164), (647520, 6878180), (647472, 6878192), (647432, 6878190), (647402, 6878176), (647384, 6878182), (647378, 6878200), (647392, 6878222), (647418, 6878248), (647440, 6878267), (647452, 6878286), (647459, 6878304), (647485, 6878310), (647528, 6878307)], True, 2, 4), 5.0),
 }
-trav = lisse(chemin([(645152, 6879574), (645200, 6879650), (646285, 6879810), (646560, 6879702), (647420, 6878420), (647560, 6878365), (647573, 6878312)]), False, 2, 4)
+trav = lisse(chemin([(645152, 6879574), (646285, 6879810), (646560, 6879702), (647420, 6878420), (647560, 6878365), (647573, 6878312)]), False, 2, 4)
 for k, (c, w) in CIRC.items(): print(k, len(c) * 2, 'm')
 print('traversée', len(trav) * 2, 'm')
 
@@ -129,7 +129,7 @@ sdf = lambda m, s: (nd.distance_transform_edt(m == 0) - nd.distance_transform_ed
 D_route, D_allee, D_chem = [sdf(mask([p]), .5) for p in (P_route, P_allee, P_chem)]
 D_eau = sdf(mask(eau), .5); print('sdf', flush=True)
 enc = lambda d: np.clip(128 + nd.uniform_filter(d, 2)[::2, ::2] * 20, 0, 255).astype(np.uint8)
-Image.fromarray(np.dstack([enc(D_route), enc(D_allee), enc(D_chem)])).save(OUT + '/sol.png')
+Image.fromarray(np.dstack([*[enc(nd.gaussian_filter(np.clip(D, -9, 9), 1.7)) for D in (D_route, D_allee, D_chem)]])).save(OUT + '/sol.png')
 
 # ---------- relief : un point tous les 2,5 m ----------
 niv = []

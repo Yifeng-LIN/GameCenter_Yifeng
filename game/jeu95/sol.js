@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { share, tex } from '../js/gfx/shared.js';
 
 const ici = (f) => new URL('./data/' + f, import.meta.url).href;
-export const image = (f) => new Promise((ok, non) => { const i = new Image(); i.onload = () => ok(i); i.onerror = non; i.src = ici(f); });
+export const image = (f) => new Promise((ok, non) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = non; i.src = ici(f); });
 const pixels = (i) => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' }); g.drawImage(i, 0, 0); return g.getImageData(0, 0, i.width, i.height).data; };
 export const CARRE = 256;
 
