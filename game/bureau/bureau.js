@@ -64,7 +64,7 @@ const cityRoot = cityG.scene; scene.add(cityRoot);
 cityRoot.traverse((o) => {
   if (!o.isMesh) return;
   const m = o.material;
-  if (m.map) { m.map.anisotropy = 8; }
+  if (m.map) { m.map.anisotropy = 8; } m.userData.loin = true;
   const ground = /herbe|asphalte|trottoir|gravier|marquage|bordure|c_vegetal/.test(m.name);
   o.receiveShadow = true; o.castShadow = !ground;
   if (/^r_|corniche/.test(m.name)) m.side = THREE.DoubleSide;
