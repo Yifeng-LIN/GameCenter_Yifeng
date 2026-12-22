@@ -3,7 +3,8 @@ Même chaîne que loisirs.py. python3 tools/vacances/parc.py game/assets/vacance
 import sys, os, math, random
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'monde'))
 from lib import *
-import lib
+import lib, bmesh
+from mathutils import noise as mn
 lib.TEXTURED = {'enduit', 'pierre', 'ardoise', 'bois', 'planche', 'planche2', 'rondin', 'paille', 'roche'}
 OUT = []; PI = math.pi; BIG = set(); FREE = set()
 def obj(name, big=False, free=True):
@@ -164,12 +165,12 @@ n = obj('anneau'); n.torus(0, 0, 0, 5.2, .38, 'gonfle', 44, 10, rx=PI / 2, col=C
 n = obj('igloo', True, False)
 for k in range(5):
     y, r = 3.4 * math.sin(k * .29), 3.6 * math.cos(k * .29)
-    for i in range(max(6, 16 - k * 2)): a = TAU * (i + .5 * (k % 2)) / max(6, 16 - k * 2); n.box(math.sin(a) * r, y + .5, math.cos(a) * r, TAU * r / max(6, 16 - k * 2) * .97, 1.08, .9, 'neige', .14, 2, ry=a, rx=-k * .27)
+    for i in range(max(6, 16 - k * 2)): a = TAU * (i + .5 * (k % 2)) / max(6, 16 - k * 2); n.box(math.sin(a) * r, y + .5, math.cos(a) * r, TAU * r / max(6, 16 - k * 2) * .97, 1.08, .9, 'neige', .14, 1, ry=a, rx=-k * .27)
 n.ball(0, 3.5, 0, 1.6, .7, 1.6, 'neige', 16, 9); n.torus(0, .4, 3.9, 1.35, .42, 'neige', 20, 8, a0=-PI / 2, a1=PI / 2, rx=-PI / 2); n.ball(0, 1.0, 3.5, 1.2, 1.3, .3, 'gomme', 14, 9)
 n = obj('cible')                                  # cible à ressort ; pied à l’origine
 n.cyl(0, .9, 0, .12, 1.8, 'metal', 9)
 for i, (r, c) in enumerate(((1.7, ROUGE), (1.3, BLANC), (.9, ROUGE), (.5, JAUNE))): n.cyl(0, 3.3, i * .07, r, .16, 'peint', 30, rx=PI / 2, col=c)
-n = obj('muret'); [n.box(-2.0 + i * 1.0 + (.5 if k % 2 else 0), .4 + k * .7, 0, .96, .68, 1.0, 'neige', .14, 2) for k in range(3) for i in range(5 - k % 2)]
+n = obj('muret'); [n.box(-2.0 + i * 1.0 + (.5 if k % 2 else 0), .4 + k * .7, 0, .96, .68, 1.0, 'neige', .14, 1) for k in range(3) for i in range(5 - k % 2)]
 n = obj('bouleneige'); n.ball(0, 0, 0, .55, .55, .55, 'neige', 14, 10)
 n = obj('radeau'); [n.cyl(-1.5 + i * .75, 0, 0, .36, 4.4, 'rondin', 10, rx=PI / 2) for i in range(5)]; [n.box(0, .34, s * 1.5, 3.8, .14, .4, 'bois', .03, 1) for s in (-1, 1)]
 # ---------- parcours dans les arbres ----------
@@ -181,5 +182,14 @@ for i in range(7): n.tube([(-3 + i, 0, .12 * math.sin(i * 2)), (-3 + i, 6, .2), 
 for j in range(13): n.tube([(-3, j, .08), (0, j - .12, .2), (3, j, .08)], .07, 'corde', 6)
 for s in (-1, 1): n.cyl(s * 3.2, 6, 0, .22, 13, 'rondin', 9)
 n = obj('pigne'); n.lathe(0, -.6, 0, [(0, 0), (.42, .25), (.5, .6), (.35, 1.0), (0, 1.3)], 'peint', 12, colf=lambda c, q: tuple(v * (.7 + .4 * math.sin(c.y * 16 + math.atan2(c.x, c.z) * 3)) for v in C(0x8a5a30)))
+def rnd_dir(r):
+    z = r.uniform(-1, 1); a = r.uniform(0, TAU); q = math.sqrt(1 - z * z); return V((math.cos(a) * q, z, math.sin(a) * q))
+# ---------- rochers légers (320 triangles) : boule taillée à facettes adoucies, mousse sur le dessus
+def rock(name, seed, sx, sy, sz):
+    n = Node(name); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1); r = random.Random(seed); cuts = [(rnd_dir(r), r.uniform(.62, .86)) for _ in range(15)]
+    for v in bm.verts:
+        d = v.co.normalized(); k = min([1.0] + [c / max(1e-3, d.dot(m)) for m, c in cuts if d.dot(m) > .2]); k *= 1 + .06 * mn.fractal(d * 2.2 + V((seed, 0, 0)), .8, 2, 4); v.co = V((d.x * k * sx, d.y * k * sy + sy * .42, d.z * k * sz))
+    n.add(bm, 'roche', angle=32, uvscale=.28, colf=lambda c, no: tuple(a * (1 - m) + b * m for a, b, m in zip((.86, .84, .82), (.42, .60, .20), (max(0, min(1, (no.y - .45 + .5 * mn.noise(c * 1.3)) * 2.2)),) * 3))); return n
+OUT += [rock('rochem1', 1, 1.5, .95, 1.15), rock('rochem2', 5, 1.1, 1.35, 1.0), rock('rochem3', 9, 1.9, .7, 1.4)]
 for q in OUT: bake_ao(q, 18, 3.2 if q.name in BIG else 1.1, 1.0, .4, skip=('lueur', 'cristal', 'tissu2'), ground=q.name not in FREE)
 write_glb(sys.argv[1], OUT)

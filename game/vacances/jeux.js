@@ -27,7 +27,7 @@ export function ski(J) {
   const enHaut = () => { phase = 'depart'; T = 0; L.v = 7; const z = PISTE.haut + 6, x = Q.x(z); e = { x, z, yaw: 0, v: 0, y: W.yPiste(x, z), vy: 0, air: false, vol: 0, inc: 0 }; c = { x: x + 4, z: z + 1, v: 0, y: 0, vy: 0, yaw: 0, inc: 0, air: false }; c.y = W.yPiste(c.x, c.z); tr.forEach((q) => q.efface()); sk.forEach((g) => cache(g, true)); J.camera.saute = true; bz = z - 60; br = 0; bv = 0; J.msg(n3 === 2 ? 'Attention, une énorme boule de neige va te suivre !' : 'Prêt ? Appuie pour partir !', 3); J.temps = 0; };
   return {
     nom: 'La Descente', debut() { Q = W.pentes[J.niv]; n3 = J.niv; boule.visible = false; J.E.pose(etoiles()); Q.bonshommes.forEach((b) => { b.vivant = true; b.g.visible = true; }); phase = 'monte'; T = 0; siege = suivant(3); const de = (siege.s - 3 + L.LEN) % L.LEN; L.sieges.forEach((q) => { q.s = (q.s - de + L.LEN) % L.LEN; }); L.v = 15; sk.forEach((g) => cache(g, true)); vus = 0; J.camera.saute = true; J.msg(J.tactile ? 'En route pour le sommet !' : 'En route pour le sommet ! (Espace : arriver tout de suite)', 3.5); },
-    arrete() { boule.visible = false; sk.forEach((g) => cache(g, false)); tr.forEach((q) => q.efface()); L.v = 7; Q.bonshommes.forEach((b) => { b.g.visible = true; }); },
+    arrete() { boule.visible = false; sk.forEach((g) => cache(g, false)); tr.forEach((q) => q.efface()); L.v = 7; Q.bonshommes.forEach((b) => { b.vivant = true; b.g.visible = true; }); },
     fin: { x: 2, z: -47, yaw: 0 },
     maj(dt, t, I) {
       T += dt;
