@@ -37,7 +37,12 @@ const UP_FS = `varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform f
  void main(){ vec3 c = texture2D(t, vUv).rgb * 4.;
   c += (texture2D(t, vUv + px*vec2(-1.,0.)).rgb + texture2D(t, vUv + px*vec2(1.,0.)).rgb + texture2D(t, vUv + px*vec2(0.,-1.)).rgb + texture2D(t, vUv + px*vec2(0.,1.)).rgb) * 2.;
   c += texture2D(t, vUv + px*vec2(-1.,-1.)).rgb + texture2D(t, vUv + px*vec2(1.,-1.)).rgb + texture2D(t, vUv + px*vec2(-1.,1.)).rgb + texture2D(t, vUv + px).rgb; gl_FragColor = vec4(c / 16. * k, 1.); }`;
-const FINAL_FS = `varying vec2 vUv; uniform sampler2D tC, tAO, tB, tDepth; uniform vec2 aoPx, uSun, uPx; uniform float uExp, uSat, uVig, uRays, uBloom; uniform vec3 uRayCol, uTint, uShade;
+// rayons du soleil : calculés en petit (ils sont flous de toute façon) et ajoutés au halo
+const RAYS_FS = `varying vec2 vUv; uniform sampler2D tDepth; uniform vec2 uSun; uniform float uK; uniform vec3 uRayCol;
+ void main(){ vec2 d = (uSun - vUv) / 22.; vec2 p = vUv + d * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))); float s = 0., w = 1.;
+  for (int i = 0; i < 20; i++) { s += step(.99999, texture2D(tDepth, p).x) * w; w *= .955; p += d; }
+  gl_FragColor = vec4(uRayCol * s / 20. * uK * smoothstep(1.1, .0, length((uSun - vUv) * vec2(1.6, 1.))), 1.); }`;
+const FINAL_FS = `varying vec2 vUv; uniform sampler2D tC, tAO, tB; uniform vec2 aoPx, uPx; uniform float uExp, uSat, uVig, uBloom; uniform vec3 uTint, uShade;
  // courbe filmique qui garde des couleurs vives (AgX simplifié + contraste doux)
  vec3 film(vec3 c){ c = max(c, 0.); float l = dot(c, vec3(.2126,.7152,.0722)); vec3 a = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14); float m = l * (2.51 * l + .03) / (l * (2.43 * l + .59) + .14); return clamp(mix(a, c * (m / max(l, 1e-4)), .28), 0., 1.); }
  void main(){
@@ -54,9 +59,6 @@ const FINAL_FS = `varying vec2 vUv; uniform sampler2D tC, tAO, tB, tDepth; unifo
   #endif
   #ifdef BLOOM
    c += texture2D(tB, vUv).rgb * uBloom;
-   if (uRays > .001) { vec2 d = (uSun - vUv) / 22.; vec2 p = vUv + d * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))); float s = 0., w = 1.;
-     for (int i = 0; i < 20; i++) { s += step(.99999, texture2D(tDepth, p).x) * w; w *= .955; p += d; }
-     c += uRayCol * s / 20. * uRays * smoothstep(1.1, .0, length((uSun - vUv) * vec2(1.6, 1.))); }
   #endif
   c = film(c * uExp);
   float l = dot(c, vec3(.2126,.7152,.0722)); c = mix(vec3(l), c, uSat);
@@ -108,7 +110,8 @@ export class Renderer {
     this.mAO = pass(AO_FS, { tDepth: n(), uRes: v2(), uProj: { value: new THREE.Matrix4() }, uR: { value: 1.5 } }, { NS: 10 });
     this.mDown = pass(DOWN_FS, { t: n(), px: v2(), cut: { value: 0 } });
     this.mUp = pass(UP_FS, { t: n(), px: v2(), k: { value: 1 } }); this.mUp.blending = THREE.AdditiveBlending; this.mUp.transparent = true;
-    this.mFinal = pass(FINAL_FS, { tC: n(), tAO: n(), tB: n(), tDepth: n(), aoPx: v2(), uSun: v2(), uPx: v2(), uExp: { value: 1 }, uSat: { value: 1 }, uVig: { value: 0.5 }, uRays: { value: 0 }, uBloom: { value: 0.5 }, uRayCol: { value: new THREE.Color(1, 0.84, 0.55) }, uTint: { value: this.tint }, uShade: { value: this.shade } }, {});
+    this.mRays = pass(RAYS_FS, { tDepth: n(), uSun: v2(), uK: { value: 0 }, uRayCol: { value: new THREE.Color(1, 0.84, 0.55) } }); this.mRays.blending = THREE.AdditiveBlending; this.mRays.transparent = true;
+    this.mFinal = pass(FINAL_FS, { tC: n(), tAO: n(), tB: n(), aoPx: v2(), uPx: v2(), uExp: { value: 1 }, uSat: { value: 1 }, uVig: { value: 0.5 }, uBloom: { value: 0.5 }, uTint: { value: this.tint }, uShade: { value: this.shade } }, {});
     this.fusion = new Fusion(scene); scene.matrixWorldAutoUpdate = false;
     this.quality = 'high'; this.scale = 1; this.build();
     addEventListener('resize', () => this.build());
@@ -135,7 +138,7 @@ export class Renderer {
     const k = this.scale, W = Math.max(2, Math.round(w * pr * k)), H = Math.max(2, Math.round(h * pr * k));
     for (const t of this.rts || []) t.dispose();
     const dt = new THREE.DepthTexture(W, H, THREE.UnsignedIntType);
-    this.main = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: q === 'low' ? 0 : q === 'high' && k > 0.9 ? 4 : 2, depthTexture: dt });
+    this.main = new THREE.WebGLRenderTarget(W, H, { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, samples: q === 'low' ? 0 : q === 'high' && k > 0.9 ? 4 : 2, depthTexture: dt });
     this.rts = [this.main];
     const half = (d, type = THREE.HalfFloatType) => { const t = new THREE.WebGLRenderTarget(Math.max(1, W >> d), Math.max(1, H >> d), { type, depthBuffer: false }); this.rts.push(t); return t; };
     this.ao = q === 'low' ? null : half(1, THREE.UnsignedByteType);
@@ -147,8 +150,8 @@ export class Renderer {
   resize() { this.build(); }
   // Fluidité : la finesse de l’image s’ajuste toute seule (de 100 % à 60 %) pour garder un mouvement régulier.
   rythme(dt) {
-    const a = this._a || (this._a = { t: 0, n: 0, haut: 0, essai: 6 }); if (dt > 1.5) return; a.t += dt; a.n++; if (a.t < 0.8 || a.n < 4) return;
-    const ms = a.t / a.n * 1000; a.t = a.n = 0; this.ms = ms; const k = this.scale; let v = k;
+    const a = this._a || (this._a = { t: 0, n: 0, haut: 0, essai: 6 }); if (dt > 0.9 || document.hidden) return; a.t += dt; a.n++; if (a.t < 0.8 || a.n < 4) return;
+    const ms = a.t / a.n * 1000; a.t = a.n = 0; this.ms = ms; this.demi = ms > 15; const k = this.scale; let v = k;
     if (ms > 25 && k > 0.6) { v = Math.max(0.6, k * Math.max(0.75, Math.sqrt(21 / ms))); a.haut = 0; if (a.monte) { a.essai = Math.min(60, a.essai * 2); a.monte = false; } }
     else if (ms < 17.8 && k < 1) { a.haut += 0.8; if (a.haut > a.essai) { v = Math.min(1, k * 1.12); a.haut = 0; a.monte = true; } } else a.haut = 0;
     v = Math.round(v * 50) / 50; if (v !== k) { this.scale = v; this.build(); }
@@ -157,7 +160,9 @@ export class Renderer {
   blit(m, target) { quad.material = m; this.r.setRenderTarget(target); this.r.render(quadScene, quadCam); }
   render() {
     const r = this.r, cam = this.camera, F = this.mFinal.uniforms; r.info.reset(); if (cam.parent === null) cam.updateMatrixWorld(); this.fusion.update();
-    r.setRenderTarget(this.main); r.autoClear = true; r.render(this.scene, cam);
+    // les ombres sont recalculées une image sur deux (le décor ne bouge pas : cela ne se voit pas)
+    const sm = r.shadowMap; sm.autoUpdate = !this.demi || !(this.tour = !this.tour);
+    r.setRenderTarget(this.main); r.autoClear = true; r.render(this.scene, cam); sm.autoUpdate = true;
     r.autoClear = false; const sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
     const dt = this.main.depthTexture;
     if (this.ao) {
@@ -167,13 +172,14 @@ export class Renderer {
     if (this.bl) {
       const d = this.mDown.uniforms, u = this.mUp.uniforms; let src = this.main;
       this.bl.forEach((t, i) => { d.t.value = src.texture; d.px.value.set(0.5 / src.width, 0.5 / src.height); d.cut.value = i ? 0 : 1.25; this.blit(this.mDown, t); src = t; });
+      const p = this._p || (this._p = new THREE.Vector3()); p.copy(this.sunDir).multiplyScalar(500).add(cam.position).project(cam);
+      const front = this._f || (this._f = new THREE.Vector3()); cam.getWorldDirection(front); const y = this.mRays.uniforms;
+      y.uSun.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); y.uK.value = this.sky.visible ? this.rays * THREE.MathUtils.smoothstep(front.dot(this.sunDir), 0.25, 0.7) / (0.85 * Math.max(0.05, this.bloomK)) : 0;
+      if (y.uK.value > 0.002) { y.tDepth.value = dt; this.blit(this.mRays, this.bl[1]); }
       for (let i = this.bl.length - 1; i > 0; i--) { const s = this.bl[i]; u.t.value = s.texture; u.px.value.set(1 / s.width, 1 / s.height); u.k.value = 0.85; this.blit(this.mUp, this.bl[i - 1]); }
       F.tB.value = this.bl[0].texture;
-      const p = this._p || (this._p = new THREE.Vector3()); p.copy(this.sunDir).multiplyScalar(500).add(cam.position).project(cam);
-      const front = this._f || (this._f = new THREE.Vector3()); cam.getWorldDirection(front);
-      F.uSun.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); F.uRays.value = this.sky.visible ? this.rays * THREE.MathUtils.smoothstep(front.dot(this.sunDir), 0.25, 0.7) : 0;
     }
-    F.tC.value = this.main.texture; F.tDepth.value = dt; F.uExp.value = r.toneMappingExposure; F.uSat.value = this.saturation; F.uBloom.value = this.bloomK; F.uVig.value = this.vig;
+    F.tC.value = this.main.texture; F.uExp.value = r.toneMappingExposure; F.uSat.value = this.saturation; F.uBloom.value = this.bloomK; F.uVig.value = this.vig;
     this.blit(this.mFinal, null); r.autoClear = true; r.shadowMap.autoUpdate = sh;
   }
 }
