@@ -83,7 +83,7 @@ const EC = new Etoiles(scene, 32); const poseCachees = () => EC.pose(CACHEES.fil
 // ---------- états ----------
 let etat = 'titre', jeu = null, t = 0, vert = 0, cible = null, pres = null, fete = 0; const ducks = [B, C]; let moi, ami, genre = 'kart';
 const pose = (x, z, a, g = genre) => { genre = g; const q = W.place(x, z, 1.7); moi = depart(W, q.x, q.z, a, g); const r = W.place(q.x + Math.cos(a) * 3.2, q.z - Math.sin(a) * 3.2, 1.5); ami = depart(W, r.x, r.z, a, g); habille(); cam.saute = true; cam.dy = cam.dp = 0; cible = null; montre(0.016); };
-const habille = () => { for (let i = 0; i < 4; i++) F.monte(i, i < 2 ? genre : null); $('bRoue').textContent = genre === 'kart' ? '🛼' : '🏎️'; };
+const habille = () => { for (let i = 0; i < 4; i++) F.monte(i, i < 2 ? genre : null); $('bRoue').textContent = genre === 'kart' ? '🛼' : '🏎️'; $('tA').textContent = genre === 'kart' ? '↪' : '⤴'; };
 const montre = (dt) => { [moi, ami].forEach((o, i) => { if (genre === 'kart') { poseKart(W, F.karts[i], o, dt); assieds(ducks[i], F.karts[i], o, t + i); } else posePatin(W, ducks[i], o, dt, t + i); }); };
 function change() { if (etat !== 'marche') return; const g = genre === 'kart' ? 'patin' : 'kart', a = moi.yaw, v = Math.min(moi.v, 16), s = moi.surs; pose(moi.x, moi.z, a, g); moi.v = v; moi.surs = s; cam.saute = false; sfx.open(); J.P.boum(moi.x, moi.y + 0.6, moi.z, 16, confetti, 3); }
 const maison = [W.trav[1].x, W.trav[1].z, W.trav[6].a]; { const q = Ci.chateau[Ci.chateau.length - 12]; maison.splice(0, 3, q.x, q.z, q.a); }
@@ -189,7 +189,7 @@ function image(dt) {
   pas = dt; t += dt; commandes(dt);
   if (etat === 'titre') { const a = Math.sin(t * 0.16) * 0.35 + moi.yaw + 0.35; montre(dt); V.set(moi.x, moi.y, moi.z); camera.position.set(moi.x + Math.sin(a) * 6.4, W.y(moi.x + Math.sin(a) * 6.4, moi.z + Math.cos(a) * 6.4) + 2, moi.z + Math.cos(a) * 6.4); const d = Math.sin(a - Math.PI / 2), e = Math.cos(a - Math.PI / 2); camera.lookAt(moi.x + d * 0.9 * (camera.aspect > 1 ? 1 : 0), moi.y + 1.7, moi.z + e * 0.9 * (camera.aspect > 1 ? 1 : 0)); }
   else if (etat === 'marche') marche(dt); else if (etat === 'jeu' && jeu) A[jeu].maj(dt, t, I); else if (jeu && etat === 'fin') { /* image arrêtée derrière la carte */ }
-  if (W.train) W.train.joueur = J.moi || moi; klaxon(); decor(dt); affiche(dt); J.P.maj(dt, R.r.domElement.height * R.scale); G.image(etat === 'menu' ? 0 : dt, t, V.set(B.root.position.x, B.root.position.y + 1.4, B.root.position.z), etat !== 'fin');
+  if (W.train) W.train.joueur = J.moi || moi; klaxon(); decor(dt); affiche(dt); J.P.maj(dt, R.r.domElement.height * R.scale); G.image(etat === 'menu' ? 0 : dt, t, V.set(B.root.position.x, B.root.position.y + 1.4, B.root.position.z), etat !== 'fin' && etat !== 'titre');
 }
 R.fusion.prepare(); poseCachees(); image(0.016); R.render();
 carte('<h1>Le Jeu du 95</h1><p>Deux écoles, un village et toute la ville entre les deux. En kart ou en patins, à toi de rouler !</p><div class="b"><button class="p" data-f="jouer">Jouer</button><button data-f="aide0">Commandes</button><button data-f="accueil">Tous les jeux</button></div>', 'titre'); FAIS.aide0 = aide;
