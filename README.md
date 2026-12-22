@@ -1,5 +1,12 @@
 # GameCenter_Yifeng
 
+## 主页（`game/index.html`）
+
+打开网站先看到主页，五个游戏任选：La Cité des Canetons（`cite.html`）、Le Monde sous-marin、La Grande Forêt、**Une journée au bureau**（`bureau/`，9 个任务）、**Le Potager de Bleuet**（`demo/`，6 个任务）。没有密码区。
+
+- 小世界（办公室、菜园）共用引擎 `js/petit.js`；关卡玩法在 `js/action*.js`；界面样式在 `css/jeu.css`。
+- 流畅度：`js/render.js` 的 `rythme()` 按电脑速度自动调画面细度；`js/gfx/fusion.js` 把小物件合并绘制。
+
 ## 🐤 小鸭未来城 · La Cité des Canetons（`game/`）
 
 > 游戏界面、对话、笔记本和语音朗读都是**法语**（2026-12-19 起只有法语版）。两只小鸭叫 **Bleuet**（蓝）和 **Citron**（黄），外形参考 Pollen Robotics 的开源机器人 Microduck。
