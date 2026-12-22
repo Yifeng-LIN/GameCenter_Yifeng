@@ -1,0 +1,19 @@
+# Le Jeu du 95
+
+Jeu dans `game/jeu95/`. La ville est construite à partir de données publiques, sans image Google :
+
+- IGN (licence ouverte Etalab 2.0) : BD TOPO (bâtiments, routes, voie ferrée), LiDAR HD (relief, hauteur des toits et des arbres), BD ORTHO (couleurs) ;
+- OpenStreetMap (© les contributeurs, ODbL) : rues, chemins, passages piétons, étangs, terrains de sport.
+
+Le crédit est affiché dans « Commandes ». Les noms des écoles ne sont écrits nulle part.
+
+| Étape | Commande |
+|---|---|
+| Télécharger | `python tools/jeu95/fetch.py /tmp/w` |
+| Préparer la carte (3 min) | `python -I tools/jeu95/prep.py /tmp/w game/jeu95/data` (numpy, pillow, scipy, shapely, pyproj, tifffile) |
+| Modèles | `python tools/jeu95/modeles.py game/assets/jeu95/karts.glb` (`bpy`, voir `tools/monde/README.md`) |
+| Façades | `python tools/jeu95/facades.py game/assets/monde game/assets/jeu95/facades.webp` |
+
+Code : `sol.js` (relief et sol), `ville.js` (maisons), `semis.js` (arbres, voitures, lampadaires), `monde.js` (tout assembler, obstacles, train), `conduite.js` (karts et patins), `jeux.js` (les 6 activités), `main.js` (balade, menus, plan).
+
+Échelle : 1,6 unité par mètre. Essais : `window.__95` (`arret = true`, `image(1/60)`, `lance('gp')`, `robot = (I) => …`).
