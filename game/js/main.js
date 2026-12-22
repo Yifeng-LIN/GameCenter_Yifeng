@@ -17,7 +17,7 @@ import { Grass } from './gfx/land.js';
 import { loadHabitants, setHabitantsQuality } from './npc.js';
 import { loadKit, updateFlora, setFloraQuality } from './gfx/flora.js';
 import { WORLDS, worldAt } from './worlds.js';
-import { keyBar, guideArrow } from '../demo/camctl.js';
+import { keyBar, guideArrow, cleanScreen } from '../demo/camctl.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -29,7 +29,8 @@ const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.3, 26
 let guide = null; // flèche-guide (étiquette + distance + flèche au bord de l'écran)
 const R = new Renderer($('view'), scene, camera);
 const renderer = R.r;
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+// en mode portrait, on élargit la vue pour garder les canetons et le chemin à l’image
+const fit = () => { camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 66 : 50; camera.updateProjectionMatrix(); }; addEventListener('resize', fit); fit();
 if (settings.quality) R.setQuality(settings.quality);
 
 const hemi = new THREE.HemisphereLight(0xdff3ff, 0x6f9a52, 0.15); scene.add(hemi);
@@ -67,7 +68,10 @@ const game = {
 window.__duck = game; // 方便测试
 
 function loadSave() { try { return JSON.parse(localStorage.getItem('duckcity.save') || 'null'); } catch (e) { return null; } }
-function writeSave() { try { localStorage.setItem('duckcity.save', JSON.stringify({ solved: game.solved, twoP: game.twoP })); } catch (e) { /* ignore */ } }
+// progression de chaque monde, pour la page d’accueil : { city, forest, ocean }
+const WL = ['city', 'forest', 'ocean'], WN = { city: 19, forest: 20, ocean: 20 };
+function loadWorlds() { try { return JSON.parse(localStorage.getItem('duckcity.mondes') || '{}') || {}; } catch (e) { return {}; } }
+function writeSave() { try { localStorage.setItem('duckcity.save', JSON.stringify({ solved: game.solved, twoP: game.twoP })); const m = loadWorlds(), w = S[Math.min(game.solved, NE - 1)].st.world; for (const k of WL) { const b = S.findIndex((s) => s.st.world === k), n = game.solved - b; if (k === w || n >= WN[k]) m[k] = Math.max(m[k] || 0, Math.min(WN[k], Math.max(0, n))); } localStorage.setItem('duckcity.mondes', JSON.stringify(m)); } catch (e) { /* ignore */ } }
 
 function placeDucksAt(i) {
   // i = 下一个问题的序号；站到上一个地点附近（第一个从起点开始）。换了世界就从车站/潜水艇出发
@@ -75,9 +79,8 @@ function placeDucksAt(i) {
   const cur = S[Math.min(i, NE - 1)].st, prev = i > 0 ? S[i - 1].st : null;
   if (!prev) { p = W.roadPts[2]; q = W.roadPts[5]; }
   else if (prev.world !== cur.world) {
-    const portal = W.portals.find((o) => o.world === prev.world && o.to === cur.world) || W.portals.find((o) => o.to === cur.world);
-    const fw = new THREE.Vector3(Math.sin(portal.face), 0, Math.cos(portal.face));
-    p = portal.dest.clone().addScaledVector(fw, 8); q = p.clone().add(fw);
+    const R = cur.road, k = Math.max(0, cur.sampleIdx - 14); // sur le chemin, le premier habitant droit devant
+    p = R[k]; q = R[k + 3];
   } else {
     const R = prev.road, k = Math.min(R.length - 4, prev.sampleIdx + 12);
     p = R[k]; q = R[k + 3];
@@ -341,7 +344,7 @@ const save = loadSave();
 function menuItems() {
   const items = IS_TOUCH && !padCount ? [['1p', '🐤 Jouer']] : [['1p', '🐤 Jouer'], ['pads', '🎮 Connecter / tester une manette Bluetooth']];
   if (save && save.solved > 0 && save.solved < NE) items.unshift(['cont', `▶ Continuer l’aventure (${save.solved}/${NE} terminés)`]);
-  items.push(['demo', '🌱 Nouveau : Le Potager (démo 3D)']);
+  items.push(['home', '🏠 Choisir un autre jeu']);
   return items;
 }
 function renderMenu() {
@@ -354,14 +357,14 @@ function renderMenu() {
 function chooseMenu(id) {
   unlockAudio(); sfx.click();
   if (id === 'pads') { openPadGuide(); return; }
-  if (id === 'demo') { location.href = './demo/'; return; }
+  if (id === 'home') { location.href = './'; return; }
   if (id === 'cont') { game.twoP = false; game.solved = save.solved; }
   else { game.twoP = false; game.solved = 0; } // jeu toujours en solo : Citron suit
   const qs = new URLSearchParams(location.search); // 测试用：?stage=5 直接从第5个问题开始
   if (qs.has('stage')) game.solved = Math.max(0, Math.min(NE - 1, +qs.get('stage') - 1));
   // ?world=city|forest|ocean : commencer directement au premier problème de ce monde (entrée privée)
   const wq = qs.get('world');
-  if (['city', 'forest', 'ocean'].includes(wq)) { const k = S.findIndex((s) => s.st.world === wq); if (k >= 0 && (id !== 'cont' || S[Math.min(game.solved, NE - 1)].st.world !== wq)) game.solved = k; }
+  if (['city', 'forest', 'ocean'].includes(wq)) { const k = S.findIndex((s) => s.st.world === wq); if (k >= 0 && (id !== 'cont' || S[Math.min(game.solved, NE - 1)].st.world !== wq)) game.solved = k + (qs.has('go') && (loadWorlds()[wq] || 0) < WN[wq] ? loadWorlds()[wq] || 0 : 0); }
   writeSave();
   applySolvedVisuals(game.solved, true);
   placeDucksAt(game.solved);
@@ -370,7 +373,7 @@ function chooseMenu(id) {
   document.body.classList.toggle('two', game.twoP);
   $('tag1').style.display = ''; $('tag2').style.display = ''; document.body.classList.remove('inmenu');
   if (game.solved === 0) { game.state = 'intro'; $('intro').classList.add('show'); say($('introText').textContent); }
-  else { game.state = 'play'; toast('Bon retour ! Continuons à aider les habitants de la ville !'); }
+  else { game.state = 'play'; toast('Suis la flèche jaune pour trouver l’habitant à aider.'); }
   updateHUD();
 }
 $('introGo').addEventListener('click', () => startPlay());
@@ -665,7 +668,7 @@ Promise.resolve(initKeyLabels()).catch(() => {}).then(() => {
     ? '<span>🕹️ joystick : marcher</span><span>☝️ glisser : regarder autour</span><span>🤏 pincer : zoom</span><span>💬 parler</span><span>⛶ plein écran</span>'
     : `<span>${k('KeyW')}${k('KeyS')} avancer / reculer</span><span>${k('KeyA')}${k('KeyD')} gauche / droite</span><span>${k('KeyQ')}${k('KeyR')} ou 🖱️ glisser : regarder à gauche / droite</span><span>${k('KeyZ')}${k('KeyX')} ou molette : zoom</span><span><kbd>Espace</kbd> sauter</span><span><kbd>E</kbd> agir</span><span><kbd>F</kbd> plein écran</span><span><kbd>H</kbd> aide</span>`,
     { parent: $('hud'), btnClass: 'hb' });
-  const kt = $('keyToggle'); $('hud').insertBefore(kt, $('btnFull')); kt.textContent = '⌨ Touches';
+  const kt = $('keyToggle'); if (!kt) return; $('hud').insertBefore(kt, $('btnFull')); kt.textContent = '⌨ Touches';
 });
 guide = guideArrow(THREE, scene, camera, { meshes: false });
 addEventListener('keydown', (e) => { if (e.code === 'KeyF' && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) $('btnFull').click(); });
@@ -675,6 +678,15 @@ $('menu').classList.add('show');
 initTouch();
 if (!document.fullscreenEnabled) $('btnFull').style.display = 'none';
 if (!IS_TOUCH && !settings.padGuideSeen && !new URLSearchParams(location.search).has('nopads')) openPadGuide();
+if (IS_TOUCH) {
+  const go = (id) => () => $(id).click(), next = () => ENCOUNTERS[game.solved];
+  cleanScreen({
+    title: () => `⭐ ${game.solved} / ${NE}${next() ? ' · Prochain : ' + next().icon + ' ' + next().title : ''}`,
+    items: () => [['📒 Carnet', go('btnBook')], [$('btnQ').textContent.replace('✨', '✨ Image :'), go('btnQ'), true], [$('btnVoice').textContent, go('btnVoice'), true], [settings.sound ? '🔊 Son ✓' : '🔈 Son ✗', go('btnSound'), true], ['❓ Commandes', go('btnHelp')], ...(document.fullscreenEnabled ? [['⛶ Plein écran', go('btnFull')]] : []), ['🏠 Choisir un autre jeu', () => { location.href = './'; }]],
+    map: () => $('minimap'),
+  });
+}
 updateHUD();
 $('loading').remove();
+if (new URLSearchParams(location.search).has('go')) chooseMenu('1p'); // venu de la page d’accueil : on joue tout de suite
 frame();

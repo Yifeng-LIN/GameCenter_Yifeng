@@ -204,7 +204,7 @@ class Bete:
         if v == 'salopette':
             F.add(coque(.05, under(1.14), over(.36), k=.03), vc)
             F.add(coque(.062, under(1.72), over(1.0), lambda P: np.abs(X(P)) - .4 * w + .12 * (Y(P) - 1.1), lambda P: .1 - Z(P)), vc, .02)
-            F.add(coque(.066, over(1.1), lambda P: np.abs(np.abs(X(P)) - .3 - .12 * (Z(P) < 0) * 0) - .065, under(2.1), lambda P: (1.6 - Y(P)) * (Z(P) > 0) - .0, k=.02), vc, .01)
+            F.add(coque(.066, over(1.1), lambda P: np.abs(np.abs(X(P)) - .3 - .12 * (Z(P) < 0) * 0) - .065, under(2.1), lambda P: np.where(Z(P) > 0, 1.6 - Y(P), -1.), k=.02), vc, .01)
             F.add(coque(.075, lambda P: np.abs(Y(P) - 1.1) - .05, k=.02, plis=False), fonce(vc, .2), .01, .004); F.add(coque(.08, lambda P: np.abs(Y(P) - .42) - .06, k=.03, plis=False), clair(vc, .25), .01, .004)
             poche(F, 0, 1.4, .2, .14, fonce(vc, .12))
             for x in (-.3, .3): bouton(x, 1.64)
@@ -599,7 +599,12 @@ class Bete:
 def joindre(L):
     V, N, C, T, b = [], [], [], [], 0
     for v, n, c, t in L:
-        t = np.asarray(t); a = v[t]; fn = np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]); k = np.linalg.norm(fn, axis=1) > 1e-9; w = np.einsum('ij,ij->i', fn, n[t].sum(1)) < 0; t = np.where(w[:, None], t[:, ::-1], t)[k]
+        t = np.asarray(t); n = np.array(n, dtype=float); nul = ~(np.linalg.norm(n, axis=1) > .5)
+        if nul.any():  # pli où le calcul de la normale s’annule : on prend la moyenne des faces voisines
+            q = v[t]; g = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]); g *= np.where(np.einsum('ij,ij->i', g, np.nan_to_num(n)[t].sum(1)) < 0, -1, 1)[:, None]; m = np.zeros_like(n)
+            for i in range(3): np.add.at(m, t[:, i], g)
+            n[nul] = (m / np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-12))[nul]; n[~(np.linalg.norm(n, axis=1) > .5)] = (0, 1, 0)
+        a = v[t]; fn = np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]); k = np.linalg.norm(fn, axis=1) > 1e-9; w = np.einsum('ij,ij->i', fn, n[t].sum(1)) < 0; t = np.where(w[:, None], t[:, ::-1], t)[k]
         V.append(v); N.append(n); C.append(c); T.append(t + b); b += len(v)
     return np.concatenate(V), np.concatenate(N), np.clip(np.concatenate(C), 0, 1), np.concatenate(T)
 def faire(n):

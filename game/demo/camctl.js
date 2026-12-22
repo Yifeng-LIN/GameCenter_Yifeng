@@ -8,6 +8,15 @@ export function cameraControls(canvas, { onClick, yaw = 0, keysHtml = '' } = {})
   const setFP = (v) => { cam.fp = v; const b = document.getElementById('camEye'); if (b) b.classList.toggle('on', v); };
   cam.toggleFP = () => setFP(!cam.fp);
   let drag = null;
+  // deux doigts : zoomer
+  const pts = new Map(); let pd = 0;
+  canvas.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') pts.set(e.pointerId, [e.clientX, e.clientY]); }, true);
+  canvas.addEventListener('pointermove', (e) => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size !== 2) return; drag = null;
+    const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pd) { cam.zoom *= 1 + (pd - d) * 0.005; clampZ(); } pd = d;
+  }, true);
+  for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, (e) => { pts.delete(e.pointerId); pd = 0; }, true);
   canvas.addEventListener('pointerdown', (e) => {
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false, btn: e.button };
     canvas.setPointerCapture(e.pointerId);
@@ -86,7 +95,7 @@ body.touch #camBtns{bottom:200px}
   stopEv(box.querySelector('#camEye'), () => cam.toggleFP());
   stopEv(box.querySelector('#camFull'), () => toggleFull());
   // bandeau des touches, toujours visible (cachable)
-  const touch = document.body.classList.contains('touch') || matchMedia('(pointer: coarse)').matches;
+  const touch = isTouch();
   keyBar(touch
     ? '<span>🕹️ joystick : marcher</span><span>☝️ glisser : regarder autour</span><span>🤏 ＋ − : zoom</span><span>👁 yeux du caneton</span><span>⛶ plein écran</span>'
     : '<span><kbd>Z</kbd><kbd>S</kbd> avancer / reculer</span><span><kbd>Q</kbd><kbd>D</kbd> gauche / droite</span><span><kbd>J</kbd><kbd>L</kbd> ou 🖱️ glisser : regarder à gauche / droite</span><span>🖱️ molette : zoom</span><span><kbd>E</kbd> agir</span><span><kbd>V</kbd> yeux du caneton</span><span><kbd>F</kbd> plein écran</span><span><kbd>H</kbd> aide</span>',
@@ -202,6 +211,8 @@ function guideCss() { if (document.getElementById('guideCss')) return; const c =
 // Bandeau de touches toujours visible, avec un ✕ pour le cacher et un bouton ⌨ pour le remettre (choix mémorisé).
 export function keyBar(html, { parent = null, prepend = false, btnClass = '' } = {}) {
   guideCss();
+  // téléphone, tablette : aucun texte permanent ; les commandes sont dans le menu ☰ (cleanScreen)
+  if (isTouch()) { cleanScreen(); return { set() {}, el: null }; }
   const bar = document.createElement('div'); bar.id = 'keyBar';
   bar.innerHTML = html + '<button id="keyBarX" title="Cacher les touches">✕</button>';
   document.body.append(bar);
@@ -210,12 +221,62 @@ export function keyBar(html, { parent = null, prepend = false, btnClass = '' } =
   if (parent) (prepend ? parent.prepend(btn) : parent.append(btn));
   else { btn.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:11;width:46px;height:46px;border-radius:50%;border:3px solid #fff;background:#ffffffd9;font-size:22px'; document.body.append(btn); }
   const set = (on) => { bar.style.display = on ? '' : 'none'; btn.classList.toggle('on', on); try { localStorage.setItem('keybar_off', on ? '0' : '1'); } catch (e) { /* ignore */ } };
-  // sur un petit écran tactile, le bandeau est replié tant qu’on ne l’a pas demandé (il cacherait les canetons)
-  const small = document.body.classList.contains('touch') && innerHeight < 520;
-  let on = true; try { const v = localStorage.getItem('keybar_off'); on = small ? v === '0' : v !== '1'; } catch (e) { /* ignore */ }
+  let on = true; try { on = localStorage.getItem('keybar_off') !== '1'; } catch (e) { /* ignore */ }
   if (on) set(true); else { bar.style.display = 'none'; }
   const tap = (el, fn) => el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
   tap(bar.querySelector('#keyBarX'), () => set(false));
   tap(btn, () => set(bar.style.display === 'none'));
   return { set, el: bar };
+}
+
+export const isTouch = () => document.body.classList.contains('touch') || matchMedia('(pointer: coarse)').matches;
+
+// ── Écran propre sur téléphone et tablette ──
+// Pendant le jeu on ne voit que l’image, le rond pour marcher et un petit ☰.
+// Le bouton 💬 n’apparaît qu’à côté de quelqu’un ; tout le reste s’ouvre en touchant ☰.
+const CLEAN_CSS = `
+body.clean #turnPhone,body.clean #toast,body.clean #leash,body.clean .tag,body.clean #prompt,body.clean #guideTag,body.clean #keyBar,body.clean #camBtns,body.clean #back,body.clean #keys,body.clean #hud,body.clean #minimap,body.clean #mapBox,body.clean #chartBox,body.clean #helpTab,body.clean #padinfo,body.clean #tJump,body.clean #tBook,body.clean #tBack{display:none!important}
+body.clean #guideEdge{width:40px;height:40px;margin:-20px 0 0 -20px;opacity:.75}body.clean #guideEdge div{font-size:28px;-webkit-text-stroke:1px #1f2a44}
+body.clean #tjoy{background:#ffffff1f;border:2px solid #ffffff66;box-shadow:none;opacity:.75}
+body.clean #tjoy.on{opacity:1}
+body.clean #tknob,body.clean #tjoy i{background:#ffffffb8;box-shadow:none}
+body.clean #tA{opacity:0;pointer-events:none;transform:scale(.6);transition:opacity .2s,transform .2s;bottom:24px;font-size:34px}
+body.clean.canact #tA{opacity:1;pointer-events:auto;transform:none}
+#mnuBtn{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:25;width:44px;height:44px;border-radius:50%;border:0;background:#1f2a4466;color:#fff;font-size:22px;line-height:1;font-weight:900;padding:0}
+body.inmenu #mnuBtn,body.inmenu #mnu,body:has(#panel.show) #mnuBtn,body:has(.ov.show) #mnuBtn{display:none}
+#mnu{position:fixed;inset:0;z-index:26;display:none;background:#0b1530a6;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;overflow-y:auto;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 14px max(18px,env(safe-area-inset-left))}
+#mnu.show{display:block}
+#mnu .mt{font-size:18px;font-weight:800;margin:4px 60px 12px 2px;line-height:1.35}
+#mnu .mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+#mnu .mg button{font:inherit;font-size:17px;font-weight:800;color:#1f2a44;background:#fffdf7;border:0;border-radius:16px;min-height:54px;padding:8px 12px;text-align:left}
+#mnu .mh{margin-top:14px;font-size:16px;line-height:1.6;opacity:.95}
+#mnu canvas{display:block;margin-top:12px;border-radius:12px;max-width:100%}
+#mnu .mx{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;border:0;background:#ffd23f;color:#1f2a44;font-size:20px;font-weight:900}`;
+let clean = null;
+export function cleanScreen({ title, items, map } = {}) {
+  if (clean) { if (title) clean.title = title; if (items) clean.items = items; if (map) clean.map = map; return clean; }
+  const $ = (id) => document.getElementById(id), tap = (id) => () => $(id).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+  clean = {
+    title: title || (() => $('goal')?.textContent || ''),
+    items: items || (() => [['👁 Yeux du caneton', tap('camEye')], ['⬅ Quitter le jeu', () => { location.href = $('back')?.href || '../'; }]]),
+    map: map || (() => $('minimap') || $('chart')),
+  };
+  const st = document.createElement('style'); st.textContent = CLEAN_CSS; document.head.append(st);
+  document.body.classList.add('clean');
+  const btn = document.createElement('button'); btn.id = 'mnuBtn'; btn.textContent = '☰'; btn.setAttribute('aria-label', 'Menu');
+  const m = document.createElement('div'); m.id = 'mnu'; m.className = 'scroll'; document.body.append(btn, m);
+  const close = () => m.classList.remove('show');
+  const open = () => {
+    m.innerHTML = '<div class="mt"></div><div class="mg"></div><div class="mh">Rond à gauche : marcher · glisser un doigt : tourner la vue · deux doigts : zoomer · 💬 : parler, quand il apparaît</div><button class="mx" aria-label="Fermer">✕</button>';
+    m.querySelector('.mt').textContent = clean.title();
+    for (const [label, fn, stay] of clean.items()) { const b = document.createElement('button'); b.textContent = label; b.addEventListener('click', () => { fn(); if (stay) open(); else close(); }); m.querySelector('.mg').append(b); }
+    const src = clean.map(); if (src && src.width) { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.style.width = '220px'; c.getContext('2d').drawImage(src, 0, 0); m.append(c); }
+    m.querySelector('.mx').addEventListener('click', close); m.classList.add('show');
+  };
+  btn.addEventListener('click', open);
+  m.addEventListener('click', (e) => { if (e.target === m) close(); });
+  // 💬 seulement quand il y a quelque chose à faire ici
+  const pr = $('prompt'); if (pr) { const f = () => document.body.classList.toggle('canact', pr.classList.contains('show')); new MutationObserver(f).observe(pr, { attributes: true, attributeFilter: ['class'] }); f(); }
+  const a = $('tA'); if (a && a.textContent.trim() === 'A') a.textContent = '💬';
+  return clean;
 }

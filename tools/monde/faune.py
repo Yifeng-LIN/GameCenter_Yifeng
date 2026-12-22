@@ -60,10 +60,10 @@ def lynx():
     F, V = quad(c, m, t, (.44, .44, .95), 1.12, (0, 1.5, 1.0), .14, lambda F: F.add(cap((0, 1.35, -.9), (0, 1.4, -1.25), .13, .1), c, .06)); F.keep = 4; g = np.random.default_rng(2)
     for i in range(60): F.paint(sym(ell((g.uniform(.1, .5), g.uniform(.7, 1.6), g.uniform(-.95, .8)), (.4, .05, .06))), 0x6b4a2e, .02)
     F.paint(lambda P: Z(P) + 1.18, 0x2a201a, .03); return [F], [('verni', V)], 2.4
-def banc():  # petit poisson très léger, répété par centaines
-    F = Forme('peau', .07, .5); F.add(ell((0, 0, 0), (.13, .26, .5)), 0xffffff).add(cap((0, 0, -.45), (0, .2, -.8), .07, .06, (.3, 1, 1)), 0xffffff, .06).add(cap((0, 0, -.45), (0, -.2, -.8), .07, .06, (.3, 1, 1)), 0xffffff, .06).add(cap((0, .2, .1), (0, .34, -.25), .09, .05, (.3, 1, 1)), 0xffffff, .05)
+def menuise():  # petit poisson très léger, répété par centaines
+    F = Forme('peau', .04, .11); F.add(ell((0, 0, 0), (.13, .26, .5)), 0xffffff).add(cap((0, 0, -.45), (0, .2, -.8), .07, .06, (.3, 1, 1)), 0xffffff, .06).add(cap((0, 0, -.45), (0, -.2, -.8), .07, .06, (.3, 1, 1)), 0xffffff, .06).add(cap((0, .2, .1), (0, .34, -.25), .09, .05, (.3, 1, 1)), 0xffffff, .05)
     F.paint(lambda P: .08 - Y(P), 0x9aa4b4, .1).paint(sym(ell((.12, .06, .33), (.07, .05, .05))), 0x05050a, .01); return [F], [], 1.0
-FAUNE = dict(banc=banc, baleine=baleine, requin=requin, tortue=tortue, poisson1=poisson(0), poisson2=poisson(1), poisson3=poisson(2), hippocampe=hippocampe, mouton=mouton, chienberger=chien, lynxs=lynx)
+FAUNE = dict(menuise=menuise, baleine=baleine, requin=requin, tortue=tortue, poisson1=poisson(0), poisson2=poisson(1), poisson3=poisson(2), hippocampe=hippocampe, mouton=mouton, chienberger=chien, lynxs=lynx)
 def faire(n):
     Fs, extra, b = FAUNE[n](); D = {}; oc = [f.d for f in Fs]
     for f in Fs: 

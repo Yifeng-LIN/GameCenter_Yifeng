@@ -28,12 +28,6 @@ export function initTouch() {
     </div>`;
   document.body.appendChild(ui);
   if (!IS_TOUCH) { document.getElementById('tA').title = 'Parler / valider (E)'; document.getElementById('tJump').title = 'Sauter (Espace)'; document.getElementById('tBook').title = 'Carnet (Tab)'; document.getElementById('tBack').title = 'Retour (Échap)'; }
-  const turn = document.createElement('div'); turn.id = 'turnPhone';
-  turn.innerHTML = '<div>📱↻</div><p>Tourne ton téléphone en mode paysage pour mieux jouer !</p>';
-  document.body.appendChild(turn);
-  turn.addEventListener('click', () => document.body.classList.add('turnok'));
-  turn.querySelector('p').insertAdjacentHTML('afterend', '<small style="opacity:.7;font-weight:600">(touche l’écran pour jouer quand même)</small>');
-
   // joystick : le doigt peut se poser n’importe où dans la zone, le bouton suit
   const joy = document.getElementById('tjoy'), knob = document.getElementById('tknob');
   let jid = null, cx = 0, cy = 0;
