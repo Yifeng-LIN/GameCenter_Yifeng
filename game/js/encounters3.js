@@ -273,7 +273,7 @@ export const FOREST_ENCOUNTERS = [
           });
           void rows;
           txt(ctx, 'Vrais loups 🐺', 70, 80, 12, '#37474f', 'left', '800');
-          txt(ctx, 'Pas des loups', 70, 205, 12, '#37474f', 'left', '800');
+          txt(ctx, 'Pas des loups', 530, 214, 12, '#37474f', 'right', '800');
           const s = stats();
           rr(ctx, 30, 310, 500, 38, 12, '#ffffffd0', '#0002', 1);
           txt(ctx, `🐺 ratés : ${s.missed}`, 150, 329, 15, s.missed ? '#c62828' : '#2e7d32', 'center', '900');
@@ -525,7 +525,7 @@ export const OCEAN_ENCOUNTERS = [
       const LIB = [
         { e: '🐟', n: 'Sardine', s: 'ATGCATAGCTTC' },
         { e: '🦭', n: 'Phoque', s: 'TTGACTAGGTTC' },
-        { e: '🌿', n: 'Hippocampe', s: 'ATGCCTAGGTTC' },
+        { e: '🦄', n: 'Hippocampe', s: 'ATGCCTAGGTTC' },
         { e: '🦀', n: 'Crabe', s: 'ATCCCAAGGATG' },
       ];
       let sel = 0, ans = 0, done = false;

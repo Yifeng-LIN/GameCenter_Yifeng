@@ -292,7 +292,7 @@ export const OCEAN2 = [
       ['🔬', 'Compare l’ADN du morceau avec celui de chaque candidat, lettre par lettre.'],
       ['⚖️', 'Le plus ressemblant, c’est la vraie espèce. Si c’est une espèce protégée, le vendeur sera puni.']]),
   sample: 'GATTCAGCTAAG', sampleIcon: '🍣', sampleName: 'ADN du morceau', qlabel: 'Ce poisson est en réalité…',
-  lib: [{ e: '🐟', n: 'Thon rouge', s: 'GACTCAGGTTAC' }, { e: '🐠', n: 'Thon albacore', s: 'GTTTCAGCATAG' }, { e: '🗡️', n: 'Espadon', s: 'CATGCAACTATG' }, { e: '🦈', n: 'Requin-taupe (protégé)', s: 'GATTCAGCTTAG' }], bg: BLUE,
+  lib: [{ e: '🐟', n: 'Thon rouge', s: 'GACTCAGGTTAC' }, { e: '🐟', n: 'Thon albacore', s: 'GTTTCAGCATAG' }, { e: '🗡️', n: 'Espadon', s: 'CATGCAACTATG' }, { e: '🦈', n: 'Requin-taupe (protégé)', s: 'GATTCAGCTTAG' }], bg: BLUE,
   ok: 'Ce n’était pas du thon : c’était du requin-taupe, une espèce protégée en Europe ! Le vendeur tricheur est démasqué.', win: 'La fraude est découverte grâce à l’ADN ! 🔬' }),
 
   risk({ meta: O('oc16', '⛈️', 'La tempête et les bateaux du port', 2, 'Capitaine Phoque le pêcheur',
