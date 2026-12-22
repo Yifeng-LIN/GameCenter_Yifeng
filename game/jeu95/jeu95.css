@@ -70,3 +70,4 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 9px;border-radius:8px;backg
 #carte .grand{position:static;margin:0}
 @media (max-width:820px),(max-height:560px){.duo{grid-template-columns:1fr}#carte .grand{display:none}.duo .lieux{grid-template-columns:1fr 1fr}}
 @media (max-width:520px){.duo .lieux{grid-template-columns:1fr}#carte .grand{display:block}}
+@media (max-height:520px){.titre .c{max-width:43vw}.titre .c p{text-wrap:balance}}

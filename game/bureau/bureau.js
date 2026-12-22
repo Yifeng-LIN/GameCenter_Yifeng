@@ -474,28 +474,29 @@ G.anim.push((dt) => {
 
 // ---------------- La journée ----------------
 const S = { ouvre: false }, tasse = new THREE.Group(); { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.34, 0.8, 18), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 })), c = new THREE.Mesh(new THREE.CircleGeometry(0.36, 18), new THREE.MeshStandardMaterial({ color: 0x4e2c14, roughness: 0.2 })); c.rotation.x = -Math.PI / 2; c.position.y = 0.41; const a = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.07, 8, 16), t.material); a.position.x = 0.46; tasse.add(t, c, a); tasse.visible = false; ducks[0].model.add(tasse); }
-let chaud = 0, servis = 0, finCafe = null; const NOMS = ['Lapinou', 'Rosette', 'Koko'], TEMPS = 32;
+let chaud = 0, servis = 0, dejaServis = 0, finCafe = null; const NOMS = ['Lapinou', 'Rosette', 'Koko'], TEMPS = 32;
 function cafe() {
   soif.forEach((p, i) => { p.veut = i === servis && tasse.visible; }); G.but(`☕ Apporte un café chaud à trois collègues (<b>${servis} / 3</b>). ${tasse.visible ? `Vite, <b>${NOMS[servis]}</b> attend !` : 'Prends-en un à la machine.'}`);
   if (!tasse.visible) G.cibles = [{ pos: new THREE.Vector3(coffee.position.x - inward.x * 0.9, 0, coffee.position.z - inward.z * 0.9), label: '☕ Prendre un café', act: () => { tasse.visible = true; chaud = TEMPS; G.sfx.good(); G.dit('Bleuet', `Attention, c’est chaud ! Pour ${NOMS[servis]}.`, 2600); cafe(); } }];
-  else { const p = soif[servis]; G.cibles = [{ pos: dev(p, 0.75), label: `☕ Donner le café à ${NOMS[servis]}`, act: () => { tasse.visible = false; p.content = 5; servis++; G.sfx.win(); ducks[0].jump(); G.dit(NOMS[servis - 1], ['Oh merci ! Il est brûlant, parfait.', 'Miam ! Maintenant, je suis réveillée.', 'Tu es le plus rapide du campus !'][servis - 1], 3000); if (servis >= 3) { G.cibles = []; soif.forEach((q) => { q.veut = false; }); finCafe(); } else cafe(); } }]; }
+  else { const p = soif[servis]; G.cibles = [{ pos: dev(p, 0.75), label: `☕ Donner le café à ${NOMS[servis]}`, act: () => { tasse.visible = false; p.content = 5; servis++; G.garde({ servis }); G.sfx.win(); ducks[0].jump(); G.dit(NOMS[servis - 1], ['Oh merci ! Il est brûlant, parfait.', 'Miam ! Maintenant, je suis réveillée.', 'Tu es le plus rapide du campus !'][servis - 1], 3000); if (servis >= 3) { G.cibles = []; soif.forEach((q) => { q.veut = false; }); finCafe(); } else cafe(); } }]; }
 }
 const LAMPES = [dev(clavier, 0.9), dev(spiruline, 1.0), dev(volt, 1.0)], NL = ['près de ton bureau', 'au laboratoire', 'dans la salle de pilotage'];
 function eteindre(f) {
   const reste = LAMPES.map((_, i) => i).filter((i) => !zonesEteintes.has(i)); G.but(`🌙 Tout le monde est parti. Éteins les lumières (<b>${zonesEteintes.size} / 3</b>), puis rentre à la maison.`);
-  G.cibles = reste.map((i) => ({ pos: LAMPES[i], label: `💡 Éteindre ${NL[i]}`, act: () => { zonesEteintes.add(i); ferme = zonesEteintes.size / 3; G.sfx.click(); G.toast(zonesEteintes.size < 3 ? 'Clic ! Une lampe éteinte, c’est de l’énergie gagnée.' : 'Tout est éteint. Quelle journée !'); if (zonesEteintes.size < 3) eteindre(f); else { G.but('🌙 Sors par la porte : la journée est finie.'); G.cibles = [{ pos: new THREE.Vector3(door.x - inward.x * 3, 0, door.z - inward.z * 3), label: '🏠 Rentrer à la maison', r: 7, act: f }]; } } }));
+  const sortie = () => { G.but('🌙 Sors par la porte : la journée est finie.'); G.cibles = [{ pos: new THREE.Vector3(door.x - inward.x * 3, 0, door.z - inward.z * 3), label: '🏠 Rentrer à la maison', r: 7, act: f }]; }; if (!reste.length) { sortie(); return; }
+  G.cibles = reste.map((i) => ({ pos: LAMPES[i], label: `💡 Éteindre ${NL[i]}`, act: () => { zonesEteintes.add(i); G.garde({ eteint: [...zonesEteintes] }); ferme = zonesEteintes.size / 3; G.sfx.click(); G.toast(zonesEteintes.size < 3 ? 'Clic ! Une lampe éteinte, c’est de l’énergie gagnée.' : 'Tout est éteint. Quelle journée !'); if (zonesEteintes.size < 3) eteindre(f); else sortie(); } }));
 }
 const parle = (p, qui, s) => { p.veut = true; if (s) setTimeout(() => G.etat === 'jeu' && G.dit(qui, s), 700); };
 G.etapes = [
   { h: '8 h 00', but: '🪪 Badge à la <b>borne rouge</b>, devant l’entrée.', label: '🪪 Badger', pos: badge.position, act: (f) => { S.ouvre = true; doorSeg.on = false; badgeLight.material.color.set(0x40ff70); badgeLight.material.emissive.set(0x20ff50); G.dit('Accueil', 'Bip ! Bonjour Bleuet, bonjour Citron. Bonne journée au campus !', 3600); accueil.content = 4; f(); } },
-  { h: '8 h 15', but: '☕ Apporte un café à trois collègues.', debut: (f) => { servis = 0; tasse.visible = false; finCafe = f; cafe(); } },
+  { h: '8 h 15', but: '☕ Apporte un café à trois collègues.', reprend: (o) => { dejaServis = o.servis || 0; }, debut: (f) => { servis = Math.min(2, dejaServis); dejaServis = 0; tasse.visible = false; finCafe = f; cafe(); } },
   { h: '9 h 00', but: '📧 Va à ton <b>bureau</b> (tapis bleu) : Mlle Clavier a besoin d’aide.', label: '📧 Trier le courrier', pos: dev(clavier, 0.95), qui: clavier, defi: DEFIS.courrier },
   { h: '10 h 30', but: '☀️ Sors voir l’<b>ombrière solaire</b> avec Mme Watt.', label: '☀️ Prévoir le soleil', pos: dev(watt), qui: watt, m: 'midi', defi: DEFIS.solaire },
   { h: '12 h 00', but: '🍲 À table ! Rejoins le <b>Chef Castor</b> au comptoir du hall.', label: '🍲 Aider à la cantine', pos: new THREE.Vector3(castor.x - inward.x * 2.1, 0, castor.z - inward.z * 2.1), qui: castor, m: 'midi', defi: DEFIS.cantine },
   { h: '14 h 00', but: '🧫 Va au <b>laboratoire</b> : Dr Spiruline cultive des algues.', label: '🧫 Cultiver l’algue', pos: dev(spiruline), qui: spiruline, m: 'aprem', defi: DEFIS.algue, fin: () => verdir() },
   { h: '16 h 00', but: '🌬️ L’orage arrive ! Cours au <b>parc éolien</b>.', label: '🌬️ Préparer l’orage', pos: dev(watt2), qui: watt2, m: 'aprem', vent: 2.6, defi: DEFIS.vent },
   { h: '19 h 00', but: '⚡ Urgent ! Va à la <b>salle de pilotage</b> (grand écran vert).', label: '⚡ Piloter le réseau', pos: dev(volt), qui: volt, m: 'soir', defi: DEFIS.reseau },
-  { h: '21 h 00', but: '🌙 Éteins les lumières.', m: 'nuit', debut: (f) => eteindre(f) },
+  { h: '21 h 00', but: '🌙 Éteins les lumières.', m: 'nuit', reprend: (o) => { (o.eteint || []).forEach((i) => zonesEteintes.add(i)); ferme = zonesEteintes.size / 3; }, debut: (f) => eteindre(f) },
 ];
 const verdir = () => eau.forEach((m) => { m.color.set(0x2e9e3f); m.emissive.set(0x1c6a22); m.emissiveIntensity = 0.7; });
 G.onEtape = (n, e) => { // chaque étape peut être rejouée seule : on remet le campus dans le bon état

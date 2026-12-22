@@ -71,7 +71,32 @@ function loadSave() { try { return JSON.parse(localStorage.getItem('duckcity.sav
 // progression de chaque monde, pour la page d’accueil : { city, forest, ocean }
 const WL = ['city', 'forest', 'ocean'], WN = { city: 19, forest: 20, ocean: 20 };
 function loadWorlds() { try { return JSON.parse(localStorage.getItem('duckcity.mondes') || '{}') || {}; } catch (e) { return {}; } }
-function writeSave() { try { localStorage.setItem('duckcity.save', JSON.stringify({ solved: game.solved, twoP: game.twoP })); const m = loadWorlds(), w = S[Math.min(game.solved, NE - 1)].st.world; for (const k of WL) { const b = S.findIndex((s) => s.st.world === k), n = game.solved - b; if (k === w || n >= WN[k]) m[k] = Math.max(m[k] || 0, Math.min(WN[k], Math.max(0, n))); } localStorage.setItem('duckcity.mondes', JSON.stringify(m)); } catch (e) { /* ignore */ } }
+// Sauvegarde automatique : la dernière partie (duckcity.save) et, séparément, la partie en cours de chaque monde (duckcity.partie).
+const debutDe = (w) => S.findIndex((s) => s.st.world === w);
+function loadPartie() { try { return JSON.parse(localStorage.getItem('duckcity.partie') || '{}') || {}; } catch (e) { return {}; } }
+function writeSave(gagne = false) {
+  try {
+    const d = ducks[0], ici = worldAt(d.pos.x), w = S[Math.min(game.solved, NE - 1)].st.world, dans = (k) => Math.max(0, Math.min(WN[k], game.solved - debutDe(k)));
+    const p = [d.pos.x, d.pos.z, d.facing].map((v) => Math.round(v * 100) / 100);
+    localStorage.setItem('duckcity.save', JSON.stringify({ solved: game.solved, twoP: game.twoP, p }));
+    const parts = loadPartie(); parts[w] = { n: dans(w), p: ici === w ? p : null };
+    const m = loadWorlds(); m[w] = Math.max(m[w] || 0, dans(w));
+    if (gagne) { const k = S[game.solved - 1].st.world; m[k] = Math.max(m[k] || 0, dans(k)); if (k !== w) parts[k] = { n: dans(k), p: null }; } // le dernier défi d’un monde
+    localStorage.setItem('duckcity.partie', JSON.stringify(parts)); localStorage.setItem('duckcity.mondes', JSON.stringify(m));
+  } catch (e) { /* sans mémoire */ }
+}
+const enJeu = () => ['play', 'panel', 'book', 'ending'].includes(game.state) || (game.state === 'pads' && game.prevPadState !== 'menu');
+setInterval(() => { if (enJeu()) writeSave(); }, 3000);
+addEventListener('pagehide', () => { if (enJeu()) writeSave(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && enJeu()) writeSave(); });
+// remet les canetons là où la partie s’était arrêtée ; faux si l’endroit n’est plus libre
+function replace(p) {
+  if (!Array.isArray(p) || !p.every(Number.isFinite) || blocked(p[0], p[1])) return false;
+  const [x, z, f] = p, a = ducks[0], b = ducks[1]; a.pos.set(x, 0, z); b.pos.set(x, 0, z);
+  for (let k = 0; k < 8; k++) { const t = f + Math.PI + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.7, bx = x + Math.sin(t) * 3, bz = z + Math.cos(t) * 3; if (!blocked(bx, bz)) { b.pos.set(bx, 0, bz); break; } }
+  ducks.forEach((d) => { d.facing = f; d.vel.set(0, 0, 0); d.ground = d.pos.y = W.heightAt(d.pos.x, d.pos.z); });
+  game.camYaw = f + Math.PI; setEnv(worldAt(x), true); return true;
+}
 
 function placeDucksAt(i) {
   // i = 下一个问题的序号；站到上一个地点附近（第一个从起点开始）。换了世界就从车站/潜水艇出发
@@ -299,7 +324,7 @@ panel.onClose = (won) => {
   game.state = 'play';
   if (won && i === game.solved) {
     game.solved++;
-    writeSave();
+    writeSave(true);
     const z = zones[ENCOUNTERS[i].zone]; if (z) z.target = 1;
     if (S[i].solve && !S[i].solvedApplied) S[i].solve();
     S[i].solvedApplied = true;
@@ -343,7 +368,7 @@ function closeBook() { $('book').classList.remove('show'); game.state = game.pre
 const save = loadSave();
 function menuItems() {
   const items = IS_TOUCH && !padCount ? [['1p', '🐤 Jouer']] : [['1p', '🐤 Jouer'], ['pads', '🎮 Connecter / tester une manette Bluetooth']];
-  if (save && save.solved > 0 && save.solved < NE) items.unshift(['cont', `▶ Continuer l’aventure (${save.solved}/${NE} terminés)`]);
+  if (save && (save.solved > 0 || save.p) && save.solved < NE) { items[0][1] = '🔄 Recommencer au début'; items.unshift(['cont', `▶ Continuer l’aventure (${save.solved}/${NE} terminés)`]); }
   items.push(['home', '🏠 Choisir un autre jeu']);
   return items;
 }
@@ -358,22 +383,30 @@ function chooseMenu(id) {
   unlockAudio(); sfx.click();
   if (id === 'pads') { openPadGuide(); return; }
   if (id === 'home') { location.href = './'; return; }
-  if (id === 'cont') { game.twoP = false; game.solved = save.solved; }
-  else { game.twoP = false; game.solved = 0; } // jeu toujours en solo : Citron suit
+  game.twoP = false; game.solved = 0; let p = null; // jeu toujours en solo : Citron suit
+  if (id === 'cont') { game.solved = save.solved; p = save.p; }
   const qs = new URLSearchParams(location.search); // 测试用：?stage=5 直接从第5个问题开始
-  if (qs.has('stage')) game.solved = Math.max(0, Math.min(NE - 1, +qs.get('stage') - 1));
-  // ?world=city|forest|ocean : commencer directement au premier problème de ce monde (entrée privée)
+  // ?world=city|forest|ocean&go : depuis la page d’accueil, on reprend la partie de ce monde là où elle s’est arrêtée
   const wq = qs.get('world');
-  if (['city', 'forest', 'ocean'].includes(wq)) { const k = S.findIndex((s) => s.st.world === wq); if (k >= 0 && (id !== 'cont' || S[Math.min(game.solved, NE - 1)].st.world !== wq)) game.solved = k + (qs.has('go') && (loadWorlds()[wq] || 0) < WN[wq] ? loadWorlds()[wq] || 0 : 0); }
-  writeSave();
+  if (qs.has('stage')) { game.solved = Math.max(0, Math.min(NE - 1, +qs.get('stage') - 1)); p = null; }
+  else if (WL.includes(wq) && id !== 'cont') {
+    const part = loadPartie()[wq], max = loadWorlds()[wq] || 0; let n = 0;
+    if (qs.has('go')) {
+      if (save && save.p && save.solved < NE && worldAt(save.p[0]) === wq) { n = save.solved - debutDe(wq); p = save.p; } // la toute dernière partie
+      else if (part && part.n < WN[wq]) { n = part.n; p = part.p; }
+      else if (!part && max < WN[wq]) n = max;
+    }
+    game.solved = Math.max(0, debutDe(wq) + n);
+  }
   applySolvedVisuals(game.solved, true);
-  placeDucksAt(game.solved);
+  const repris = !!p && replace(p); if (!repris) placeDucksAt(game.solved);
+  writeSave();
   updateCamera(0, true);
   $('menu').classList.remove('show');
   document.body.classList.toggle('two', game.twoP);
   $('tag1').style.display = ''; $('tag2').style.display = ''; document.body.classList.remove('inmenu');
-  if (game.solved === 0) { game.state = 'intro'; $('intro').classList.add('show'); say($('introText').textContent); }
-  else { game.state = 'play'; toast('Suis la flèche jaune pour trouver l’habitant à aider.'); }
+  if (game.solved === 0 && !repris) { game.state = 'intro'; $('intro').classList.add('show'); say($('introText').textContent); }
+  else { game.state = 'play'; toast(repris ? '💾 Partie retrouvée ! Tout s’enregistre tout seul.' : 'Suis la flèche jaune pour trouver l’habitant à aider.'); }
   updateHUD();
 }
 $('introGo').addEventListener('click', () => startPlay());
