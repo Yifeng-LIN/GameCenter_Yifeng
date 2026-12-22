@@ -27,7 +27,7 @@ def tortue():
     S.post.append(ec); return [F, S], [('verni', yeux(F, .235, .24, 1.7, .065))], 2.1
 def poisson(kind):
     def f():
-        a, b, d = ((0xf58a3a, 0xffffff, 0x2a2320), (0x2f8fe0, 0xffd53a, 0x16407a), (0xf7d13c, 0xffffff, 0x3a3a44))[kind]; h, l = ((.3, .55), (.36, .5), (.5, .42))[kind]; F = Forme('peau', .026, 3)
+        a, b, d = ((0xf58a3a, 0xffffff, 0x2a2320), (0x2f8fe0, 0xffd53a, 0x16407a), (0xf7d13c, 0xffffff, 0x3a3a44))[kind]; h, l = ((.3, .55), (.36, .5), (.5, .42))[kind]; F = Forme('peau', .026, 1.1)
         F.add(ell((0, 0, 0), (.17, h, l)), a).add(cap((0, .02, -l * .85), (0, h * .55, -l * 1.55), .09, .1, (.3, 1, 1)), b if kind == 1 else a, .06).add(cap((0, -.02, -l * .85), (0, -h * .55, -l * 1.55), .09, .1, (.3, 1, 1)), b if kind == 1 else a, .06).add(cap((0, h * .7, .1), (0, h * (1.3 if kind < 2 else 1.7), -l * .5), .12, .07, (.25, 1, 1)), a, .05).add(cap((0, -h * .7, 0), (0, -h * (1.2 if kind < 2 else 1.6), -l * .5), .1, .05, (.25, 1, 1)), a, .05).add(sym(cap((.14, -.04, .1), (.3, -.12, -.12), .07, .05, (.5, 1, 1))), b if kind == 1 else a, .03)
         for z, w in (((.22, .05), (-.12, .06)) if kind == 0 else ((.12, .04), (-.16, .05)) if kind == 2 else ()): F.paint(lambda P, z=z, w=w: np.abs(Z(P) - z) - w - .025, d, .015); F.paint(lambda P, z=z, w=w: np.abs(Z(P) - z) - w, b if kind == 0 else d, .015)
         if kind == 1: F.paint(ell((0, .15, -.1), (.3, .12, .4)), d, .03)
@@ -60,7 +60,10 @@ def lynx():
     F, V = quad(c, m, t, (.44, .44, .95), 1.12, (0, 1.5, 1.0), .14, lambda F: F.add(cap((0, 1.35, -.9), (0, 1.4, -1.25), .13, .1), c, .06)); F.keep = 4; g = np.random.default_rng(2)
     for i in range(60): F.paint(sym(ell((g.uniform(.1, .5), g.uniform(.7, 1.6), g.uniform(-.95, .8)), (.4, .05, .06))), 0x6b4a2e, .02)
     F.paint(lambda P: Z(P) + 1.18, 0x2a201a, .03); return [F], [('verni', V)], 2.4
-FAUNE = dict(baleine=baleine, requin=requin, tortue=tortue, poisson1=poisson(0), poisson2=poisson(1), poisson3=poisson(2), hippocampe=hippocampe, mouton=mouton, chienberger=chien, lynxs=lynx)
+def banc():  # petit poisson très léger, répété par centaines
+    F = Forme('peau', .07, .5); F.add(ell((0, 0, 0), (.13, .26, .5)), 0xffffff).add(cap((0, 0, -.45), (0, .2, -.8), .07, .06, (.3, 1, 1)), 0xffffff, .06).add(cap((0, 0, -.45), (0, -.2, -.8), .07, .06, (.3, 1, 1)), 0xffffff, .06).add(cap((0, .2, .1), (0, .34, -.25), .09, .05, (.3, 1, 1)), 0xffffff, .05)
+    F.paint(lambda P: .08 - Y(P), 0x9aa4b4, .1).paint(sym(ell((.12, .06, .33), (.07, .05, .05))), 0x05050a, .01); return [F], [], 1.0
+FAUNE = dict(banc=banc, baleine=baleine, requin=requin, tortue=tortue, poisson1=poisson(0), poisson2=poisson(1), poisson3=poisson(2), hippocampe=hippocampe, mouton=mouton, chienberger=chien, lynxs=lynx)
 def faire(n):
     Fs, extra, b = FAUNE[n](); D = {}; oc = [f.d for f in Fs]
     for f in Fs: 

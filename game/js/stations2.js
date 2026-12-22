@@ -1,39 +1,41 @@
 // Décors des problèmes de la Forêt et du Monde sous-marin (et ce qui change quand on les résout)
 import * as THREE from '../lib/three.module.js';
-import { mat, mesh, G } from './world.js';
+import { mat, mesh, G, zoneMat } from './world.js';
+import { place, batch, tinted } from './gfx/flora.js';
+
+const K = (g, name, x, y, z, o) => place(name, g, x, y, z, o);
 
 function addCol(W, S, lx, lz, r) {
   const v = new THREE.Vector3(lx, 0, lz).applyAxisAngle(new THREE.Vector3(0, 1, 0), S.ang).add(S.propC);
   W.colliders.push({ x: v.x, z: v.z, r });
 }
-const tree = (g, x, z, s, leaf, z2) => { mesh(G.cyl, mat(0x6d4c33, z2), x, 1.6 * s, z, 0.3 * s, 3.2 * s, 0.3 * s, g); return mesh(G.sph, leaf, x, 4 * s, z, 1.8 * s, 2 * s, 1.8 * s, g); };
+// tache de sol (boue, terre brûlée, herbe sèche) aux bords irréguliers
+export function patch(g, m, x, z, rx, rz, y = 0.05) {
+  const sh = new THREE.Shape(); for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2, k = 0.86 + 0.09 * Math.sin(a * 3 + x) + 0.06 * Math.sin(a * 7 + z); sh[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rx * k, Math.sin(a) * rz * k); }
+  const o = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: true, bevelSize: 0.35, bevelThickness: 0.05, bevelSegments: 2 }), m); o.rotation.x = -Math.PI / 2; o.position.set(x, y - 0.03, z); o.receiveShadow = true; g.add(o); return o;
+}
 
 export const FOREST_BUILD = [
   // fo1 : parcelle d’arbres, certains malades (jaunes) → redeviennent verts
   (S, g, scene, W) => {
     const z = 'f_sample';
-    const sickM = mat(0xc9a227, z, { from: 0xa08a3a }), okM = mat(0x3f9b4a, z);
-    const leaves = [];
-    for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) { const sick = (i * 4 + j) % 5 === 2; leaves.push([tree(g, -8 + i * 4, -6 + j * 4, 0.6, sick ? sickM : okM, z), sick]); addCol(W, S, -8 + i * 4, -6 + j * 4, 0.6); }
-    // cabane de la garde forestière + loupe géante
-    mesh(G.rbox, mat(0x8d6e63, z), 12, 1.8, 0, 5, 3.6, 4, g); mesh(G.cone4, mat(0x4e342e, z), 12, 4.6, 0, 4, 2, 3.4, g).rotation.y = Math.PI / 4;
-    addCol(W, S, 12, 0, 3);
+    const sickM = zoneMat(z, tinted('feuille', 0xd8b03a), 0xd8b03a, 0xa9b886), okM = tinted('feuille', 0xa9b886);
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) { const sick = (i * 4 + j) % 5 === 2, x = -8 + i * 4 + Math.sin(i * 7 + j) * 0.5, zz = -6 + j * 4 + Math.cos(i + j * 5) * 0.5; K(g, ['chene1', 'bouleau', 'chene2'][(i + j) % 3], x, 0, zz, { s: 0.42 + ((i * 3 + j) % 4) * 0.03, ry: i * 2 + j, mats: sick ? { feuille: sickM } : { feuille: okM } }); addCol(W, S, x, zz, 0.6); }
+    K(g, 'cabane', 13.5, 0, -1, { ry: -0.5 }); addCol(W, S, 13.5, -1, 4.6);
     const lens = new THREE.Group(); lens.position.set(5, 3, 7); g.add(lens);
     mesh(G.tor, mat(0x795548, z), 0, 0, 0, 1.2, 1.2, 1.2, lens); mesh(G.cyl, new THREE.MeshPhysicalMaterial({ color: 0xbfe9ff, transmission: 0.7, transparent: true, opacity: 0.5, roughness: 0.05 }), 0, 0, 0, 1.1, 0.06, 1.1, lens).rotation.x = Math.PI / 2;
     mesh(G.cyl, mat(0x795548, z), 0, -1.9, 0, 0.15, 2.4, 0.15, lens);
-    S.solve = () => { leaves.forEach(([l, sick]) => { if (sick) l.material = okM; }); };
     S.update = (dt, t) => { lens.rotation.y = Math.sin(t * 0.8) * 0.6; lens.position.y = 3 + Math.sin(t * 1.6) * 0.2; };
   },
   // fo2 : boue avec empreintes + caméra sur un piquet
   (S, g, scene, W) => {
     const z = 'f_tracks';
-    const mud = mesh(G.cyl, mat(0x6d4c41, z, { rough: 0.6 }), 0, 0.06, 0, 9, 0.12, 6, g); mud.receiveShadow = true;
+    patch(g, mat(0x5a3f2c, z, { rough: 0.42 }), 0, 0, 9.4, 6.2);
     const pr = mat(0x3e2723, z);
     for (let i = 0; i < 12; i++) { const x = -7 + i * 1.3, zz = Math.sin(i * 1.7) * 2.5; mesh(G.sph, pr, x, 0.12, zz, 0.32, 0.05, 0.4, g); for (let k = 0; k < 4; k++) mesh(G.sph, pr, x - 0.3 + k * 0.2, 0.12, zz + 0.45, 0.09, 0.04, 0.1, g); }
-    mesh(G.cyl, mat(0x8d6e63, z), 8, 2, -4, 0.18, 4, 0.18, g);
-    const cam = new THREE.Group(); cam.position.set(8, 4.2, -4); g.add(cam);
-    mesh(G.rbox, mat(0x33691e, z), 0, 0, 0, 1.2, 0.9, 0.8, cam); mesh(G.cyl, mat(0x212121, z), 0, 0, 0.5, 0.28, 0.3, 0.28, cam).rotation.x = Math.PI / 2;
-    const led = mesh(G.sph, mat(0xff1744, z, { emissive: 0xff1744, ei: 1.5 }), 0.4, 0.3, 0.42, 0.07, 0.07, 0.07, cam);
+    K(g, 'poteau', 8, 0, -4, { s: 1.15 }); const cam = K(g, 'camera', 8, 4.05, -4);
+    const led = mesh(G.sph, mat(0xff1744, z, { emissive: 0xff1744, ei: 1.5 }), 0.36, 0.2, 0.4, 0.06, 0.06, 0.06, cam);
+    K(g, 'tronc', 4, 0, -5.5, { ry: 0.4 }); K(g, 'fougere', 6, 0, -6); K(g, 'roche3', -5, 0, -6.4, { s: 0.8 });
     addCol(W, S, 8, -4, 0.6);
     // panneau des 4 animaux
     mesh(G.box, mat(0xd7ccc8, z), -9, 2, -5, 0.2, 2.4, 4, g); mesh(G.cyl, mat(0x6d4c41, z), -9, 1, -6.5, 0.12, 2, 0.12, g); mesh(G.cyl, mat(0x6d4c41, z), -9, 1, -3.5, 0.12, 2, 0.12, g);
@@ -43,25 +45,19 @@ export const FOREST_BUILD = [
   // fo3 : tour de guet + seau + zone d’herbe sèche
   (S, g, scene, W) => {
     const z = 'f_fire';
-    const wood = mat(0x8d6e63, z);
-    for (const [x, zz] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) mesh(G.cyl, wood, x, 5, zz, 0.2, 10, 0.2, g);
-    mesh(G.box, wood, 0, 10, 0, 4.4, 0.3, 4.4, g); mesh(G.box, mat(0xffffff, z), 0, 11, 0, 4.4, 1.4, 0.1, g).position.z = 2.2;
-    const roof = mesh(G.cone4, mat(0xc62828, z), 0, 13, 0, 3.6, 2.4, 3.6, g); roof.rotation.y = Math.PI / 4;
-    addCol(W, S, 0, 0, 2.6);
-    const dry = mesh(G.cyl, mat(0xd4b85a, z, { from: 0xb8963a }), -9, 0.05, 4, 5, 0.1, 5, g); dry.receiveShadow = true;
+    K(g, 'tour', 0, 0, 0); addCol(W, S, 0, 0, 2.9);
+    patch(g, mat(0xb99a48, z, { from: 0xa8842f }), -9, 4, 5.4, 5); for (const [x, zz] of [[-12, 1], [-6, 0.5], [-13, 6]]) K(g, 'souche', x, 0, zz, { s: 0.6, ry: x });
     const flames = [];
     for (let i = 0; i < 6; i++) { const f = mesh(G.cone, mat(0xff6d00, null, { emissive: 0xff3d00, ei: 2 }), -9 + Math.cos(i) * 2.5, 0.8, 4 + Math.sin(i * 2) * 2.5, 0.35, 1.4, 0.35, g); f.castShadow = false; flames.push(f); }
     // seaux et extincteur
-    for (let i = 0; i < 3; i++) mesh(G.cyl, mat(0xd32f2f, z), 5 + i * 1.1, 0.5, 5, 0.4, 1, 0.4, g);
+    for (let i = 0; i < 3; i++) K(g, 'tonneau', 5 + i * 1.25, 0, 5 + (i % 2) * 0.4, { s: 0.85, ry: i, mats: { bois: tinted('bois', 0xc4382c) } });
     S.update = (dt, t, solved) => { flames.forEach((f, i) => { f.visible = !solved; f.scale.y = 1.2 + Math.sin(t * 9 + i * 2) * 0.4; }); };
   },
   // fo4 : piège photo sur un arbre + écran avec scores
   (S, g, scene, W) => {
     const z = 'f_camera';
-    tree(g, 0, 0, 1, mat(0x2e7d32, z), z); addCol(W, S, 0, 0, 1);
-    const cam = mesh(G.rbox, mat(0x4e5d3a, z), 0, 2.5, 0.6, 0.9, 1.2, 0.6, g);
-    mesh(G.cyl, mat(0x111111, z), 0, 2.7, 0.95, 0.22, 0.2, 0.22, g).rotation.x = Math.PI / 2;
-    const flash = mesh(G.sph, mat(0xffffff, null, { emissive: 0xffffff, ei: 3 }), 0, 2.2, 0.95, 0.12, 0.12, 0.05, g); flash.castShadow = false;
+    K(g, 'chene1', 0, 0, 0, { s: 0.85, mats: { feuille: tinted('feuille', 0xa9b886) } }); addCol(W, S, 0, 0, 1); K(g, 'camera', 0, 2.5, 0.85);
+    const flash = mesh(G.sph, mat(0xffffff, null, { emissive: 0xffffff, ei: 3 }), 0, 2.75, 1.3, 0.12, 0.12, 0.05, g); flash.castShadow = false;
     // écran
     const c = document.createElement('canvas'); c.width = 256; c.height = 160; const x = c.getContext('2d');
     x.fillStyle = '#0b1a0b'; x.fillRect(0, 0, 256, 160); x.font = 'bold 30px sans-serif'; x.fillStyle = '#9cff9c'; x.fillText('🐺 93  🐕 66', 18, 60); x.fillText('🦊 54  🐇 9', 18, 120);
@@ -71,25 +67,22 @@ export const FOREST_BUILD = [
     mesh(G.box, mat(0x37474f, z), 7, 2.6, -0.08, 4.3, 2.8, 0.1, g); mesh(G.cyl, mat(0x37474f, z), 7, 0.6, -0.1, 0.12, 1.3, 0.12, g);
     addCol(W, S, 7, 0, 1.4);
     // mouton et berger au loin
-    for (let i = 0; i < 4; i++) { const sh = mesh(G.sph, mat(0xf5f5f5, z), -7 + i * 1.8, 0.8, 5 + (i % 2), 0.8, 0.6, 1, g); mesh(G.sph, mat(0x424242, z), -7 + i * 1.8, 1, 5.9 + (i % 2), 0.35, 0.35, 0.35, g); void sh; }
-    S.update = (dt, t) => { flash.visible = (t % 3) < 0.12; void cam; };
+    for (let i = 0; i < 4; i++) K(g, 'mouton', -8 + i * 2.1, 0, 5 + (i % 2) * 1.4, { ry: i * 1.3 });
+    S.update = (dt, t) => { flash.visible = (t % 3) < 0.12; };
   },
   // fo5 : pépinière de jeunes arbres variés ; terre brûlée qui reverdit
   (S, g, scene, W) => {
     const z = 'f_seeds';
-    const burnt = mesh(G.cyl, mat(0x5d8a3a, z, { from: 0x2b2420 }), 0, 0.05, 0, 10, 0.1, 8, g); burnt.receiveShadow = true;
-    const saps = [];
-    const kinds = [[0x2e7d32, 'cone'], [0x66bb6a, 'sph'], [0xd4a017, 'sph']];
+    patch(g, mat(0x4d6b2c, z, { from: 0x2b2420 }), 0, 0, 10.5, 8);
+    const saps = [], jeune = tinted('feuille', 0xc4d49a);
     for (let i = 0; i < 10; i++) {
-      const [col, k] = kinds[i % 3]; const x = -7 + (i % 5) * 3.5, zz = -2.5 + Math.floor(i / 5) * 5;
+      const x = -7 + (i % 5) * 3.5, zz = -2.5 + Math.floor(i / 5) * 5;
       const sp = new THREE.Group(); sp.position.set(x, 0, zz); g.add(sp);
-      mesh(G.cyl, mat(0x6d4c33, z), 0, 0.6, 0, 0.1, 1.2, 0.1, sp);
-      if (k === 'cone') mesh(G.cone, mat(col, z), 0, 1.6, 0, 0.6, 1.6, 0.6, sp); else mesh(G.sph, mat(col, z), 0, 1.5, 0, 0.6, 0.6, 0.6, sp);
+      K(sp, ['sapin2', 'chene2', 'bouleau'][i % 3], 0, 0, 0, { s: 0.26, ry: i, mats: { feuille: jeune } });
       sp.scale.setScalar(0.3); saps.push(sp);
     }
     // brouette de graines
-    mesh(G.box, mat(0xb71c1c, z), 11, 1, 2, 2, 0.8, 1.4, g); mesh(G.cyl, mat(0x212121, z), 12.2, 0.4, 2, 0.4, 0.2, 0.4, g).rotation.x = Math.PI / 2;
-    for (let i = 0; i < 6; i++) mesh(G.sph, mat([0x8d6e63, 0xffb300, 0x6d4c41][i % 3], z), 10.4 + (i % 3) * 0.5, 1.5, 1.7 + Math.floor(i / 3) * 0.5, 0.2, 0.2, 0.2, g);
+    K(g, 'brouette', 11, 0, 2, { ry: 0.3 }); K(g, 'panier', 9.6, 0, 3.6); batch('pousse', g, [0, 1, 2, 3, 4].map((i) => ({ x: 9.6 + Math.cos(i * 1.3) * 0.35, y: 0.4, z: 3.6 + Math.sin(i * 1.3) * 0.35, s: 0.9, ry: i })));
     addCol(W, S, 11, 2, 1.4);
     let grow = 0;
     S.solve = () => { grow = 0.001; };
@@ -97,49 +90,42 @@ export const FOREST_BUILD = [
   },
 ];
 
+// bulle d’habitation : verre + anneau et nervures
+export function dome(g, x, z, r) { const o = new THREE.Group(); o.position.set(x, 0, z); g.add(o); K(o, 'bulle', 0, 0, 0, { s: r }); K(o, 'doverre', 0, 0.02, 0, { s: r * 0.99 }).traverse((m) => { m.castShadow = false; }); return o; }
+
 export const OCEAN_BUILD = [
   // oc1 : récif blanchi → reprend ses couleurs + thermomètre géant
   (S, g, scene, W) => {
     const z = 'o_coral';
     const cols = [0xff6f61, 0xba68c8, 0xffd54f, 0x4dd0e1, 0xf06292];
-    for (let i = 0; i < 14; i++) {
-      const a = i * 0.9, r = 3 + (i % 4) * 2;
-      const c = mat(cols[i % 5], z, { from: 0xf4f1ea });
-      mesh(G.sph, c, Math.cos(a) * r, 0.4, Math.sin(a) * r * 0.7, 0.9 + (i % 3) * 0.3, 0.7, 0.9, g);
-      mesh(G.cyl, c, Math.cos(a) * r + 0.6, 1.2, Math.sin(a) * r * 0.7, 0.15, 1.6, 0.15, g);
-    }
+    for (let i = 0; i < 16; i++) { const a = i * 0.9, r = 2.4 + (i % 4) * 1.9; K(g, ['corail1', 'corail3', 'corail4', 'anemone', 'corail2'][i % 5], Math.cos(a) * r, 0, Math.sin(a) * r * 0.75, { s: 1 + (i % 3) * 0.35, ry: i * 2, mats: { corail: zoneMat(z, tinted('corail', 0xffffff), 0xf6f2e8, cols[i % 5]) } }); }
+    K(g, 'roche3', 0, 0, 0, { s: 1.6 });
     addCol(W, S, 0, 0, 5);
     const th = new THREE.Group(); th.position.set(10, 0, -2); g.add(th);
-    mesh(G.cyl, new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: 0.5, transparent: true, opacity: 0.6 }), 0, 4, 0, 0.5, 7, 0.5, th);
-    const liquid = mesh(G.cyl, mat(0xe53935, null, { emissive: 0xb71c1c, ei: 0.6 }), 0, 2.5, 0, 0.32, 4, 0.32, th);
-    mesh(G.sph, mat(0xe53935, null, { emissive: 0xb71c1c, ei: 0.6 }), 0, 0.6, 0, 0.75, 0.75, 0.75, th);
+    K(th, 'thermometre', 0, 0, 0);
+    const liquid = mesh(G.cyl, mat(0xe53935, null, { emissive: 0xb71c1c, ei: 0.6 }), 0, 3, 0.02, 0.13, 4.2, 0.13, th); void th;
     addCol(W, S, 10, -2, 1);
     // parasols d’ombre (apparaissent quand c’est résolu)
-    const shades = new THREE.Group(); shades.visible = false; g.add(shades);
-    for (const [x, zz] of [[-4, 4], [4, 4]]) { mesh(G.cyl, mat(0xeceff1), x, 3, zz, 0.12, 6, 0.12, shades); mesh(G.cone, mat(0x1e88e5), x, 6.2, zz, 4, 1, 4, shades); }
+    let lv = 1; const shades = new THREE.Group(); shades.visible = false; g.add(shades);
+    for (const [x, zz] of [[-4, 4], [4, 4]]) { mesh(G.cyl, mat(0xeceff1), x, 3, zz, 0.12, 6, 0.12, shades); for (let k = 0; k < 8; k++) { const o = new THREE.Mesh(new THREE.ConeGeometry(3.6, 1.1, 3, 1, true, k * Math.PI / 4, Math.PI / 4), mat(k % 2 ? 0xf5f5f0 : 0x2f7fd0, null, { side: THREE.DoubleSide })); o.position.set(x, 6.2, zz); o.castShadow = true; shades.add(o); } }
     S.solve = () => { shades.visible = true; };
-    S.update = (dt, t, solved) => { const h = solved ? 0.55 : 1; liquid.scale.y += (h - liquid.scale.y) * Math.min(1, dt); liquid.position.y = 0.5 + 2 * liquid.scale.y; };
+    S.update = (dt, t, solved) => { const h = solved ? 0.55 : 1; lv += (h - lv) * Math.min(1, dt); liquid.scale.y = 4.6 * lv; liquid.position.y = 1.15 + 2.3 * lv; };
   },
   // oc2 : robot plongeur + tas de plastique qui disparaît
   (S, g, scene, W) => {
     const z = 'o_robot';
     const robot = new THREE.Group(); robot.position.set(0, 3, 0); g.add(robot);
-    const rm = mat(0xffb300, z, { metal: 0.4, rough: 0.35 });
-    mesh(G.rbox, rm, 0, 0, 0, 2.6, 1.4, 3.4, robot);
-    for (const s of [-1, 1]) mesh(G.cyl, mat(0x37474f, z), s * 1.6, 0, -0.8, 0.45, 1, 0.45, robot).rotation.x = Math.PI / 2;
-    const eye = mesh(G.sph, mat(0x00e5ff, null, { emissive: 0x00e5ff, ei: 2 }), 0, 0.2, 1.75, 0.35, 0.35, 0.15, robot);
-    const claw = mesh(G.box, mat(0x90a4ae, z), 0, -1, 1.4, 0.3, 1, 0.3, robot);
+    K(robot, 'plongeur', 0, 0, 0);
     const junk = [];
     const jc = [0xe53935, 0x1e88e5, 0xfdd835, 0x43a047, 0xffffff];
-    for (let i = 0; i < 16; i++) { const j = mesh(i % 2 ? G.cyl : G.box, mat(jc[i % 5], z), -6 + Math.random() * 12, 0.3, -5 + Math.random() * 10, 0.5 + Math.random() * 0.5, 0.3, 0.8, g); j.rotation.set(Math.random(), Math.random() * 3, Math.random()); junk.push(j); }
+    for (let i = 0; i < 16; i++) { const n = ['bouteille', 'sac', 'bouteille', 'casier'][i % 4], j = K(g, n, -6 + Math.random() * 12, 0.15, -5 + Math.random() * 10, { s: 0.8 + Math.random() * 0.4, mats: n === 'bouteille' ? { boisp: tinted('boisp', jc[i % 5]) } : {} }); j.rotation.set(n === 'bouteille' ? 1.4 : 0.1, Math.random() * 6, 0); junk.push(j); }
     // bac de récupération
-    mesh(G.box, mat(0x2e7d32, z), 9, 1, 0, 3, 2, 3, g); addCol(W, S, 9, 0, 2);
+    for (const d of [-1.2, 1.2]) K(g, 'bac', 9, 0, d, { ry: -1.57, mats: { boisp: tinted('boisp', d < 0 ? 0x2e7d32 : 0xf2c21f) } }); addCol(W, S, 9, 0, 2);
     let left = 1;
     S.update = (dt, t, solved) => {
       robot.position.set(Math.sin(t * 0.4) * 5, 3 + Math.sin(t * 1.3) * 0.5, Math.cos(t * 0.3) * 3);
-      robot.rotation.y = Math.cos(t * 0.4) * 1.2; claw.rotation.x = Math.sin(t * 3) * 0.3;
+      robot.rotation.y = Math.cos(t * 0.4) * 1.2; robot.rotation.x = Math.sin(t * 1.1) * 0.08;
       if (solved && left > 0) { left = Math.max(0, left - dt * 0.3); junk.forEach((j, i) => { j.visible = i / junk.length < left; }); }
-      eye.material.emissiveIntensity = 1.5 + Math.sin(t * 5) * 0.5;
     };
   },
   // oc3 : tortues qui nagent en rond, bouée de la gardienne
@@ -148,29 +134,22 @@ export const OCEAN_BUILD = [
     const turtles = [];
     for (let i = 0; i < 7; i++) {
       const tg = new THREE.Group(); g.add(tg);
-      mesh(G.sph, mat(0x6d8b3a, z), 0, 0, 0, 1.1, 0.45, 1.3, tg); mesh(G.sph, mat(0x8bc34a, z), 0, 0, 1.4, 0.4, 0.35, 0.45, tg);
-      for (const s of [-1, 1]) for (const dz of [-0.7, 0.7]) mesh(G.sph, mat(0x8bc34a, z), s * 1.1, -0.1, dz, 0.6, 0.12, 0.3, tg);
+      K(tg, 'tortue', 0, 0, 0, { s: 0.75 + (i % 3) * 0.12 });
       if (i % 3 === 0) mesh(G.sph, mat(0xffeb3b, null, { emissive: 0xffeb3b, ei: 0.8 }), 0.3, 0.45, -0.2, 0.18, 0.1, 0.18, tg);
       turtles.push(tg);
     }
-    const buoy = mesh(G.tor, mat(0xff5722, z), -9, 0.5, 4, 1.2, 1.2, 1.2, g); buoy.rotation.x = Math.PI / 2;
-    mesh(G.box, mat(0xeceff1, z), 9, 1.2, -3, 2.4, 2.4, 0.2, g); addCol(W, S, 9, -3, 1.4);
+    K(g, 'bouee', -9, 0, 4, { mats: { boisp: tinted('boisp', 0xff5722) } }); K(g, 'ecran', 9, 0, -3, { ry: -0.5 }); addCol(W, S, 9, -3, 1.4); void z;
     S.update = (dt, t) => { turtles.forEach((tg, i) => { const a = t * 0.25 + i * 0.9; const r = 5 + (i % 3) * 1.5; tg.position.set(Math.cos(a) * r, 2 + (i % 3) * 1.4 + Math.sin(t + i) * 0.3, Math.sin(a) * r); tg.rotation.y = -a; tg.rotation.z = Math.sin(t * 2 + i) * 0.1; }); };
   },
   // oc4 : laboratoire bulle avec microscope + herbier d’algues et hippocampes
   (S, g, scene, W) => {
     const z = 'o_edna';
-    mesh(G.sph, new THREE.MeshPhysicalMaterial({ color: 0xd8f6ff, transmission: 0.6, transparent: true, opacity: 0.35, roughness: 0.05, side: THREE.DoubleSide }), 6, 0, 0, 4, 4, 4, g).castShadow = false;
-    mesh(G.cyl, mat(0x78909c, z, { metal: 0.6 }), 6, 0.2, 0, 4.1, 0.4, 4.1, g);
-    mesh(G.box, mat(0xeceff1, z), 6, 1.1, 0, 2.6, 0.2, 1.2, g); mesh(G.cyl, mat(0x546e7a, z), 6, 1.8, 0, 0.12, 1.4, 0.12, g); mesh(G.cyl, mat(0x263238, z), 6, 2.4, 0.2, 0.18, 0.7, 0.18, g).rotation.x = 0.6;
-    for (let i = 0; i < 4; i++) mesh(G.cyl, mat([0xef5350, 0x42a5f5, 0x66bb6a, 0xffca28][i], null, { emissive: [0xef5350, 0x42a5f5, 0x66bb6a, 0xffca28][i], ei: 0.6 }), 5 + i * 0.5, 1.5, -0.4, 0.1, 0.6, 0.1, g);
+    dome(g, 6, 0, 4); K(g, 'table', 6, 0.35, 0); K(g, 'microscope', 5.4, 1.95, 0, { s: 0.75 }); K(g, 'fioles', 6.9, 1.95, 0.1, { s: 0.75 }); K(g, 'ecran', 6, 0.35, -2.2, { s: 0.7 });
     addCol(W, S, 6, 0, 4.2);
-    // herbier
-    const grassM = mat(0x7cb342, z);
-    for (let i = 0; i < 30; i++) mesh(G.box, grassM, -6 + Math.random() * 6, 0.9, -4 + Math.random() * 8, 0.12, 1.8 + Math.random(), 0.05, g).rotation.y = Math.random() * 3;
+    batch('zostere', g, Array.from({ length: 34 }, (_, i) => ({ x: -6.5 + Math.random() * 7, z: -4 + Math.random() * 8, y: 0, s: 1.1 + Math.random() * 0.8, ry: i })), { mats: { algue2: zoneMat(z, tinted('algue2', 0xc9c6a0), 0xc9c6a0, 0xffffff) }, cast: false });
     // hippocampes
     const hs = [];
-    for (let i = 0; i < 3; i++) { const h = new THREE.Group(); g.add(h); const hm = mat([0xffb300, 0xff7043, 0xffd54f][i], z); mesh(G.sph, hm, 0, 0, 0, 0.3, 0.55, 0.3, h); mesh(G.sph, hm, 0, 0.6, 0.15, 0.25, 0.22, 0.32, h); mesh(G.cyl, hm, 0, 0.55, 0.45, 0.06, 0.35, 0.06, h).rotation.x = Math.PI / 2; mesh(G.tor, hm, 0, -0.6, -0.1, 0.18, 0.18, 0.18, h); hs.push(h); }
+    for (let i = 0; i < 3; i++) hs.push(K(g, 'hippocampe', 0, 0, 0, { s: 0.75 + i * 0.12, mats: { peau: tinted('peau', [0xffffff, 0xffb8a0, 0xd8e6ff][i]) } }));
     // panneau réserve (apparaît)
     const sign = new THREE.Group(); sign.visible = false; g.add(sign);
     mesh(G.cyl, mat(0x8d6e63), -9, 1.5, 0, 0.12, 3, 0.12, sign); mesh(G.box, mat(0x2e7d32), -9, 3, 0, 0.15, 1.2, 2.6, sign);
@@ -180,15 +159,13 @@ export const OCEAN_BUILD = [
   // oc5 : bateau de pêche (coque vue d’en dessous… on la pose au fond comme épave-musée) + filet + poissons
   (S, g, scene, W) => {
     const z = 'o_fish';
-    const hull = new THREE.Group(); hull.position.set(0, 0, 0); g.add(hull);
-    mesh(G.sph, mat(0x8d6e63, z), 0, 1.2, 0, 2.6, 1.4, 6, hull); mesh(G.box, mat(0xeceff1, z), 0, 2.6, -1, 2.2, 1.4, 2.4, hull);
-    mesh(G.cyl, mat(0x6d4c41, z), 0, 5, 1.5, 0.12, 5, 0.12, hull);
-    addCol(W, S, 0, 0, 3.5); addCol(W, S, 0, 3.5, 2); addCol(W, S, 0, -3.5, 2);
+    void z; K(g, 'epave', 0, 0, 0, { s: 0.85 });
+    addCol(W, S, 0, 0, 3.4); addCol(W, S, 0, 3.4, 2.4); addCol(W, S, 0, -3.4, 2.4); K(g, 'casier', 4.4, 0, 3, { ry: 0.5 }); K(g, 'casier', 4.8, 0, -2.4, { ry: 1.2 });
     // filet
     const net = mesh(G.sph, new THREE.MeshStandardMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.4 }), 8, 3, 2, 2.6, 2.2, 2.6, g); net.castShadow = false;
     // compteur de poissons : piliers de poissons
     const fish = [];
-    for (let i = 0; i < 24; i++) { const f = mesh(G.sph, mat([0x29b6f6, 0xffa726, 0xffee58][i % 3], z), 0, 0, 0, 0.22, 0.28, 0.5, g); fish.push(f); }
+    for (let i = 0; i < 24; i++) { fish.push(K(g, 'poisson' + (1 + i % 3), 0, 0, 0, { s: 0.8 })); }
     S.update = (dt, t, solved) => { const n = solved ? 24 : 10; fish.forEach((f, i) => { f.visible = i < n; const a = t * 0.6 + i * 0.6; f.position.set(-8 + Math.cos(a) * (2 + (i % 4)), 2 + (i % 5) * 0.6, Math.sin(a) * (2 + (i % 4))); f.rotation.y = -a; }); net.rotation.y = t * 0.2; };
   },
 ];

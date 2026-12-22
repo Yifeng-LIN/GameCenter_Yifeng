@@ -41,7 +41,7 @@ export const zones = {};
 function zone(name) { return zones[name] || (zones[name] = { mats: [], amt: 0, target: 0, fx: [] }); }
 const tmpC = new THREE.Color(), tmpA = new THREE.Color();
 export function mat(color, z, opts = {}) {
-  const m = new THREE.MeshStandardMaterial({ color, roughness: opts.rough ?? 0.75, metalness: opts.metal ?? 0, flatShading: !!opts.flat, transparent: !!opts.opacity, opacity: opts.opacity ?? 1, emissive: opts.emissive || 0x000000, emissiveIntensity: opts.ei ?? 1 });
+  const m = new THREE.MeshStandardMaterial({ color, side: opts.side ?? THREE.FrontSide, roughness: opts.rough ?? 0.75, metalness: opts.metal ?? 0, flatShading: !!opts.flat, transparent: !!opts.opacity, opacity: opts.opacity ?? 1, emissive: opts.emissive || 0x000000, emissiveIntensity: opts.ei ?? 1 });
   if (z) {
     const orig = new THREE.Color(color);
     let from;

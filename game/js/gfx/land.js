@@ -34,6 +34,13 @@ export class Land {
   clear(x, z) { return this.samp(this.clearF, x, z); }
   road(x, z) { return this.samp(this.roadF, x, z); }
 
+  // tond l’herbe sous les objets : tests = [{ box:[x0,z0,x1,z1], in(x,z) }]
+  mow(tests) {
+    const { n, step } = this, d = this.tField.image.data;
+    for (const t of tests) for (let j = Math.max(0, Math.floor((t.box[1] - this.z0) / step)); j <= Math.min(n - 1, Math.ceil((t.box[3] - this.z0) / step)); j++) for (let i = Math.max(0, Math.floor((t.box[0] - this.x0) / step)); i <= Math.min(n - 1, Math.ceil((t.box[2] - this.x0) / step)); i++) if (t.in(this.x0 + i * step, this.z0 + j * step)) d[(j * n + i) * 4 + 1] = THREE.DataUtils.toHalfFloat(-1);
+    this.tField.needsUpdate = true;
+  }
+
   build() {
     const { n, step, cx, cz, half } = this, scene = this.scene;
     // grille : fine au centre, de plus en plus large vers l’horizon
