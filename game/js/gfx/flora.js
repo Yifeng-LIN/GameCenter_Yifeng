@@ -39,9 +39,10 @@ const make = {
   corail: () => new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, vertexColors: true }),
 };
 export function addMats(o) { Object.assign(make, o); }
-export const material = (n) => (MATS[n] ||= (make[n] || make.pied)());
+const nomme = (n) => { const m = (make[n] || make.pied)(); m.name = n; return m; };
+export const material = (n) => (MATS[n] ||= nomme(n));
 // matière d’un objet du kit avec une autre couleur
-export function tinted(name, color) { const m = make[name](); m.color.set(color); return m; }
+export function tinted(name, color) { const m = nomme(name); m.color.set(color); return m; }
 const TINTED = new Set(['feuille', 'corail', 'chapeau', 'roche']);
 
 // ---------- morceaux d’un objet du kit : [{ geo, mat, matrix }] ----------
@@ -52,6 +53,12 @@ export function pieces(name) {
   r.updateMatrixWorld(true); const inv = r.matrixWorld.clone().invert();
   r.traverse((o) => { if (o.isMesh) { const g = o.geometry, mw = inv.clone().multiply(o.matrixWorld); out.push({ geo: g, mat: o.material.name, matrix: mw }); } });
   PC.set(name, out); return out;
+}
+// forme d’un objet du kit en nombres simples, pour les décors qui ont leur propre animation
+export function plain(name) {
+  const o = pieces(name)[0], g = new THREE.BufferGeometry(), v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(o.matrix);
+  for (const k of ['position', 'normal', 'color']) { const a = o.geo.attributes[k], f = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i); if (k === 'position') v.applyMatrix4(o.matrix); else if (k === 'normal') v.applyMatrix3(nm).normalize(); v.toArray(f, i * 3); } g.setAttribute(k, new THREE.BufferAttribute(f, 3)); }
+  g.setIndex(o.geo.index); return g;
 }
 // un exemplaire normal (non répété)
 export function place(name, parent, x = 0, y = 0, z = 0, { s = 1, ry = 0, mats = {} } = {}) {

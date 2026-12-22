@@ -6,7 +6,7 @@ import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js';
 import { mat, mesh, G } from './world.js';
 import { Land, makeWater, makeRoad, fbm, smooth, lerp } from './gfx/land.js';
 import { ridge, noise, matTex, U, share, tex as gtex } from './gfx/shared.js';
-import { scatter } from './gfx/flora.js';
+import { place, plain, scatter } from './gfx/flora.js';
 const cA = new THREE.Color();
 
 export const WORLDS = {
@@ -294,11 +294,7 @@ export function buildOcean(scene, W) {
   // algues géantes (kelp) qui ondulent
   {
     const N = 700;
-    // feuilles d’algue : larges au milieu, fines au bout, un peu vrillées, plus claires vers le haut
-    const leaf = (rot, w) => { const g = new THREE.PlaneGeometry(w, 1, 1, 14); g.translate(0, 0.5, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); const k = Math.sin(Math.PI * Math.min(1, y * 1.05)) * 0.8 + 0.2; const x = p.getX(i) * k; const a = y * 2.2; p.setXYZ(i, x * Math.cos(a), y, x * Math.sin(a)); } g.rotateY(rot); return g; };
-    const kelpG = mergeGeometries([leaf(0, 1.1), leaf(Math.PI / 2, 0.9), leaf(Math.PI / 4, 0.7)]);
-    { const p = kelpG.attributes.position, col = new Float32Array(p.count * 3); const a = new THREE.Color(0x2f5a14), b = new THREE.Color(0xa5c94a); for (let i = 0; i < p.count; i++) { const cc = a.clone().lerp(b, p.getY(i)); col.set([cc.r, cc.g, cc.b], i * 3); } kelpG.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
-    kelpG.computeVertexNormals();
+    const kelpG = plain('laminaire');
     const km = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.7, side: THREE.DoubleSide });
     const time = { value: 0 };
     km.onBeforeCompile = (sh) => {
@@ -317,8 +313,8 @@ export function buildOcean(scene, W) {
       const x = cx - 150 + gx * 36 + Math.random() * 14, z = cz - 150 + gz * 36 + Math.random() * 14;
       if (!free(x, z, 5, 14)) continue;
       const s = 6 + Math.random() * 14;
-      q.setFromAxisAngle(up, Math.random() * 6.28); sc.set(1 + Math.random() * 0.5, s, 1); ps.set(x, land.at(x, z) - 0.1, z);
-      kelp.setMatrixAt(n, m4.compose(ps, q, sc)); kelp.setColorAt(n++, c.setHSL(0.18 + Math.random() * 0.1, 0.5, 0.28 + Math.random() * 0.12));
+      q.setFromAxisAngle(up, Math.random() * 6.28); { const w = 1.7 + s * 0.11; sc.set(w, s, w); } ps.set(x, land.at(x, z) - 0.1, z);
+      kelp.setMatrixAt(n, m4.compose(ps, q, sc)); kelp.setColorAt(n++, c.setHSL(0.17 + Math.random() * 0.09, 0.55, 0.36 + Math.random() * 0.16));
     }
     kelp.count = n; scene.add(kelp);
     let t = 0; anim.push((dt) => { t += dt; time.value = t; });
@@ -342,11 +338,9 @@ export function buildOcean(scene, W) {
   }
   // bancs de poissons qui tournent
   {
-    const body = new THREE.SphereGeometry(0.35, 10, 8); body.scale(0.55, 0.8, 1.3);
-    const tail = new THREE.ConeGeometry(0.3, 0.5, 4); tail.rotateX(Math.PI / 2); tail.translate(0, 0, -0.6);
-    const fishG = mergeGeometries([body.toNonIndexed(), tail.toNonIndexed()].map((g) => { for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); return g; }));
+    const fishG = plain('banc');
     const schools = [];
-    const fishM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.3 });
+    const fishM = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.35, metalness: 0.3 });
     const cols = [0xffa726, 0x29b6f6, 0xffee58, 0xef5350, 0xab47bc, 0x26a69a];
     for (let k = 0; k < 22; k++) {
       const N = 26 + Math.floor(Math.random() * 20);
@@ -359,12 +353,7 @@ export function buildOcean(scene, W) {
     }
     // une grande baleine au loin
     const whale = new THREE.Group();
-    const wm = mat(0x455a64, null, { rough: 0.6 }), wb = mat(0xcfd8dc, null, { rough: 0.6 });
-    mesh(G.sph, wm, 0, 0, 0, 3.2, 2.8, 9, whale); mesh(G.sph, wb, 0, -1, 1.5, 2.6, 1.8, 6.5, whale);
-    mesh(G.cone, wm, 0, 0, -9.5, 1.6, 4, 1.2, whale).rotation.x = -Math.PI / 2;
-    const fl = mesh(G.box, wm, 0, 0, -11.5, 6, 0.3, 2, whale);
-    for (const s of [-1, 1]) mesh(G.box, wm, s * 3.5, -1.2, 2, 4, 0.25, 1.4, whale).rotation.z = s * -0.4;
-    for (const s of [-1, 1]) mesh(G.sph, mat(0x111111), s * 2.4, 0.2, 6.4, 0.3, 0.3, 0.3, whale);
+    const fl = place('baleine', whale, 0, 0, 0, { s: 1.9 });
     scene.add(whale);
     const mm = new THREE.Matrix4(), qq = new THREE.Quaternion(), e = new THREE.Euler(), s1 = new THREE.Vector3(1, 1, 1), pp = new THREE.Vector3();
     let t = 0;
@@ -380,7 +369,7 @@ export function buildOcean(scene, W) {
       }
       const wa = t * 0.03;
       whale.position.set(cx + Math.cos(wa) * 110, 30 + Math.sin(t * 0.2) * 2, cz + Math.sin(wa) * 110);
-      whale.rotation.y = -wa; fl.rotation.x = Math.sin(t * 0.8) * 0.3;
+      whale.rotation.y = -wa; fl.rotation.x = Math.sin(t * 0.8) * 0.06;
     });
   }
   // bulles qui montent

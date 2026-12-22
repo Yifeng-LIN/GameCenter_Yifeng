@@ -33,7 +33,23 @@ export function buildStations(root, W, C = {}) {
     BUILD[i](S, props, scene, W);
     list.push(S);
   });
+  mowUnder(list, W);
   return list;
+}
+
+// l’herbe ne traverse pas les sols, les tables, les bâtiments… : on la retire sous tout ce qui est large et posé par terre
+function mowUnder(list, W) {
+  const T = { city: [], forest: [], ocean: [] }, bb = new THREE.Box3(), size = new THREE.Vector3(), q = new THREE.Vector3();
+  for (const S of list) { S.props.updateMatrixWorld(true); S.props.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || /feuille|ecorce|corail|roche/.test(o.material.name) || o.geometry.type === 'PlaneGeometry') return;
+    o.geometry.computeBoundingBox(); const L = o.geometry.boundingBox; bb.copy(L).applyMatrix4(o.matrixWorld); bb.getSize(size);
+    if (bb.min.y > 0.45 || Math.min(size.x, size.z) < 0.9) return;
+    const inv = o.matrixWorld.clone().invert(), y = (bb.min.y + bb.max.y) / 2, c = L.getCenter(new THREE.Vector3()), h = L.getSize(new THREE.Vector3()).multiplyScalar(0.5), round = /Extrude|Cylinder|Sphere/.test(o.geometry.type), up = new THREE.Vector3(0, 1, 0).transformDirection(inv), k = Math.abs(up.x) > 0.7 ? 'x' : Math.abs(up.y) > 0.7 ? 'y' : 'z';
+    const m = 0.35, sx = new THREE.Vector3().setFromMatrixScale(o.matrixWorld);
+    T[bb.min.x > 500 ? 'forest' : bb.max.x < -500 ? 'ocean' : 'city'].push({ box: [bb.min.x - m, bb.min.z - m, bb.max.x + m, bb.max.z + m], in(x, z) {
+      q.set(x, y, z).applyMatrix4(inv).sub(c); let r = 0; for (const a of ['x', 'y', 'z']) if (a !== k) { const v = Math.abs(q[a]) / (h[a] + m / sx[a]); r = round ? r + v * v : Math.max(r, v); } return r < 1; } });
+  }); }
+  for (const w in T) W.lands[w].mow(T[w]);
 }
 
 const col = (S, r) => { S.colList = S.colList || []; };
