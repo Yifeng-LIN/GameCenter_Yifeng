@@ -3,7 +3,6 @@ import * as THREE from '../lib/three.module.js';
 import { mat, mesh, G, zones, isWater } from './world.js';
 import { makeNPC } from './npc.js';
 import { matTex } from './gfx/shared.js';
-import { spawn } from './creatures.js';
 import { FOREST_BUILD, OCEAN_BUILD } from './stations2.js';
 import { forestBuild2, oceanBuild2 } from './stations3.js';
 import { FOREST2, OCEAN2 } from './encounters4.js';
@@ -23,11 +22,7 @@ export function buildStations(root, W, C = {}) {
     const propC = st.pos.clone().addScaledVector(st.nrm, 18);
     const ang = Math.atan2(-st.nrm.x, -st.nrm.z); // 面向道路
     const [kind, col] = NPCS[i];
-    let npc;
-    if (kind === 'fox' && C.fox) { // 真实的骨骼动画狐狸
-      npc = spawn(C.fox, 4.6, { clip: 0 });
-      const mx = npc.userData.mixer; npc.userData.tick = (dt) => mx.update(dt);
-    } else npc = makeNPC(kind, col);
+    const npc = makeNPC(kind);
     npc.position.copy(base); npc.rotation.y = ang;
     scene.add(npc);
     W.colliders.push({ x: base.x, z: base.z, r: 1.1 });
