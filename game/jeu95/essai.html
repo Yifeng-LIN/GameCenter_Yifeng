@@ -1,0 +1,4 @@
+<!DOCTYPE html><meta charset=utf-8><style>body{margin:0}canvas{width:100vw;height:100vh;display:block}</style><canvas id=view></canvas>
+<script type="importmap">{"imports":{"three":"../lib/three.module.js"}}</script>
+<script type=module>import {charge} from './scene.js'; const t0=performance.now(); try{ window.G=await charge(document.getElementById('view')); window.ms=performance.now()-t0; }catch(e){ window.err=e.stack; console.error(e.stack) } window.pret=1;
+window.vue=(x,z,h,yaw,d=1)=>{const y=G.W.y(x,z); G.camera.position.set(x,y+h,z); G.camera.lookAt(x+Math.sin(yaw)*10,y+h-d,z+Math.cos(yaw)*10); const f=G.bleuet.root.position; f.set(x+Math.sin(yaw)*16,0,z+Math.cos(yaw)*16); f.y=G.W.y(f.x,f.z); G.image(.016,1,f); G.R.render(); G.image(.016,1,f); G.R.render(); const i=G.R.r.info.render; return [i.calls,i.triangles]}</script>
