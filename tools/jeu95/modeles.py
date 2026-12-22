@@ -95,31 +95,6 @@ n = obj('stop'); n.cyl(0, 1.7, 0, .06, 3.4, 'metal', 10)
 n.plate(0, 3.5, .06, [(math.sin(a) * .62, math.cos(a) * .62) for a in [PI / 8 + k * PI / 4 for k in range(8)]], .05, 'peint', .01, 1, col=ROUGE); n.box(0, 3.5, .12, .84, .22, .02, 'peint', 0, col=BLANC)
 n = obj('boite'); n.box(0, 1.1, 0, .8, .9, .6, 'peint', .1, 2, col=JAUNE); n.box(0, .35, 0, .2, .7, .2, 'metal', .03, 1); n.box(0, 1.3, .31, .5, .08, .02, 'gomme', 0)
 
-# ---------- voitures garées (1,6 unité par mètre) ----------
-def auto(name, L, hc, ht, prof_h, low):
-    """silhouette tendue : caisse bombée, pavillon vitré, passages de roue"""
-    lib.LOW[0] = False; n = obj(name + ('_l' if low else ''), True); w = 1.42; seg = 4 if low else 9
-    def sec(z, y0, y1, wd, r): return [(-wd + r * .4, y0, z), (-wd, y0 + r, z), (-wd * 1.0, (y0 + y1) / 2, z), (-wd + r * .35, y1 - r * .3, z), (-wd + r * 1.4, y1, z), (wd - r * 1.4, y1, z), (wd - r * .35, y1 - r * .3, z), (wd, (y0 + y1) / 2, z), (wd, y0 + r, z), (wd - r * .4, y0, z)]
-    S_ = [sec(z * L / 2, .34 if abs(z) < .97 else .5, y, w * k, .22) for z, y, k in prof_h]
-    n.loft(S_, 'carros', close=True, cap0=True, cap1=True, angle=32)
-    z0, z1, z2, z3 = ht; g = lambda y, k: [(-w * k, y), (w * k, y)]
-    cab = [[(-w * .93, hc[0], z0 * L / 2), (w * .93, hc[0], z0 * L / 2), (w * .93, hc[0], z3 * L / 2), (-w * .93, hc[0], z3 * L / 2)], [(-w * .76, hc[1] - .05, z1 * L / 2), (w * .76, hc[1] - .05, z1 * L / 2), (w * .76, hc[1] - .05, z2 * L / 2), (-w * .76, hc[1] - .05, z2 * L / 2)]]
-    n.loft(cab, 'vitre2', close=True, angle=20)
-    zm, zl = (z1 + z2) / 2 * L / 2, (z2 - z1) * L / 2; n.box(0, hc[1] - .02, zm, w * 1.56, .13, zl * 1.04, 'carros', .06, 1 if low else 3)
-    if not low:
-        for s in (-1, 1):
-            for a, b in (((s * w * .92, hc[0], z0 * L / 2), (s * w * .76, hc[1], z1 * L / 2)), ((s * w * .92, hc[0], z3 * L / 2), (s * w * .76, hc[1], z2 * L / 2)), ((s * w * .945, hc[0], (z0 + z3) / 2 * L / 2), (s * w * .775, hc[1], (z1 + z2) / 2 * L / 2))): n.tube([a, b], .065, 'carros', 6)
-            n.box(s * w * .99, 1.12, z3 * L / 2 * .8, .22, .2, .16, 'carros', .05, 2, ); n.box(s * w * 1.005, 1.0, 0, .02, .05, L * .5, 'gomme', 0); n.box(s * w * 1.0, 1.16, -.2, .04, .06, .3, 'metal', .01, 1)
-            n.box(s * w * .68, .98, L / 2 - .10, .5, .24, .14, 'neon', .06, 2, col=C(0xfff6d8)); n.box(s * w * .72, 1.02, -L / 2 + .08, .42, .3, .12, 'neon', .05, 2, col=C(0xc81e18))
-        n.box(0, .62, L / 2 - .02, 1.5, .24, .08, 'gomme', .03, 1); n.box(0, .8, L / 2 + .0, .78, .17, .05, 'peint', .01, 1, col=BLANC); n.box(0, .85, -L / 2 - .0, .78, .17, .05, 'peint', .01, 1, col=JAUNE)
-    for z in (-.60, .61):
-        for s in (-1, 1): n.lathe(s * (w - .13), .5, z * L / 2, [(.3, -.16), (.46, -.17), (.5, -.1), (.5, .1), (.46, .17), (.3, .16)], 'gomme', 10 if low else 22, rz=PI / 2, angle=40); n.cyl(s * (w - .0), .5, z * L / 2, .31, .06, 'metal', 8 if low else 20, rz=PI / 2, b=.02)
-        if not low: n.lathe(0, .5, z * L / 2, [(.6, -w - .005), (.6, w + .005)], 'gomme', 20, rz=PI / 2, a0=0, a1=PI)
-for low in (False, True):
-    auto('citadine', 6.2, (1.36, 2.38), (-.93, -.74, .22, .60), [(-1, 1.0, .82), (-.96, 1.3, .95), (-.6, 1.38, 1), (.3, 1.4, 1), (.62, 1.28, .99), (.9, 1.08, .93), (1, .85, .76)], low)
-    auto('berline', 7.2, (1.36, 2.3), (-.68, -.4, .16, .48), [(-1, 1.0, .82), (-.97, 1.3, .94), (-.62, 1.36, 1), (.3, 1.38, 1), (.55, 1.3, .99), (.9, 1.06, .93), (1, .82, .74)], low)
-    auto('suv', 7.0, (1.62, 2.78), (-.95, -.8, .22, .54), [(-1, 1.1, .85), (-.97, 1.55, .96), (-.6, 1.62, 1), (.3, 1.64, 1), (.58, 1.54, .99), (.9, 1.35, .95), (1, 1.0, .8)], low)
-
 # ---------- train de banlieue ----------
 n = obj('rame', True); L = 40
 n.loft([[(-2.2, 1.2, z), (-2.3, 2.0, z), (-2.3, 4.6, z), (-2.0, 5.7, z), (-1.0, 6.2, z), (1.0, 6.2, z), (2.0, 5.7, z), (2.3, 4.6, z), (2.3, 2.0, z), (2.2, 1.2, z)] for z in (-L / 2, 0, L / 2)], 'peint', close=True, cap0=True, cap1=True, angle=30, col=C(0xeef1f4))

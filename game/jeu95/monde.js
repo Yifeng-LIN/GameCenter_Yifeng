@@ -5,7 +5,8 @@ import { share, rng } from '../js/gfx/shared.js';
 import { makeWater } from '../js/gfx/land.js';
 import { addMats, material, place, tinted } from '../js/gfx/flora.js';
 import { Sol, image } from './sol.js';
-import { facades, matiere, batis } from './ville.js';
+import { facades, matiere, batis, Tas } from './ville.js';
+import { Relief } from './maisons.js';
 import { Semis } from './semis.js';
 import { lignes, gene, zones } from './foire_modeles.js';
 
@@ -56,7 +57,7 @@ export async function construit(scene, R, [D, relief, solI, teinte, tf], pause, 
   W.y = (x, z) => sol.at(x, z) + (W.bosses.length ? bosse(x, z) : 0);
   W.mur = new Murs();
   // ---------- maisons ----------
-  batis(D, sol, scene, matiere(tf), W); W.bat = new Murs(); W.murs.forEach((m, i) => { W.mur.ajoute(m[0], m[1], m[2], m[3], m[4] || 0); if (i < W.nBat) W.bat.ajoute(...m, 0); }); await pause();
+  const mf = matiere(tf); batis(D, sol, scene, mf, W); W.relief = new Relief(scene, W.fiches, mf, Tas); W.bat = new Murs(); W.murs.forEach((m, i) => { W.mur.ajoute(m[0], m[1], m[2], m[3], m[4] || 0); if (i < W.nBat) W.bat.ajoute(...m, 0); }); await pause();
   if (E) { await pose(W, scene, E); await pause(); }
   // ---------- étangs ----------
   for (const [lv, a] of D.eau) { const P = []; for (let i = 0; i < a.length; i += 2) P.push(new THREE.Vector2(a[i] / 10, -a[i + 1] / 10)); const g = new THREE.ShapeGeometry(new THREE.Shape(P)); g.rotateX(-pi / 2); const w = makeWater(scene, sol, R, { geo: g, level: lv / 100, shallow: 0x5b7d55, deep: 0x16332c }); w.renderOrder = 3; g.computeBoundingSphere(); for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; W.mur.ajoute(p.x, -p.y, q.x, -q.y, 0.6); } }
@@ -68,8 +69,8 @@ export async function construit(scene, R, [D, relief, solI, teinte, tf], pause, 
   for (const n in B) S.ajoute(n, B[n], { hi: 26, lo: 82, h: 5 }); await pause();
   await S.photos(R, Object.keys(HK)); S.panneaux(pan, { loin: 1900 }); S.panneaux(pb, { cote: 340, loin: 330, pres: 0.72 }); await pause();
   // ---------- voitures garées et lampadaires ----------
-  const V = {}; for (const [x, z, a, c] of D.voi) { const X = x / 10, Z = z / 10, r = H(); if (W.couloir(X, Z, 2.8) || W.reserve(X, Z)) continue; const n = r < 0.5 ? 'citadine' : r < 0.75 ? 'berline' : 'suv', an = a / 1000 + (H() < 0.5 ? pi : 0), s = Math.sin(an), k = Math.cos(an), l = n === 'citadine' ? 2 : 2.4; (V[n] ||= []).push({ x: X, z: Z, y: sol.at(X, Z), s: 1, ry: an, c: GRIS[c] }); W.mur.ajoute(X - s * l, Z - k * l, X + s * l, Z + k * l, 1.35); }
-  for (const n in V) S.ajoute(n, V[n], { hi: 34, lo: 230, h: 3, teinte: 'carros' });
+  const V = {}; for (const [x, z, a, c] of D.voi) { const X = x / 10, Z = z / 10, r = H(); if (W.couloir(X, Z, 2.8) || W.reserve(X, Z)) continue; const n = r < 0.34 ? 'citadine' : r < 0.46 ? 'berline' : r < 0.6 ? 'break' : r < 0.78 ? 'suv' : r < 0.87 ? 'monospace' : r < 0.95 ? 'ludospace' : 'fourgon', an = a / 1000 + (H() < 0.5 ? pi : 0), s = Math.sin(an), k = Math.cos(an), l = { citadine: 1.95, fourgon: 3.0 }[n] || 2.4; (V[n] ||= []).push({ x: X, z: Z, y: sol.at(X, Z), s: 1, ry: an, c: n === 'fourgon' ? GRIS[0] : GRIS[c] }); W.mur.ajoute(X - s * l, Z - k * l, X + s * l, Z + k * l, 1.35); }
+  for (const n in V) S.ajoute(n, V[n], { hi: 30, lo: 230, h: 4, teinte: 'carros' });
   { const g1 = new THREE.CylinderGeometry(0.08, 0.14, 9.4, 7).translate(0, 4.7, 0), g2 = new THREE.CylinderGeometry(0.055, 0.07, 2.2, 6).rotateX(pi / 2).translate(0, 9.35, 1), g3 = new THREE.BoxGeometry(0.42, 0.16, 1).translate(0, 9.3, 2.3), g4 = new THREE.BoxGeometry(0.32, 0.03, 0.8).translate(0, 9.2, 2.3), met2 = new THREE.MeshStandardMaterial({ color: 0x59646c, roughness: 0.5, metalness: 0.5 }), lu = new THREE.MeshStandardMaterial({ color: 0xfff4da, emissive: 0xffe6b0, emissiveIntensity: 0.35 }), I = new THREE.Matrix4(), P = [g1, g2, g3].map((geo) => ({ geo, mat: 'lampe95', matiere: met2, matrix: I })); P.push({ geo: g4, mat: 'lampe95', matiere: lu, matrix: I });
     S.ajoute('lampe95', D.lam.filter(([x, z]) => !W.couloir(x / 10, z / 10, 0.5) && !W.reserve(x / 10, z / 10)).map(([x, z, a]) => { const X = x / 10, Z = z / 10; W.mur.ajoute(X, Z, X, Z, 0.15); return { x: X, z: Z, y: sol.at(X, Z), s: 1, ry: a / 1000 }; }), { P, L: P, hi: 60, lo: 260, h: 10, teinte: '' }); }
   // ---------- marquages ----------
@@ -90,7 +91,7 @@ export async function construit(scene, R, [D, relief, solI, teinte, tf], pause, 
   W.route = (x, z) => { let bd = 1e9, r = { x, z, a: 0 }; for (const [, , a] of D.axes) for (let i = 0; i + 3 < a.length; i += 2) { const d = Math.hypot(a[i] / 10 - x, a[i + 1] / 10 - z); if (d < bd && Math.abs(a[i] / 10) < W.lx - 20 && Math.abs(a[i + 1] / 10) < W.lz - 20) { bd = d; r = { x: a[i] / 10, z: a[i + 1] / 10, a: Math.atan2(a[i + 2] - a[i], a[i + 3] - a[i + 1]) }; } } return r; };
   // endroit libre le plus proche (pour poser un kart sans jamais le coincer)
   W.place = (x, z, r = 1.9) => { for (let d = 0; d < 60; d += 1.2) for (let a = 0; a < 6.28; a += d ? 1.2 / d : 7) { const X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; if (W.mur.libre(X, Z, r)) return { x: X, z: Z }; } return { x, z }; };
-  W.maj = (cam, fr) => { sol.maj(cam, fr); S.maj(cam, fr); for (const m of W.carres) { const s = m.geometry.boundingSphere; m.visible = s.center.distanceTo(cam.position) < 1500 + s.radius; } };
+  W.maj = (cam, fr) => { W.relief.maj(cam); sol.maj(cam, fr); S.maj(cam, fr); for (const m of W.carres) { const s = m.geometry.boundingSphere; m.visible = s.center.distanceTo(cam.position) < 1500 + s.radius; } };
   return W;
 }
 

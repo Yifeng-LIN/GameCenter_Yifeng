@@ -4,7 +4,7 @@ python tools/jeu95/facades.py game/assets/monde game/assets/jeu95/facades.webp""
 import sys, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-A, OUT = sys.argv[1:]; N = 256; K = 4; M = N * K; R = random.Random(3)
+A, OUT = sys.argv[1:]; N = 512; K = 2; M = N * K; R = random.Random(3)
 def photo(n, rep=1, gris=True, cible=205, contraste=1.0):
     im = Image.open(f'{A}/{n}_c.webp').convert('RGB').resize((M // rep, M // rep), Image.LANCZOS); o = Image.new('RGB', (M, M))
     for i in range(rep):
