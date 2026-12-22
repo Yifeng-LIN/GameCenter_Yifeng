@@ -55,7 +55,7 @@ export async function construit(scene, R, [D, relief, solI, teinte, tf], pause, 
   W.y = (x, z) => sol.at(x, z) + (W.bosses.length ? bosse(x, z) : 0);
   W.mur = new Murs();
   // ---------- maisons ----------
-  batis(D, sol, scene, matiere(tf), W); W.bat = new Murs(); W.murs.forEach((m, i) => { W.mur.ajoute(...m, 0); if (i < W.nBat) W.bat.ajoute(...m, 0); }); await pause();
+  batis(D, sol, scene, matiere(tf), W); W.bat = new Murs(); W.murs.forEach((m, i) => { W.mur.ajoute(m[0], m[1], m[2], m[3], m[4] || 0); if (i < W.nBat) W.bat.ajoute(...m, 0); }); await pause();
   if (E) { await pose(W, scene, E); await pause(); }
   // ---------- étangs ----------
   for (const [lv, a] of D.eau) { const P = []; for (let i = 0; i < a.length; i += 2) P.push(new THREE.Vector2(a[i] / 10, -a[i + 1] / 10)); const g = new THREE.ShapeGeometry(new THREE.Shape(P)); g.rotateX(-pi / 2); const w = makeWater(scene, sol, R, { geo: g, level: lv / 100, shallow: 0x5b7d55, deep: 0x16332c }); w.renderOrder = 3; g.computeBoundingSphere(); for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; W.mur.ajoute(p.x, -p.y, q.x, -q.y, 0.6); } }

@@ -6,10 +6,10 @@ import { posture, POSE, clamp, mix, doux, ecart } from './effets.js';
 import { peinture } from './monde.js';
 import { ECH } from './scene.js';
 
-const v = new THREE.Vector3();
+const v = new THREE.Vector3(), w = new THREE.Vector3();
 export const TYPES = {
-  kart: { r: 1.25, max: 31, herbe: 19, acc: 17, tourne: 1.9, g: 21 },
-  patin: { r: 0.8, max: 19, herbe: 11, acc: 13, tourne: 2.7, g: 21 },
+  kart: { r: 1.25, d: 0.72, max: 31, herbe: 19, acc: 17, tourne: 1.9, g: 21 },
+  patin: { r: 0.85, d: 0.3, max: 19, herbe: 11, acc: 13, tourne: 2.7, g: 21 },
 };
 export const depart = (W, x, z, a, type = 'kart') => ({ type, x, z, y: W.y(x, z), yaw: a, cap: a, v: 0, vy: 0, air: false, vol: 0, dir: 0, rou: 0, pi: 0, ro: 0, turbo: 0, der: 0, phase: 0, coince: 0, surs: [], ts: 0 });
 
@@ -20,7 +20,7 @@ function surLeSol(o, sol, dt, g) {
 // c : { gaz -1..1, x -1..1, der (dérapage), libre } ; rend la force du choc contre un mur
 export function conduis(W, o, c, dt) {
   const T = TYPES[o.type], x = clamp(c.x, -1, 1), dehors = o.herbe = W.sol.dur(o.x, o.z) > 0.8; let choc = 0;
-  if (o.turbo > 0) o.turbo -= dt; const max = (dehors ? T.herbe : T.max) * (c.vite || 1) + (o.turbo > 0 ? 9 : 0), s0 = Math.sin(o.yaw), k0 = Math.cos(o.yaw);
+  if (o.turbo > 0) o.turbo -= dt; if (o.tm > 0) o.tm -= dt; const max = (dehors ? T.herbe : T.max) * (c.vite || 1) + (o.turbo > 0 ? 9 : 0), s0 = Math.sin(o.yaw), k0 = Math.cos(o.yaw);
   if (!o.air) {
     if (c.gaz > 0.05) o.v += (o.v < 0 ? 30 : o.v < max ? T.acc * c.gaz * (1.12 - o.v / (max + 5)) + 1 : 0) * dt; else if (c.gaz < -0.05) o.v += (o.v > 0.5 ? -30 : -11) * -c.gaz * dt; else o.v -= o.v * (o.type === 'kart' ? 0.75 : 0.45) * dt;
     if (o.v > max) o.v = mix(o.v, max, doux(o.turbo > 0 ? 3 : 1.8, dt)); o.v = Math.max(o.v, -8); o.v += clamp(W.sol.at(o.x - s0, o.z - k0) - W.sol.at(o.x + s0, o.z + k0), -0.9, 0.9) * 2.4 * dt * (Math.abs(o.v) > 1 ? 1 : 0);
@@ -28,13 +28,15 @@ export function conduis(W, o, c, dt) {
   const der = c.der && o.v > 11 && !o.air && Math.abs(o.dir) > 0.25; o.glisse = der; o.dir = mix(o.dir, x, doux(9, dt)); const av = Math.abs(o.v), prise = Math.max(clamp(av / 8, 0, 1), c.gaz ? 0.45 : 0) * (1 - clamp((av - 16) / 70, 0, 0.3));
   o.yaw -= o.dir * T.tourne * (der ? 1.42 : 1) * prise * (o.v < -0.5 ? -1 : 1) * (o.air ? 0.35 : 1) * dt; o.cap += ecart(o.yaw - o.cap) * doux(o.air ? 0.7 : der ? 2.6 : dehors ? 5 : 8, dt); if (av < 3) o.cap = o.yaw;
   if (der) o.der += dt * Math.abs(o.dir); else { if (o.der > 0.75) { o.turbo = Math.max(o.turbo, 0.7 + Math.min(1, o.der * 0.4)); o.v += 4; o.bravo = true; } o.der = 0; }
+  // le corps est plus long que large : l’avant et l’arrière sont tenus hors des murs, pas seulement le milieu
+  const corps = (q) => { let hx = 0, hz = 0, n = 0; for (let t = 0; t < 3; t++) { let b = false; for (const k of [T.d, -T.d, 0]) { const s = Math.sin(o.yaw) * k, c2 = Math.cos(o.yaw) * k; w.set(q.x + s, 0, q.z + c2); const h = W.pousse(w, T.r); if (!h) continue; q.x = w.x - s; q.z = w.z - c2; hx += h.x; hz += h.z; n++; b = true; } if (!b) break; } const l = Math.hypot(hx, hz); return n ? l > 0.05 ? { x: hx / l, z: hz / l } : { x: -Math.sin(o.cap) * Math.sign(o.v || 1), z: -Math.cos(o.cap) * Math.sign(o.v || 1) } : null; };
   // petits pas : on ne traverse jamais un mur, même très vite
   const n = Math.max(1, Math.ceil(av * dt / 0.6)); for (let i = 0; i < n; i++) {
-    const q = v.set(o.x + Math.sin(o.cap) * o.v * dt / n, 0, o.z + Math.cos(o.cap) * o.v * dt / n), h = W.pousse(q, T.r); o.x = q.x; o.z = q.z; if (!h) continue;
-    let vx = Math.sin(o.cap) * o.v, vz = Math.cos(o.cap) * o.v; const f = -(vx * h.x + vz * h.z); if (f <= 0) continue; choc = Math.max(choc, f); o.mur = { x: h.x, z: h.z };
+    const q = v.set(o.x + Math.sin(o.cap) * o.v * dt / n, 0, o.z + Math.cos(o.cap) * o.v * dt / n), h = corps(q); o.x = q.x; o.z = q.z; if (!h) continue;
+    let vx = Math.sin(o.cap) * o.v, vz = Math.cos(o.cap) * o.v; const f = -(vx * h.x + vz * h.z); if (f <= 0) continue; choc = Math.max(choc, f); o.mur = { x: h.x, z: h.z }; o.tm = 0.5;
     const face = f / Math.max(0.1, Math.abs(o.v)); vx += h.x * f * 1.25; vz += h.z * f * 1.25; const sg = o.v < 0 ? -1 : 1, nv = Math.hypot(vx, vz); if (nv > 0.4) o.cap = Math.atan2(vx * sg, vz * sg); o.v = sg * nv * (1 - face * 0.25);
     // l’avant se tourne le long du mur : on repart tout seul (d’où que l’on arrive)
-    let tx = -h.z, tz = h.x; if (tx * Math.sin(o.yaw) + tz * Math.cos(o.yaw) < 0) { tx = -tx; tz = -tz; } o.yaw += ecart(Math.atan2(tx + h.x * 0.35, tz + h.z * 0.35) - o.yaw) * (o.v >= 0 ? doux(4 + 7 * face, dt) : 0); if (nv <= 0.4) o.cap = o.yaw;
+    let tx = -h.z, tz = h.x; if (tx * Math.sin(o.yaw) + tz * Math.cos(o.yaw) < 0) { tx = -tx; tz = -tz; } o.yaw += ecart(Math.atan2(tx + h.x * 0.35, tz + h.z * 0.35) - o.yaw) * (o.v >= 0 ? doux(face > 0.75 ? 3.4 : 5.5, dt) : 0); if (nv <= 0.4) o.cap = o.yaw;
   }
   surLeSol(o, W.y(o.x, o.z), dt, T.g);
   // mémoire des bons endroits, et retour automatique si l’on n’avance plus
