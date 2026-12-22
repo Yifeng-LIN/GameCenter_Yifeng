@@ -122,13 +122,13 @@ let actif = null; G.anim.push((dt, t) => { if (actif && G.etat === 'jeu') actif(
 function semer(f) {
   const reste = TROUS.map((_, i) => i).filter((i) => !pieds[i].etat); G.but(`🌱 Sème une graine de tomate dans chaque trou (<b>${4 - reste.length} / 4</b>).`);
   if (!reste.length) { G.cibles = []; G.dit('Mme Lili', 'Parfait ! Elles vont avoir soif, maintenant.', 3200); f(); return; }
-  G.cibles = reste.map((i) => ({ pos: TROUS[i], r: 3, label: '🌱 Semer', act: () => { pieds[i].etat = 1; trous[i].visible = false; eclat(TROUS[i].x, HAUT + 0.4, TROUS[i].z, 0x6b4327, 14, 3.4); G.sfx.good(); ducks[0].jump(); semer(f); } }));
+  G.cibles = reste.map((i) => ({ pos: TROUS[i], r: 3, label: '🌱 Semer', act: () => { pieds[i].etat = 1; trous[i].visible = false; G.garde({ pieds: pieds.map((p) => p.etat) }); eclat(TROUS[i].x, HAUT + 0.4, TROUS[i].z, 0x6b4327, 14, 3.4); G.sfx.good(); ducks[0].jump(); semer(f); } }));
 }
 // ---------------- 2 · Arroser, juste ce qu’il faut ----------------
 let eau = 0, goutte = 0; const PORTEE = 3.3;
 function arroser(f) {
   const maj = () => {
-    const n = pieds.filter((p) => p.etat > 1).length; G.but(`💧 Arrose les tomates : arrête-toi dans la <b>zone verte</b> (<b>${n} / 4</b>).${eau > 0.05 ? '' : ' Remplis l’arrosoir au tonneau.'}`);
+    const n = pieds.filter((p) => p.etat > 1).length; if (n) G.garde({ pieds: pieds.map((p) => p.etat) }); G.but(`💧 Arrose les tomates : arrête-toi dans la <b>zone verte</b> (<b>${n} / 4</b>).${eau > 0.05 ? '' : ' Remplis l’arrosoir au tonneau.'}`);
     if (n === 4) { actif = null; arrosoir.visible = false; jauges.forEach((j) => { j.visible = false; }); G.cibles = []; G.sfx.win(); G.dit('Mme Lili', 'Ni trop, ni trop peu : regarde-les pousser !', 3600); f(); return; }
     G.cibles = eau > 0.05 ? pieds.map((p, i) => ({ p, i })).filter((o) => o.p.etat === 1).map(({ p, i }) => ({ pos: TROUS[i], r: PORTEE, auto: true, label: '💧 Ça coule ! Recule dans le vert', act: () => {}, essai: () => { p.etat = 2; eau -= 0.8; maj(); } })) : [{ pos: EAU, label: '💧 Remplir l’arrosoir', act: () => { eau = 2; arrosoir.visible = true; eclat(EAU.x, 2.6, EAU.z + 2, 0x7fd0ff, 16, 4); G.sfx.good(); maj(); } }];
   };
@@ -144,18 +144,20 @@ function arroser(f) {
 }
 // ---------------- 3 · Mesurer ----------------
 const TAILLES = [62, 104, 138], mesures = [];
+const note = (i) => { const s = etiquette(`${i + 1} seau${i ? 'x' : ''} : ${TAILLES[i]} cm`, { w: 4.6, bord: '#7ed957' }); s.position.set(XS[i], HAUT + TAILLES[i] * CM + 1.7, 10.2); scene.add(s); mesures[i] = s; };
 function mesurer(f) {
   const reste = [0, 1, 2].filter((i) => !mesures[i]); G.but(reste.length ? `📏 Mesure les tournesols de Mme Biquette (<b>${3 - reste.length} / 3</b>) : combien de seaux d’eau, quelle taille ?` : '🌻 Le quatrième va recevoir <b>5 seaux</b>. Aide Mme Biquette à deviner sa taille !');
-  G.cibles = reste.length ? reste.map((i) => ({ pos: V3(XS[i], 13.4), r: 2.9, label: '📏 Mesurer', act: () => { const s = etiquette(`${i + 1} seau${i ? 'x' : ''} : ${TAILLES[i]} cm`, { w: 4.6, bord: '#7ed957' }); s.position.set(XS[i], HAUT + TAILLES[i] * CM + 1.7, 10.2); scene.add(s); mesures[i] = s; eclat(XS[i], 2, 12, 0xffd23f, 12, 4); G.sfx.good(); G.say(`${TAILLES[i]} centimètres`); mesurer(f); } })) : [{ pos: biquette.devant, label: '🌻 Deviner la taille', act: () => G.defi(DEFIS.tournesol, () => { seaux(3, 5); let h = soleils[3].h; const but = 214 * CM; const pousse = (dt) => { h += (but - h) * Math.min(1, dt * 1.2); soleils[3].taille(h); }; G.anim.push(pousse); G.dit('Mme Biquette', '214 centimètres : ta droite avait raison !', 4200); eclat(XS[3], 3, 10, 0xffd23f, 24, 6); f(); }) }];
+  G.cibles = reste.length ? reste.map((i) => ({ pos: V3(XS[i], 13.4), r: 2.9, label: '📏 Mesurer', act: () => { note(i); G.garde({ mesures: [0, 1, 2].filter((j) => mesures[j]) }); eclat(XS[i], 2, 12, 0xffd23f, 12, 4); G.sfx.good(); G.say(`${TAILLES[i]} centimètres`); mesurer(f); } })) : [{ pos: biquette.devant, label: '🌻 Deviner la taille', act: () => G.defi(DEFIS.tournesol, () => { seaux(3, 5); let h = soleils[3].h; const but = 214 * CM; const pousse = (dt) => { h += (but - h) * Math.min(1, dt * 1.2); soleils[3].taille(h); }; G.anim.push(pousse); G.dit('Mme Biquette', '214 centimètres : ta droite avait raison !', 4200); eclat(XS[3], 3, 10, 0xffd23f, 24, 6); f(); }) }];
 }
 // ---------------- 4 · La chasse aux pucerons ----------------
 const betes = []; const jambes = std(0x26301a, 0.8), noirM = verni(0x17181c), dosM = verni(0xe0261c), pucM = verni(0x7fce3c), blancM = std(0xffffff, 0.3);
 function bete(amie) { const g = new THREE.Group(); if (amie) { ajoute(g, new THREE.SphereGeometry(1, 24, 12, 0, 6.3, 0, 1.6), dosM, 0, 0.12, 0, [0.78, 0.68, 0.92]); ajoute(g, boule, noirM, 0, 0.35, 0.82, 0.36); for (const [x, z] of [[0.36, 0.28], [-0.36, 0.28], [0.42, -0.36], [-0.42, -0.36], [0, -0.05]]) ajoute(g, boule, noirM, x, 0.12 + 0.68 * Math.sqrt(1 - (x / 0.78) ** 2 - (z / 0.92) ** 2), z, [0.17, 0.05, 0.17]); } else { ajoute(g, boule, pucM, 0, 0.55, -0.25, [0.62, 0.56, 0.8]); ajoute(g, boule, pucM, 0, 0.6, 0.62, 0.42); for (const s of [-1, 1]) { const a = ajoute(g, baton, jambes, s * 0.15, 0.9, 0.75, [0.03, 0.7, 0.03]); a.rotation.set(0.7, 0, -s * 0.5); } } for (const s of [-1, 1]) { ajoute(g, boule, blancM, s * 0.2, amie ? 0.5 : 0.75, amie ? 1.05 : 0.95, 0.13); ajoute(g, boule, noirM, s * 0.2, amie ? 0.5 : 0.76, amie ? 1.15 : 1.05, 0.075); for (let i = -1; i < 2; i++) { const p = ajoute(g, baton, amie ? noirM : jambes, s * 0.5, 0.35, i * 0.42, [0.045, 0.5, 0.045]); p.rotation.z = s * 2.3; } } g.visible = false; scene.add(g); return g; }
 const ZONE = { x: -15, z: -11, rx: 12.5, rz: 9.2 };
+let dejaPris = [];
 function chasse(f) {
   G.cibles = []; if (!betes.length) for (let i = 0; i < 10; i++) betes.push({ g: bete(i > 6), amie: i > 6 });
-  betes.forEach((b, i) => { b.x = ZONE.x + Math.cos(i * 2.4) * (4 + i * 0.7); b.z = ZONE.z + Math.sin(i * 2.4) * (3 + i * 0.4); b.a = i * 1.7; b.pris = false; b.fuit = 0; b.choc = 0; b.g.visible = true; });
-  const maj = () => { const n = betes.filter((b) => b.pris).length; G.but(`🐛 Fonce sur les <b>pucerons verts</b> (<b>${n} / 7</b>), mais pas sur les coccinelles rouges : ce sont nos amies !`); if (n >= 7) { actif = null; G.cibles = []; G.sfx.win(); G.dit('Rouquin', 'Mes salades sont sauvées ! Et les coccinelles mangeront les derniers.', 4200); setTimeout(() => betes.forEach((b) => { b.g.visible = b.amie; }), 50); taupe.content = 6; f(); return true; } };
+  betes.forEach((b, i) => { b.x = ZONE.x + Math.cos(i * 2.4) * (4 + i * 0.7); b.z = ZONE.z + Math.sin(i * 2.4) * (3 + i * 0.4); b.a = i * 1.7; b.pris = false; b.fuit = 0; b.choc = 0; b.g.visible = true; if (dejaPris.includes(i)) { b.pris = true; b.g.visible = false; } }); dejaPris = [];
+  const maj = () => { const n = betes.filter((b) => b.pris).length; if (n < 7) G.garde({ pris: betes.map((b, i) => (b.pris ? i : -1)).filter((i) => i >= 0) }); G.but(`🐛 Fonce sur les <b>pucerons verts</b> (<b>${n} / 7</b>), mais pas sur les coccinelles rouges : ce sont nos amies !`); if (n >= 7) { actif = null; G.cibles = []; G.sfx.win(); G.dit('Rouquin', 'Mes salades sont sauvées ! Et les coccinelles mangeront les derniers.', 4200); setTimeout(() => betes.forEach((b) => { b.g.visible = b.amie; }), 50); taupe.content = 6; f(); return true; } };
   if (maj()) return;
   actif = (dt, t) => {
     const p = ducks[0].pos, c = ducks[1].pos; let pres = null, bd = 1e9;
@@ -197,18 +199,19 @@ function recolte(f) {
   actif = (dt, t) => {
     fin6 -= dt; const s = Math.ceil(fin6); if (s !== vu) { vu = s; maj(); if (cueilli < MIN) vise(); nuage(Math.min(1, Math.max(0, 1 - fin6 / T) ** 1.4)); } haloM.opacity = 0.55 + Math.sin(t * 5) * 0.3;
     for (const l of PRET.L) { if (l.fait || dist(l) > 1.9) { l.sur = false; continue; } if (l.mur) { if (cueilli < MIN) cueille(l); } else if (!l.sur) { l.sur = true; G.sfx.bad(); fin6 -= 2; G.toast('Pas encore mûr ! Laisse-le grandir.'); } }
-    if (fin6 <= 0) { essais++; pluie = 1; G.sfx.bad(); G.toast('Trop tard, il pleut ! On sèche, et on recommence avec plus de temps.', 3400); actif = null; G.cibles = []; setTimeout(() => G.noir(() => { pluie = 0; nuage(0); G.vaA(0, 18, Math.PI); recolte(f); }), 2600); }
+    if (fin6 <= 0) { essais++; G.garde({ essais }); pluie = 1; G.sfx.bad(); G.toast('Trop tard, il pleut ! On sèche, et on recommence avec plus de temps.', 3400); actif = null; G.cibles = []; setTimeout(() => G.noir(() => { pluie = 0; nuage(0); G.vaA(0, 18, Math.PI); recolte(f); }), 2600); }
   };
 }
 
 // ---------------- L’histoire ----------------
+const rePieds = (o) => (o.pieds || []).forEach((v, i) => { pieds[i].etat = v; trous[i].visible = !v; });
 G.etapes = [
-  { h: 'Avril', but: '', debut: semer, qui: lili },
-  { h: 'Mai', but: '', debut: arroser, qui: lili },
-  { h: 'Juin', but: '', debut: mesurer, qui: biquette },
-  { h: 'Juillet', but: '', debut: chasse, qui: taupe },
+  { h: 'Avril', but: '', debut: semer, reprend: (o) => rePieds(o), qui: lili },
+  { h: 'Mai', but: '', debut: arroser, reprend: (o) => rePieds(o), qui: lili },
+  { h: 'Juin', but: '', debut: mesurer, reprend: (o) => (o.mesures || []).forEach((i) => { if (!mesures[i]) note(i); }), qui: biquette },
+  { h: 'Juillet', but: '', debut: chasse, reprend: (o) => { dejaPris = o.pris || []; }, qui: taupe },
   { h: 'Août', but: '🎃 Rejoins <b>M. Groin</b> : il rêve d’une citrouille géante.', label: '🎃 Croiser les citrouilles', pos: groin.devant, qui: groin, defi: DEFIS.citrouille, fin: () => { fais(true); eclat(15.5, 2, -9.5, 0xff9a2a, 30, 7); groin.content = 6; } },
-  { h: 'Octobre', but: '', debut: recolte, qui: chef },
+  { h: 'Octobre', but: '', debut: recolte, reprend: (o) => { essais = o.essais || 0; }, qui: chef },
 ];
 G.heure = (s) => { document.getElementById('heure').textContent = '🌤 ' + s; };
 function fais(anime) { if (geante) return; geante = courge(15.8, -9.6, 1.9); if (anime) { let k = 0.05; G.anim.push((dt) => { if (k < 1) { k = Math.min(1, k + dt * 0.7); geante.fruit.scale.setScalar(1.9 * k * (1 + Math.sin(k * 14) * 0.06)); } }); } }
