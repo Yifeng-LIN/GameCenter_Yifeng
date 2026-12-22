@@ -11,7 +11,7 @@ import '../js/gfx/town.js';
 import { charge as donnees, construit } from './monde.js';
 
 export const ECH = 0.6; // les canetons mesurent 1,75 m à l’échelle de la ville
-export async function charge(canvas, avance = () => {}) {
+export async function charge(canvas, avance = () => {}, E = null) {
   const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xc9dbe6, 140, 520);
   const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.3, 2600), R = new Renderer(canvas, scene, camera);
   let puce = ''; try { const gl = R.r.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); puce = x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; } catch (e) { /* inconnue */ }
@@ -24,7 +24,7 @@ export async function charge(canvas, avance = () => {}) {
   R.rays = 0.35; R.envGround.material.color.set(0x868d72); R.envI = 0.95; R.updateEnv(); scene.environmentIntensity = 0.95; R.r.toneMappingExposure = 0.94; R.saturation = 1.06;
   let n = 0; const plus = () => avance(++n / 14), T = [loadKit('nature', '../vacances/loisirs', '../jeu95/karts'), loadHabitants(), loadDuck()]; T.forEach((p) => p.then(plus));
   const [, , , D] = await Promise.all([...T, donnees(plus)]), pause = () => { plus(); return new Promise((r) => setTimeout(r, 0)); };
-  const W = await construit(scene, R, D, pause); await pause();
+  const W = await construit(scene, R, D, pause, E); await pause();
   const grass = new Grass(scene); grass.use(W.sol);
   const q = (v) => { grass.setQuality(v); for (const m of [grass.tuft, grass.flower]) m.geometry.instanceCount = Math.floor(m.geometry.instanceCount * (v === 'high' ? 0.6 : 0.42)); grass.flower.geometry.instanceCount = Math.floor(grass.flower.geometry.instanceCount * 0.4); W.semis.k = { high: 1.05, medium: 0.7, low: 0.5 }[v]; setHabitantsQuality(v); R.demi = v !== 'high'; }; q(R.quality); R.onQuality = q;
   const caneton = (shell, beak, eye, feet, sole, name) => { const d = new Duck({ shell, beak, eye, feet, sole, name }); d.ring.visible = false; d.root.scale.setScalar(ECH); scene.add(d.root); return d; };

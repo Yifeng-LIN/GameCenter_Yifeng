@@ -17,3 +17,5 @@ Le crédit est affiché dans « Commandes ». Les noms des écoles ne sont écri
 Code : `sol.js` (relief et sol), `ville.js` (maisons), `semis.js` (arbres, voitures, lampadaires), `monde.js` (tout assembler, obstacles, train), `conduite.js` (karts et patins), `jeux.js` (les 6 activités), `main.js` (balade, menus, plan).
 
 Échelle : 1,6 unité par mètre. Essais : `window.__95` (`arret = true`, `image(1/60)`, `lance('gp')`, `robot = (I) => …`).
+
+`game/jeu95/data/decor.enc` : décor détaillé chiffré (AES-GCM, clé tirée du mot de passe d’entrée par PBKDF2). Sa source n’est pas dans ce dépôt ; `game/jeu95/ecole.js` le lit et retire de la carte ce qu’il remplace.
