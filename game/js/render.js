@@ -142,11 +142,11 @@ export class Renderer {
     this.rts = [this.main];
     const half = (d, type = THREE.HalfFloatType) => { const t = new THREE.WebGLRenderTarget(Math.max(1, W >> d), Math.max(1, H >> d), { type, depthBuffer: false }); this.rts.push(t); return t; };
     this.ao = q === 'low' ? null : half(1, THREE.UnsignedByteType);
-    this.mAO.defines.NS = q === 'high' ? 11 : 7; this.mAO.needsUpdate = true;
+    this.mAO.defines.NS = q === 'high' && !this.eco ? 11 : 7; this.mAO.needsUpdate = true;
     this.bl = q === 'low' ? null : [1, 2, 3, 4, 5].map((d) => half(d));
     const D = this.mFinal.defines; delete D.AO; delete D.BLOOM; if (this.ao) D.AO = 1; if (this.bl) D.BLOOM = 1; delete D.NET; if (k < 0.99) D.NET = (0.35 + (1 - k) * 0.9).toFixed(2); this.mFinal.uniforms.uPx.value.set(1 / W, 1 / H); this.mFinal.needsUpdate = true;
   }
-  setQuality(q) { if (q === this.quality) return; this.quality = q; this.build(); if (this.onQuality) this.onQuality(q); }
+  setQuality(q) { if (q === this.quality) return; this.quality = q; this.eco = false; this.build(); if (this.onQuality) this.onQuality(q); }
   resize() { this.build(); }
   // Fluidité : la finesse de l’image s’ajuste toute seule (de 100 % à 60 %) pour garder un mouvement régulier.
   rythme(dt) {
@@ -156,6 +156,8 @@ export class Renderer {
     else if (ms < 17.8 && k < 1) { a.haut += 0.8; if (a.haut > a.essai) { v = Math.min(1, k * 1.12); a.haut = 0; a.monte = true; } } else a.haut = 0;
     v = Math.round(v * 50) / 50; if (v <= 0.7 && ms > 25 && !this.lent) { this.lent = true; this.build(); }
     if (v !== k) { this.scale = v; this.build(); }
+    // encore trop lent au plus petit réglage : un peu moins d’herbe et de feuilles au loin
+    if (this.lent && !this.eco && v <= 0.62 && ms > 21 && this.quality === 'high') { if (++this.lourd > 3) { this.eco = true; this.build(); if (this.onQuality) this.onQuality('medium'); } } else this.lourd = 0;
   }
 
   blit(m, target) { quad.material = m; this.r.setRenderTarget(target); this.r.render(quadScene, quadCam); }
