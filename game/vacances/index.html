@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Ski, 4x4, vedette et tyroliennes : les vacances de Bleuet et Citron, en 3D.">
+<title>La Base de Vacances</title>
+<script type="importmap">{"imports":{"three":"../lib/three.module.js"}}</script>
+<link rel="stylesheet" href="vacances.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud" aria-live="off"></div>
+<div id="msg" role="status"></div>
+<div id="gros"></div>
+<div id="jauge"><i></i></div>
+<button id="bulle"></button>
+<div id="coin"><button id="bPlein" aria-label="Plein écran" title="Plein écran (F)">⛶</button><button id="bMenu" aria-label="Menu" title="Menu (Échap)">☰</button></div>
+<div id="barre"></div>
+<div id="joy"><div id="bouton"></div></div>
+<button id="tA" aria-label="Action">⤴</button>
+<div id="carte"></div>
+<div id="voile"><b>La Base de Vacances</b><i><u></u></i></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
