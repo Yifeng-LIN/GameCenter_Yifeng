@@ -49,7 +49,7 @@ async function matiere(b) {
   const p = new Uint32Array(g.getImageData(0, 0, N, N * NL).data.buffer), d = new Uint32Array(N * N * NL); for (let l = 0; l < NL; l++) for (let y = 0; y < N; y++) d.set(p.subarray((l * N + N - 1 - y) * N, (l * N + N - y) * N), (l * N + y) * N);
   const t = new THREE.DataArrayTexture(new Uint8Array(d.buffer), N, N, NL); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
   const v = (sh) => { sh.vertexShader = 'attribute vec2 aE; attribute vec4 aT; varying vec3 vE; varying vec3 vT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vE = vec3(aE, aT.w); vT = aT.xyz / 110.;'); };
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.9 }); m.name = 'ecole'; m.defines = { NO_FADE: 1 };
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.9 }); m.name = 'ecole';
   m.onBeforeCompile = (sh) => { share(sh, { tE: { value: t } }); v(sh); sh.fragmentShader = 'precision highp sampler2DArray; uniform sampler2DArray tE; varying vec3 vE; varying vec3 vT; float cE = 0.;\n' + sh.fragmentShader
     .replace('#include <color_fragment>', `${ALPHA} cE = floor(vE.z + .5); if (px.a < mix(.45, .22, smoothstep(12., 70., length(vFogW - cameraPosition)))) discard; diffuseColor.rgb *= px.rgb * vT;`)
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n if (cE == 12.) roughnessFactor = .09; else if (cE == 6. || cE == 8. || cE == 18. || cE == 19.) roughnessFactor = .5; else if (cE == 5.) roughnessFactor = .62;')
