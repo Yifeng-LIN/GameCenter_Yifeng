@@ -24,3 +24,5 @@ Code : `sol.js` (relief et sol), `ville.js` (maisons), `semis.js` (arbres, voitu
 Échelle : 1,6 unité par mètre. Essais : `window.__95` (`arret = true`, `image(1/60)`, `lance('gp')`, `robot = (I) => …`).
 
 `game/jeu95/data/decor.enc` : décor détaillé chiffré (AES-GCM, clé tirée du mot de passe d’entrée par PBKDF2). Sa source n’est pas dans ce dépôt ; `game/jeu95/ecole.js` le lit et retire de la carte ce qu’il remplace.
+
+Retouche du relief : devant la fontaine du village, 16 points de `relief.png` ont été abaissés au niveau de la place (la maille de 2,5 m débordait sur le mur). Après un nouveau `prep.py`, refaire cette retouche avec le générateur du décor.
