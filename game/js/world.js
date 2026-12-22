@@ -2,9 +2,11 @@
 import * as THREE from '../lib/three.module.js';
 import { RoundedBoxGeometry } from '../lib/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js';
-import { makeTextures } from './render.js';
-import { makeHouseBuilder } from './houses.js';
-import { buildForest, buildOcean, buildStationHub, WORLDS } from './worlds.js';
+import { Land, makeWater, makeRoad, fbm, smooth, lerp } from './gfx/land.js';
+import { ridge, noise, matTex, rng } from './gfx/shared.js';
+import { scatter, place } from './gfx/flora.js';
+import { Town } from './gfx/town.js';
+import { buildForest, buildOcean, buildStationHub, WORLDS, worldAt } from './worlds.js';
 export const CITY_HUB = { x: -46, z: -140, rot: Math.PI / 2 }, CITY_LIFT = { x: -24, z: -80 };
 
 export const riverX = (z) => 5 + 6 * Math.sin(z / 28);
@@ -37,7 +39,7 @@ export function isWater(x, z) {
 // 每个区域一开始灰灰的（城市需要帮助），问题解决后慢慢变得鲜艳
 export const zones = {};
 function zone(name) { return zones[name] || (zones[name] = { mats: [], amt: 0, target: 0, fx: [] }); }
-const tmpC = new THREE.Color();
+const tmpC = new THREE.Color(), tmpA = new THREE.Color();
 export function mat(color, z, opts = {}) {
   const m = new THREE.MeshStandardMaterial({ color, roughness: opts.rough ?? 0.75, metalness: opts.metal ?? 0, flatShading: !!opts.flat, transparent: !!opts.opacity, opacity: opts.opacity ?? 1, emissive: opts.emissive || 0x000000, emissiveIntensity: opts.ei ?? 1 });
   if (z) {
@@ -81,10 +83,11 @@ function mesh(geo, m, x, y, z, sx = 1, sy = 1, sz = 1, parent) {
 export { mesh };
 
 // ---------- 世界 ----------
-export function buildWorld(scene) {
+export function buildWorld(root, R) {
+  const scene = new THREE.Group(); root.add(scene); // la ville
   const colliders = [];
   const anim = []; // 每帧更新的小动画
-  const W = {};
+  const W = { R };
 
   // 道路曲线
   const pts = WP.map(([x, z]) => new THREE.Vector3(x, 0, z));
@@ -93,75 +96,7 @@ export function buildWorld(scene) {
   const samples = curve.getSpacedPoints(900);
   W.roadPts = samples;
 
-  // 地面（程序生成的草地纹理 + 法线凹凸）
-  const TX = makeTextures();
-  W.tex = TX;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(420, 420, 1, 1), new THREE.MeshStandardMaterial({ color: 0x7fc25a, map: TX.grass, normalMap: TX.grassN, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.95 }));
-  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-  W.groundMat = ground.material;
-
-  // 道路带
-  {
-    const pos = [], idx = [], uvs = [], wid = 3.4; let vlen = 0;
-    for (let i = 0; i < samples.length; i++) {
-      if (i) vlen += samples[i].distanceTo(samples[i - 1]);
-      uvs.push(0, vlen / 6.8, 1, vlen / 6.8);
-      const p = samples[i], q = samples[Math.min(i + 1, samples.length - 1)], o = samples[Math.max(i - 1, 0)];
-      const t = new THREE.Vector3().subVectors(q, o).normalize();
-      const n = new THREE.Vector3(-t.z, 0, t.x);
-      pos.push(p.x + n.x * wid, 0.04, p.z + n.z * wid, p.x - n.x * wid, 0.04, p.z - n.z * wid);
-      if (i < samples.length - 1) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals();
-    const road = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xfff1d6, map: TX.road, normalMap: TX.roadN, roughness: 0.85, side: THREE.DoubleSide }));
-    // 路边的石头路沿
-    {
-      const cp = [], ci = [];
-      for (const sd of [1, -1]) {
-        const base = cp.length / 3;
-        for (let i = 0; i < samples.length; i++) {
-          const p = samples[i], q = samples[Math.min(i + 1, samples.length - 1)], o = samples[Math.max(i - 1, 0)];
-          const t = new THREE.Vector3().subVectors(q, o).normalize(); const nx = -t.z * sd, nz = t.x * sd;
-          cp.push(p.x + nx * (wid + 0.05), 0.02, p.z + nz * (wid + 0.05), p.x + nx * (wid + 0.05), 0.2, p.z + nz * (wid + 0.05), p.x + nx * (wid + 0.45), 0.2, p.z + nz * (wid + 0.45), p.x + nx * (wid + 0.55), 0.02, p.z + nz * (wid + 0.55));
-          if (i < samples.length - 1) { const a = base + i * 4; for (let k = 0; k < 3; k++) { const A = a + k, B = a + k + 1, C = a + 4 + k, D = a + 5 + k; sd > 0 ? ci.push(A, C, B, B, C, D) : ci.push(A, B, C, B, D, C); } }
-        }
-      }
-      const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)); cg.setIndex(ci); cg.computeVertexNormals();
-      const curb = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ color: 0xd9d2c3, roughness: 0.8, side: THREE.DoubleSide })); curb.receiveShadow = true; scene.add(curb);
-    }
-    road.receiveShadow = true; scene.add(road);
-  }
-
-  // 河流与大海
-  const waterM = new THREE.MeshPhysicalMaterial({ color: 0x1769ad, roughness: 0.22, metalness: 0, normalMap: TX.waterN, normalScale: new THREE.Vector2(0.3, 0.3), clearcoat: 0.3, clearcoatRoughness: 0.2, envMapIntensity: 0.25, specularIntensity: 0.35 });
-  W.waterM = waterM;
-  anim.push((dt) => { TX.waterN.offset.x += dt * 0.012; TX.waterN.offset.y += dt * 0.007; });
-  {
-    const pos = [], idx = [], uv = []; let n = 0;
-    for (let z = 152; z >= -66; z -= 2) { const x = riverX(z); pos.push(x - 6.5, 0.08, z, x + 6.5, 0.08, z); uv.push((x - 6.5) / 240, z / 240, (x + 6.5) / 240, z / 240); if (n) { const a = (n - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } n++; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-    const river = new THREE.Mesh(g, waterM); river.receiveShadow = true; scene.add(river);
-    const bankM = new THREE.MeshStandardMaterial({ color: 0xe9d9a6, roughness: 1 });
-    const pos2 = []; const idx2 = []; n = 0;
-    for (let z = 152; z >= -66; z -= 2) { const x = riverX(z); pos2.push(x - 8, 0.03, z, x + 8, 0.03, z); if (n) { const a = (n - 1) * 2; idx2.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } n++; }
-    const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pos2, 3)); g2.setIndex(idx2); g2.computeVertexNormals();
-    const bank = new THREE.Mesh(g2, bankM); bank.receiveShadow = true; scene.add(bank);
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(240, 160), waterM); sea.rotation.x = -Math.PI / 2; sea.position.set(108, 0.08, -142); scene.add(sea);
-    const beach = new THREE.Mesh(new THREE.PlaneGeometry(240, 8), bankM); beach.rotation.x = -Math.PI / 2; beach.position.set(108, 0.03, -59); beach.receiveShadow = true; scene.add(beach);
-    const beach2 = new THREE.Mesh(new THREE.PlaneGeometry(8, 160), bankM); beach2.rotation.x = -Math.PI / 2; beach2.position.set(-14, 0.03, -142); scene.add(beach2);
-    // 桥
-    const woodM = mat(0xc98b54), railM = mat(0xffffff);
-    for (const bz of BRIDGES) {
-      const x = riverX(bz);
-      mesh(G.box, woodM, x, 0.35, bz, 18, 0.4, 7, scene);
-      for (const s of [-1, 1]) {
-        mesh(G.box, railM, x, 1.2, bz + s * 3.3, 18, 0.25, 0.25, scene);
-        for (let i = -4; i <= 4; i++) mesh(G.box, railM, x + i * 2, 0.8, bz + s * 3.3, 0.3, 1, 0.3, scene);
-      }
-    }
-  }
-
-  // ---------- 通用装饰 ----------
+  // ---------- lieux des problèmes ----------
   const stations = [];
   {
     let k = 0;
@@ -180,154 +115,112 @@ export function buildWorld(scene) {
   }
   W.stations = stations;
 
+
+  // ---------- terrain : plaine habitée, collines, rivière, plage, montagnes ----------
+  const shoreD = (x, z) => Math.min(-62 - z, x + 12); // > 0 : dans la mer
+  const seaSector = (x, z) => smooth(-40, 10, x) * smooth(-30, -62, z);
+  const land = new Land(scene, {
+    cx: 0, cz: 0, half: 224, step: 2, far: 1300, roads: [samples], roadW: 3.6,
+    keep: [...stations.map((s) => [s.pos.x + s.nrm.x * 15, s.pos.z + s.nrm.z * 15, 19]), [CITY_HUB.x, CITY_HUB.z, 20], [CITY_LIFT.x, CITY_LIFT.z, 8]],
+    height(x, z, clear) {
+      const m = smooth(7, 46, clear); let h = m * (fbm(x * 0.016 + 3, z * 0.016 + 8, 4) * 15 - 3.2) + smooth(3, 14, clear) * (fbm(x * 0.06, z * 0.06, 3) - 0.42) * 1.1;
+      const e = Math.max(Math.abs(x), Math.abs(z + 6)), sea = seaSector(x, z);
+      const far = smooth(172, 420, Math.hypot(x, z + 6) * 0.55 + e * 0.5);
+      h += (1 - sea) * far * (26 + ridge(x * 0.0034 + 4.2, z * 0.0034 + 1.7, 3) * 250 * smooth(260, 700, e + 20)) * (1 - smooth(820, 1220, e));
+      // rivière
+      if (z > -66) { const d = Math.abs(x - riverX(z)) + (noise(x * 0.12, z * 0.12) - 0.5) * 1.4, fade = 1 - smooth(230, 300, z); h = lerp(h, lerp(-2.3, 0, smooth(3.4, 9.6, d)), (1 - smooth(9.4, 24, d)) * fade); }
+      const s = shoreD(x, z) + (noise(x * 0.07, z * 0.07) - 0.5) * 3; if (s > -16) h = lerp(h, s < 0 ? 0 : -smooth(0, 26, s) * 6, smooth(-16, -2, s));
+      return h;
+    },
+    color(x, z, h, ny, clear, road, o) {
+      const n1 = fbm(x * 0.021 + 40, z * 0.021, 3), n2 = noise(x * 0.13, z * 0.13), c = o.c;
+      c.setRGB(0.095, 0.225, 0.040).lerp(tmpA.setRGB(0.205, 0.305, 0.050), smooth(0.38, 0.66, n1)).lerp(tmpA.setRGB(0.050, 0.170, 0.042), smooth(0.52, 0.3, n1) * 0.7);
+      c.multiplyScalar(0.88 + n2 * 0.24);
+      const dirt = (1 - smooth(0.1, 1.5 + n2 * 1.6, road)) * 0.85; c.lerp(tmpA.setRGB(0.30, 0.215, 0.125), dirt);
+      const sh = shoreD(x, z), rd = z > -70 ? Math.abs(x - riverX(z)) : 99; let sand = Math.max(smooth(-9, -5, sh + n2 * 3), (1 - smooth(7.4, 9.6, rd + (n2 - 0.5) * 2)) * smooth(300, 230, z));
+      sand = Math.max(sand, smooth(0.05, -0.25, h)); c.lerp(tmpA.setRGB(0.62, 0.50, 0.32), sand);
+      const wet = smooth(-0.12, -0.42, h); c.multiplyScalar(1 - wet * 0.45);
+      const rock = Math.max(smooth(0.86, 0.68, ny) * smooth(4, 12, h), smooth(58, 95, h + n1 * 40)); c.lerp(tmpA.setRGB(0.30, 0.285, 0.27), rock);
+      const snow = smooth(96, 122, h + n2 * 22) * smooth(0.35, 0.62, ny); c.lerp(tmpA.setRGB(0.86, 0.90, 0.96), snow);
+      o.m[1] = Math.max(sand, dirt * 0.7); o.m[2] = rock * (1 - snow * 0.7); o.m[3] = wet;
+      o.g = Math.min(road - 0.5 - n2 * 0.5, sand > 0.25 ? -1 : (0.25 - sand) * 14, rock > 0.3 ? -1 : 5); if (h < -0.05) o.g = -1;
+      o.flower = smooth(0.5, 0.72, fbm(x * 0.045 + 9, z * 0.045 + 70, 2)) * 0.8 + 0.05;
+    },
+  });
+  W.land = land;
+  const deckY = (x, z) => { for (const b of BRIDGES) { const dx = Math.abs(x - riverX(b)); if (Math.abs(z - b) < 4 && dx < 13) return 0.12 + 1.55 * smooth(13, 1.5, dx); } return -99; };
+  W.bridgeY = deckY;
+  W.walkY = (x, z) => Math.max(land.at(x, z), deckY(x, z));
+
+  // route pavée, bordée de pierres
+  const road = makeRoad(scene, samples, 3.3, new THREE.MeshStandardMaterial({ color: 0xfff2dd, roughness: 0.86, ...matTex('pave', 1, 1.1) }), land, { skip: (x, z) => deckY(x, z) > 0.2 });
+  W.roadStones = road.stones;
+  // eau : rivière + mer jusqu’à l’horizon
+  W.water = makeWater(scene, land, W.R, { size: 2600, x: 500, z: -300 });
+  W.waterM = { color: W.water.material.uniforms.uDeep.value };
+
+
   const nearRoad = (x, z, r) => { for (let i = 0; i < samples.length; i += 3) { const p = samples[i]; if ((p.x - x) ** 2 + (p.z - z) ** 2 < r * r) return true; } return false; };
   const keep = [[CITY_HUB.x, CITY_HUB.z, 22], [CITY_LIFT.x, CITY_LIFT.z, 9]];
   const nearStation = (x, z, r) => keep.some(([kx, kz, kr]) => (kx - x) ** 2 + (kz - z) ** 2 < (kr + r * 0.3) ** 2) || stations.some((s) => (s.pos.x - x) ** 2 + (s.pos.z - z) ** 2 < r * r || (s.pos.x + s.nrm.x * 18 - x) ** 2 + (s.pos.z + s.nrm.z * 18 - z) ** 2 < r * r);
   W.nearRoad = nearRoad;
 
-  // 树（实例化，数量多也流畅）
-  {
-    const trunkG = new THREE.CylinderGeometry(0.35, 0.5, 2.4, 8); trunkG.translate(0, 1.2, 0);
-    const blob = (r, x, y, z) => { const g = new THREE.IcosahedronGeometry(r, 2); g.translate(x, y, z); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + Math.sin(p.getX(i) * 3.1 + p.getY(i) * 2.3) * 0.06 + Math.cos(p.getZ(i) * 2.7) * 0.05; p.setXYZ(i, x + (p.getX(i) - x) * k, y + (p.getY(i) - y) * k, z + (p.getZ(i) - z) * k); } g.computeVertexNormals(); return g; };
-    const leafG = mergeGeometries([blob(1.7, 0, 3.7, 0), blob(1.25, 0.95, 3.1, 0.3), blob(1.2, -0.9, 3.25, -0.25), blob(1.1, 0.15, 4.7, -0.2), blob(1.05, -0.2, 3.2, 1.0)]);
-    const pineG = mergeGeometries([0, 1, 2].map((k) => { const g = new THREE.ConeGeometry(2.1 - k * 0.5, 2.6, 10); g.translate(0, 3 + k * 1.45, 0); return g; }));
-    const N = 260;
-    const trunks = new THREE.InstancedMesh(trunkG, new THREE.MeshStandardMaterial({ color: 0x9b6b43, roughness: 1 }), N);
-    const leaves = new THREE.InstancedMesh(leafG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), N);
-    const pines = new THREE.InstancedMesh(pineG, new THREE.MeshStandardMaterial({ color: 0x3f9b5a, roughness: 0.9, flatShading: true }), N);
-    trunks.castShadow = leaves.castShadow = pines.castShadow = true;
-    const m4 = new THREE.Matrix4(); const col = new THREE.Color();
-    let n = 0, np = 0, tries = 0;
-    while (n < N && tries < 6000) {
-      tries++;
-      const x = Math.random() * 300 - 150, z = Math.random() * 345 - 192;
-      if (isWater(x, z) || Math.abs(x - riverX(z)) < 10 || nearRoad(x, z, 9) || nearStation(x, z, 26)) continue;
-      if (x > -60 && x < 60 && z > -60 && z < 20 && Math.random() < 0.7) continue; // 市中心少一点树
-      const s = 0.7 + Math.random() * 0.7;
-      m4.makeRotationY(Math.random() * 6).scale(new THREE.Vector3(s, s, s)).setPosition(x, 0, z);
-      trunks.setMatrixAt(n, m4);
-      if (z < -40 && x < -60 || Math.random() < 0.25) { pines.setMatrixAt(np++, m4); leaves.setMatrixAt(n, new THREE.Matrix4().makeScale(0, 0, 0)); }
-      else { leaves.setMatrixAt(n, m4); leaves.setColorAt(n, col.setHSL(0.24 + Math.random() * 0.08, 0.62, 0.3 + Math.random() * 0.08)); }
-      colliders.push({ x, z, r: 0.9 * s });
-      n++;
+  // ---------- arbres, buissons, rochers (kit Blender) ----------
+  const free = (x, z, rRoad, rSt) => !isWater(x, z) && Math.abs(x - riverX(z)) > 9 && land.road(x, z) > rRoad - 3.6 && !nearStation(x, z, rSt) && land.at(x, z) > -0.1;
+  W.plant = () => {
+    const r = rng(77), T = {}, put = (n, o) => (T[n] ||= []).push(o), c = () => new THREE.Color();
+    const busy = (x, z, d) => colliders.some((k) => Math.abs(k.x - x) < k.r + d && Math.abs(k.z - z) < k.r + d);
+    const leafCol = (k) => k < 0.12 ? c().setHSL(0.13 + r() * 0.03, 0.62, 0.42) : c().setHSL(0.225 + r() * 0.07, 0.5, 0.25 + r() * 0.12);
+    let n = 0, tries = 0;
+    while (n < 330 && tries++ < 9000) {
+      const x = r() * 390 - 195, z = r() * 390 - 200, y = land.at(x, z), clump = noise(x * 0.028 + 7, z * 0.028);
+      if (r() > smooth(0.36, 0.62, clump) + 0.12) continue;
+      if (!free(x, z, 9.5, 27) || y > 40 || busy(x, z, 3.4)) continue;
+      const west = x < -60 && z < -20 || y > 9, k = r(), s = 0.8 + r() * 0.45;
+      if (west ? k < 0.75 : k < 0.12) put(k * 7 % 1 < 0.5 ? 'sapin1' : 'sapin2', { x, y: y - 0.1, z, s, ry: r() * 6.3, c: c().setHSL(0.33 + r() * 0.05, 0.34, 0.24 + r() * 0.08) });
+      else if (k < 0.3) put('bouleau', { x, y: y - 0.1, z, s, ry: r() * 6.3, c: c().setHSL(0.19 + r() * 0.05, 0.55, 0.36 + r() * 0.1) });
+      else if (k < 0.38) put('peuplier', { x, y: y - 0.1, z, s, ry: r() * 6.3, c: c().setHSL(0.24 + r() * 0.03, 0.48, 0.28 + r() * 0.06) });
+      else put('chene' + (1 + Math.floor(r() * 3)), { x, y: y - 0.1, z, s, ry: r() * 6.3, c: leafCol(r()) });
+      colliders.push({ x, z, r: 0.6 * s }); n++;
     }
-    trunks.count = n; leaves.count = n; pines.count = np;
-    if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
-    scene.add(trunks, leaves, pines);
-  }
-
-  // 草丛（会随风摆动）+ 野花
-  {
-    const blade = (a) => { const g = new THREE.BufferGeometry(); const w = 0.09; g.setAttribute('position', new THREE.Float32BufferAttribute([-w, 0, 0, w, 0, 0, 0, 1, 0], 3)); g.rotateY(a); return g; };
-    const tuftG = mergeGeometries([0, 1, 2, 3, 4].map((k) => { const g = blade(k * 1.25); g.scale(1, 0.7 + (k % 3) * 0.25, 1); g.translate(Math.cos(k * 2.1) * 0.12, 0, Math.sin(k * 2.1) * 0.12); g.rotateZ((k - 2) * 0.12); return g; }));
-    tuftG.computeVertexNormals();
-    const cols = new Float32Array(tuftG.attributes.position.count * 3);
-    for (let i = 0; i < tuftG.attributes.position.count; i++) { const y = tuftG.attributes.position.getY(i); const c = new THREE.Color(0x5e9e3a).lerp(new THREE.Color(0xb2dc78), Math.min(1, y)); cols.set([c.r, c.g, c.b], i * 3); }
-    tuftG.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-    const gm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
-    const wind = { value: 0 }; W.windU = wind;
-    gm.onBeforeCompile = (sh) => {
-      sh.uniforms.uTime = wind;
-      sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-        vec3 ip = vec3(instanceMatrix[3][0], 0.0, instanceMatrix[3][2]);
-        float sw = sin(uTime * 1.8 + ip.x * 0.25 + ip.z * 0.18) * 0.18 + sin(uTime * 3.7 + ip.x) * 0.05;
-        transformed.x += sw * position.y; transformed.z += sw * 0.5 * position.y;`);
-    };
-    const N = 17000;
-    const tufts = new THREE.InstancedMesh(tuftG, gm, N); tufts.receiveShadow = true;
-    const fl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.16, 1), new THREE.MeshStandardMaterial({ roughness: 0.6 }), 2500);
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
-    const fcols = [0xffffff, 0xffe066, 0xff8fab, 0xc39bff, 0xff6b6b];
-    let n = 0, nf = 0, tries = 0;
-    while (n < N && tries < N * 3) {
-      tries++;
-      const x = Math.random() * 296 - 148, z = Math.random() * 338 - 190;
-      if (isWater(x, z) || Math.abs(x - riverX(z)) < 8.5) continue;
-      if (nearRoad(x, z, 4.4) || nearStation(x, z, 15)) continue;
-      const s2 = 0.6 + Math.random() * 0.9;
-      q.setFromAxisAngle(up, Math.random() * 6.28); sc.set(s2, s2 * (0.7 + Math.random() * 0.6), s2); ps.set(x, 0, z);
-      tufts.setMatrixAt(n++, m4.compose(ps, q, sc));
-      if (nf < fl.count && Math.random() < 0.1) { ps.y = 0.5 + Math.random() * 0.3; sc.setScalar(0.8 + Math.random() * 0.6); fl.setMatrixAt(nf, m4.compose(ps, q, sc)); fl.setColorAt(nf, c.set(fcols[nf % fcols.length])); nf++; }
-    }
-    tufts.count = n; fl.count = nf;
-    scene.add(tufts, fl);
-  }
+    for (let i = 0, m = 0; i < 4000 && m < 210; i++) { const x = r() * 330 - 165, z = r() * 330 - 170; if (!free(x, z, 6.2, 22) || busy(x, z, 1)) continue; if (noise(x * 0.05 + 30, z * 0.05) < 0.5 && r() < 0.7) continue; const s = 0.7 + r() * 0.6; put(r() < 0.5 ? 'buisson1' : 'buisson2', { x, y: land.at(x, z) - 0.1, z, s, ry: r() * 6.3, c: c().setHSL(0.24 + r() * 0.08, 0.45, 0.24 + r() * 0.1) }); colliders.push({ x, z, r: 0.5 * s }); m++; }
+    for (let i = 0, m = 0; i < 4000 && m < 120; i++) { const x = r() * 380 - 190, z = r() * 380 - 200, y = land.at(x, z); const shore = Math.abs(Math.abs(x - riverX(z)) - 7.6) < 1.6 && z > -60 && BRIDGES.every((b) => Math.abs(z - b) > 7); if (!shore && !(free(x, z, 7, 24) && (y > 5 || r() < 0.18))) continue; const s = shore ? 0.35 + r() * 0.5 : 0.6 + r() * 1.3; put('roche' + (1 + Math.floor(r() * 3)), { x, y: y - 0.15 * s, z, s, ry: r() * 6.3 }); if (!shore) colliders.push({ x, z, r: 1.3 * s }); m++; }
+    for (let i = 0, m = 0; i < 3000 && m < 90; i++) { const z = r() * 205 - 60, sd = r() < 0.5 ? -1 : 1, x = riverX(z) + sd * (6.2 + r() * 1.4); if (BRIDGES.some((b) => Math.abs(z - b) < 8) || noise(z * 0.09, sd * 5) < 0.42) continue; put('roseau', { x, y: land.at(x, z) - 0.05, z, s: 0.8 + r() * 0.5, ry: r() * 6.3 }); m++; }
+    for (const k in T) scatter(scene, k, T[k], { cast: k !== 'roseau' });
+    // bordure du chemin : une vraie pierre après l’autre
+    scatter(scene, 'bordure', W.roadStones.map(([x, y, z, ry, sx, sy]) => ({ x, y: y - 0.06, z, ry, s: sx, sy })), { near: 75, far: 110, cast: false });
+  };
 
   // 小房子（城里多一点）
-  const houseCols = [0xffb3b3, 0xffe0a3, 0xb5e3ff, 0xc9f2c0, 0xe6ccff, 0xfff1c9];
-  const roofCols = [0xe85d5d, 0x5d8de8, 0xf2a03d, 0x7a5cff, 0x3fae6a];
-  const hb = makeHouseBuilder(scene, colliders, mat);
-  W.houses = [];
-  const house = (...a) => { const g = hb(...a); W.houses.push(g); return g; };
-  W.house = house;
-  {
-    let placed = 0, tries = 0;
-    while (placed < 46 && tries < 5000) {
-      tries++;
-      const i = Math.floor(Math.random() * samples.length); const p = samples[i];
-      const q = samples[Math.min(i + 2, samples.length - 1)];
-      const dir = new THREE.Vector3().subVectors(q, p).normalize();
-      const side = Math.random() < 0.5 ? 1 : -1;
-      const x = p.x + -dir.z * side * 12, z = p.z + dir.x * side * 12;
-      if (isWater(x, z) || Math.abs(x - riverX(z)) < 13 || nearRoad(x, z, 9) || nearStation(x, z, 24)) continue;
-      if (colliders.some((c) => (c.x - x) ** 2 + (c.z - z) ** 2 < (c.r + 4.5) ** 2)) continue;
-      house(x, z, Math.atan2(-dir.z * side, dir.x * side) + Math.PI / 2 * 0 - Math.atan2(0, 1), 0.9 + Math.random() * 0.4);
-      // 让门朝向道路
-      const gObj = scene.children[scene.children.length - 1]; gObj.lookAt(p.x, 0, p.z);
-      placed++;
+  const town = new Town(scene, colliders), hr = rng(41);
+  const PETITES = ['maison1', 'maison2', 'maison1'], VILLE = ['immeuble1', 'colombage', 'immeuble2', 'immeuble1', 'colombage', 'maison2'];
+  const isTown = (x, z) => (x > -66 && z < 70 && z > -62 && x < 110) || (z < -120 && x > -100);
+  W.house = (x, z) => town.add((isTown(x, z) ? VILLE : PETITES)[Math.floor(hr() * (isTown(x, z) ? 6 : 3))], x, z, 0, hr);
+  W.townRows = () => {
+    // des rangées de maisons le long de la rue, façades tournées vers les pavés
+    for (const side of [1, -1]) for (let i = 8, last = -99; i < samples.length - 8; i++) {
+      const p = samples[i], q = samples[i + 2], t = isTown(p.x, p.z); if (i - last < (t ? 13 : 22)) continue;
+      const dir = new THREE.Vector3().subVectors(q, p).normalize(), x = p.x - dir.z * side * 12.6, z = p.z + dir.x * side * 12.6;
+      if (isWater(x, z) || Math.abs(x - riverX(z)) < 15 || nearRoad(x, z, 11.4) || nearStation(x, z, 23.5) || Math.min(-62 - z, x + 12) > -10) continue;
+      if (colliders.some((c) => (c.x - x) ** 2 + (c.z - z) ** 2 < (c.r + 5) ** 2)) continue;
+      if (hr() < (t ? 0.08 : 0.4)) { last = i - 6; continue; }
+      W.house(x, z).lookAt(p.x, 0, p.z); last = i;
     }
-  }
+    town.build();
+  };
 
-  // 路灯
+  // réverbères fleuris, bancs et jardinières le long de la rue
+  W.lampM = { emissiveIntensity: 1 };
   {
-    const poleM = new THREE.MeshStandardMaterial({ color: 0x5b6b7c, roughness: 0.6 });
-    const lampM = new THREE.MeshStandardMaterial({ color: 0xfff2b3, emissive: 0xffd36b, emissiveIntensity: 0.15 });
-    W.lampM = lampM;
-    for (let i = 10; i < samples.length; i += 26) {
-      const p = samples[i], q = samples[i + 1] || p;
-      const dir = new THREE.Vector3().subVectors(q, p).normalize();
-      const x = p.x - dir.z * 4.6, z = p.z + dir.x * 4.6;
-      if (isWater(x, z)) continue;
-      mesh(G.cyl, poleM, x, 2.2, z, 0.12, 4.4, 0.12, scene);
-      mesh(G.sph, lampM, x, 4.6, z, 0.45, 0.45, 0.45, scene).castShadow = false;
+    const lamps = [], bancs = [], pots = [];
+    for (let i = 10, k = 0; i < samples.length - 4; i += 22, k++) {
+      const p = samples[i], q = samples[i + 1], dir = new THREE.Vector3().subVectors(q, p).normalize(), sd = k % 2 ? 1 : -1, at = (off, al) => [p.x - dir.z * sd * off + dir.x * al, p.z + dir.x * sd * off + dir.z * al];
+      const [x, z] = at(4.5, 0); if (isWater(x, z) || W.bridgeY(x, z) > 0.1) continue;
+      lamps.push({ x, y: 0, z, s: 1, ry: Math.atan2(dir.x, dir.z) }); colliders.push({ x, z, r: 0.35 });
+      if (k % 3 === 0 && isTown(p.x, p.z)) { const [bx, bz] = at(5.0, 3.6); if (!nearStation(bx, bz, 9)) { bancs.push({ x: bx, y: 0, z: bz, s: 1, ry: Math.atan2(dir.z * sd, -dir.x * sd) }); colliders.push({ x: bx, z: bz, r: 1 }); const [jx, jz] = at(5.0, 7); pots.push({ x: jx, y: 0, z: jz, s: 1, ry: Math.atan2(dir.z * sd, -dir.x * sd) }); colliders.push({ x: jx, z: jz, r: 1 }); } }
     }
-  }
-
-  // 远处的山
-  {
-    const mM = new THREE.MeshStandardMaterial({ color: 0x7fa37a, roughness: 1, flatShading: true });
-    const sM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true });
-    const hills = [[-130, -40, 28, 34], [-178, -80, 34, 44], [-172, -132, 26, 30], [-150, -10, 22, 24], [-140, -188, 22, 26], [-150, 40, 22, 22], [-30, 160, 30, 26], [40, 165, 34, 30], [110, 150, 26, 26], [160, 60, 30, 30], [165, -10, 26, 24], [-150, 120, 26, 30], [-92, -196, 18, 20]];
-    for (const [x, z, r, h] of hills) {
-      mesh(new THREE.ConeGeometry(1, 1, 7), mM, x, h / 2, z, r, h, r, scene);
-      if (h > 28) mesh(new THREE.ConeGeometry(1, 1, 7), sM, x, h * 0.86, z, r * 0.3, h * 0.3, r * 0.3, scene);
-      colliders.push({ x, z, r: r * 0.85 });
-    }
-  }
-
-  // 云
-  {
-    const cM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true, transparent: true, opacity: 0.95 });
-    for (let i = 0; i < 22; i++) {
-      const g = new THREE.Group();
-      for (let j = 0; j < 4; j++) mesh(G.sphLow, cM, j * 2.6 - 4, Math.random(), Math.random() * 2, 2.4 + Math.random() * 1.5, 1.6 + Math.random(), 2.2, g).castShadow = false;
-      g.position.set(Math.random() * 320 - 160, 38 + Math.random() * 14, Math.random() * 320 - 160);
-      const sp = 1 + Math.random() * 1.5;
-      anim.push((dt) => { g.position.x += sp * dt; if (g.position.x > 180) g.position.x = -180; });
-      scene.add(g);
-    }
-  }
-
-  // 世界边界的小篱笆
-  {
-    const fM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
-    const fence = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 1.4, 0.3), fM, 4 * 80);
-    const m4 = new THREE.Matrix4(); let n = 0;
-    for (let i = 0; i < 80; i++) {
-      const t = -150 + i * 3.8;
-      for (const [x, z] of [[t, 150], [t, -150], [150, t], [-150, t]]) { if (isWater(x, z)) continue; m4.makeTranslation(x, 0.7, z); fence.setMatrixAt(n++, m4); }
-    }
-    fence.count = n; scene.add(fence);
+    scatter(scene, 'lampadaire', lamps, { near: 110, far: 170 }); scatter(scene, 'banc', bancs, { near: 90, far: 110 }); scatter(scene, 'jardiniere', pots, { near: 90, far: 110 });
+    for (const b of BRIDGES) place('pont', scene, riverX(b), 0, b);
   }
 
   W.colliders = colliders;
@@ -351,8 +244,12 @@ export function buildWorld(scene) {
     colliders.push({ x: CITY_LIFT.x, z: CITY_LIFT.z, r: 3.2 });
     W.cityLift = { spot: new THREE.Vector3(CITY_LIFT.x + 5, 0, CITY_LIFT.z + 1), face: Math.atan2(5, 1) };
   }
-  const F = buildForest(scene, W, TX);
-  const O = buildOcean(scene, W, TX);
+  const gF = new THREE.Group(), gO = new THREE.Group(); root.add(gF, gO);
+  const F = buildForest(gF, W);
+  const O = buildOcean(gO, W);
+  W.groups = { city: scene, forest: gF, ocean: gO }; W.lands = { city: land, forest: F.land, ocean: O.land };
+  W.heightAt = (x, z) => { const w = worldAt(x); return w === 'city' ? W.walkY(x, z) : W.lands[w].at(x, z); };
+  W.show = (w) => { for (const k in W.groups) W.groups[k].visible = k === w; };
   W.forest = F; W.ocean = O; W.WORLDS = WORLDS;
   // ordre des problèmes : ville (19) → forêt (20) → mer (20) → grande finale sur la place de la ville
   W.stations = [...stations.slice(0, -1), ...F.stations, ...O.stations, stations[stations.length - 1]];
