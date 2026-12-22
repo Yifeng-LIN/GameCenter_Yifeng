@@ -1,7 +1,7 @@
 // Le sol du 95 : relief mesuré par l’IGN (un point tous les 2,5 m), rues, trottoirs, allées et jardins.
 // Le terrain est découpé en carrés de 256 unités, dessinés plus ou moins finement selon la distance.
 import * as THREE from 'three';
-import { share, tex } from '../js/gfx/shared.js';
+import { share, tex, rng } from '../js/gfx/shared.js';
 
 const ici = (f) => new URL('./data/' + f, import.meta.url).href;
 export const image = (f) => new Promise((ok, non) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = non; i.src = ici(f); });
@@ -48,7 +48,9 @@ export class Sol {
     this.uField = { tField: { value: this.tField }, tLand: { value: this.tColor }, uBox: { value: new THREE.Vector4(this.x0 - pas / 2, this.z0 - pas / 2, 1 / (N * pas), 0) } };
   }
   dalles(scene) {
-    const { n, m, pas } = this, U2 = { tH: { value: this.tH }, tSol: { value: this.tSol }, tTe: { value: this.tTeinte }, tG: { value: tex('herbe_c') }, tS: { value: tex('sable_c') }, tF: { value: tex('sousbois_c') }, uT: { value: new THREE.Vector4(this.x0, this.z0, 1 / pas, 0) }, uL: { value: new THREE.Vector4(this.lx, this.lz, 1 / (this.sw * this.S), 1 / (this.sh * this.S)) } };
+    // bruit tout prêt dans une petite image : bien moins de calcul que des formules pour chaque point
+    const bd = new Uint8Array(128 * 128 * 4), al = rng(12); for (let i = 0; i < bd.length; i++) bd[i] = al() * 255; const tN = new THREE.DataTexture(bd, 128, 128); tN.wrapS = tN.wrapT = THREE.RepeatWrapping; tN.minFilter = THREE.LinearMipmapLinearFilter; tN.magFilter = THREE.LinearFilter; tN.generateMipmaps = true; tN.needsUpdate = true;
+    const { n, m, pas } = this, U2 = { tN: { value: tN }, tH: { value: this.tH }, tSol: { value: this.tSol }, tTe: { value: this.tTeinte }, tG: { value: tex('herbe_c') }, tS: { value: tex('sable_c') }, tF: { value: tex('sousbois_c') }, uT: { value: new THREE.Vector4(this.x0, this.z0, 1 / pas, 0) }, uL: { value: new THREE.Vector4(this.lx, this.lz, 1 / (this.sw * this.S), 1 / (this.sh * this.S)) } };
     const mat = this.mat = new THREE.MeshLambertMaterial(); mat.defines = { NO_FADE: 1 };
     mat.onBeforeCompile = (sh) => {
       share(sh, U2);
@@ -58,23 +60,23 @@ export class Sol {
           vec3 objectNormal = normalize(vec3(alt(ip - ivec2(1, 0)) - alt(ip + ivec2(1, 0)), ${(2 * pas).toFixed(1)}, alt(ip - ivec2(0, 1)) - alt(ip + ivec2(0, 1))));`)
         .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position.x, alt(ip) + position.y, position.z); vS = wq.xz;');
       sh.fragmentShader = `varying vec2 vS; uniform sampler2D tSol, tTe, tG, tS, tF; uniform vec4 uL;
-        float bruit(vec2 p){ vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1., 0.), vec2(127.1, 311.7)), dot(i + vec2(0., 1.), vec2(127.1, 311.7)), dot(i + 1., vec2(127.1, 311.7)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }\n` + sh.fragmentShader
+uniform sampler2D tN;\n` + sh.fragmentShader
         .replace('#include <color_fragment>', `
           vec2 uvs = (vS + uL.xy) * uL.zw; vec3 d3 = (texture2D(tSol, uvs).rgb * 255. - 128.) * ${(this.S / 20).toFixed(4)}; vec3 te = texture2D(tTe, uvs).rgb;
-          float dist = length(vFogW - cameraPosition), loin = smoothstep(30., 150., dist), aa = max(.03, dist * .0016); float b1 = bruit(vS * .35), b2 = bruit(vS * 2.3), b3 = bruit(vS * .06);
-          vec3 gr = texture2D(tG, vS * .23).rgb, sa = texture2D(tS, vS * .19).rgb;
+          float dist = length(vFogW - cameraPosition), loin = smoothstep(30., 150., dist), aa = max(.03, dist * .0016); float b1 = texture2D(tN, vS * .0027).r, b2 = texture2D(tN, vS * .018).g, b3 = texture2D(tN, vS * .00047).b; vec2 gx = dFdx(vS), gy = dFdy(vS); float nu = min(d3.r, d3.g); bool jardin = nu > -.1;
+          vec3 gr = vec3(.5), sa = vec3(.6); if (jardin && loin < .99) { gr = textureGrad(tG, vS * .23, gx * .23, gy * .23).rgb; sa = textureGrad(tS, vS * .19, gx * .19, gy * .19).rgb; }
           // jardins et prairies : la couleur vient de la vue du ciel, le grain des photos de matière
           float vert = clamp((te.g * 2. - te.r - te.b) * 9. + .15, 0., 1.); vec3 herbe = mix(te * vec3(.62, .95, .32), vec3(.085, .19, .032), .35) * mix(gr * 1.9, vec3(1.), loin * .7), terre = te * vec3(1.02, .92, .76) * mix(sa * 1.5, vec3(1.), loin * .6);
           vec3 col = mix(terre, herbe, vert);
           // sous-bois : feuilles mortes là où la vue du ciel est très sombre
-          float som = smoothstep(.13, .05, te.g) * smoothstep(3., 7., min(d3.r, min(d3.g, d3.b))); col = mix(col, texture2D(tF, vS * .11).rgb * vec3(.42, .40, .24), som * .75);
+          float som = smoothstep(.13, .05, te.g) * smoothstep(3., 7., min(d3.r, min(d3.g, d3.b))); if (som > .01) col = mix(col, textureGrad(tF, vS * .11, gx * .11, gy * .11).rgb * vec3(.42, .40, .24), som * .75);
           // chemins de gravier
           float che = smoothstep(aa, -aa, d3.b + (b1 - .5) * .5); col = mix(col, vec3(.50, .41, .285) * (.72 + sa * .75) * (.9 + .2 * b1), che);
           // trottoir, bordure de pierre, caniveau, chaussée
           float tr = smoothstep(2.65 + aa, 2.65 - aa, d3.r) * step(0., 1.); vec3 ct = mix(vec3(.235, .222, .208), vec3(.29, .27, .245), b3) * (.86 + .2 * b2) ; col = mix(col, ct, tr * (1. - che * .0));
           vec3 ca = vec3(.150, .146, .140) * (.9 + .08 * b2 + .18 * b3); float al = smoothstep(aa, -aa, d3.g); col = mix(col, ca, al);
           float bo = smoothstep(.32 + aa, .32 - aa, d3.r) * (1. - al); col = mix(col, vec3(.40, .385, .36) * (.9 + .15 * b2), bo);
-          float ch = smoothstep(aa, -aa, d3.r); float gr2 = mix(texture2D(tS, vS * .6).g * 1.7, 1., loin); vec3 cr = vec3(.100, .098, .096) * (.82 + .1 * b2 + .3 * b3) * (.7 + .3 * gr2); cr *= 1. + .28 * smoothstep(1.4, .2, abs(d3.r + 2.6)); cr = mix(cr, vec3(.036), smoothstep(.035, .0, abs(b3 - .5)) * .5 * (1. - loin)); cr = mix(cr, vec3(.20, .195, .19), smoothstep(-.42 - aa, -.42 + aa, d3.r)); col = mix(col, cr, ch);
+          float ch = smoothstep(aa, -aa, d3.r); float gr2 = ch > 0. && loin < .99 ? mix(textureGrad(tS, vS * .6, gx * .6, gy * .6).g * 1.7, 1., loin) : 1.; vec3 cr = vec3(.100, .098, .096) * (.82 + .1 * b2 + .3 * b3) * (.7 + .3 * gr2); cr *= 1. + .28 * smoothstep(1.4, .2, abs(d3.r + 2.6)); cr = mix(cr, vec3(.036), smoothstep(.035, .0, abs(b3 - .5)) * .5 * (1. - loin)); cr = mix(cr, vec3(.20, .195, .19), smoothstep(-.42 - aa, -.42 + aa, d3.r)); col = mix(col, cr, ch);
           diffuseColor.rgb = col;`);
     };
     // trois finesses de grille partagées par tous les carrés, avec une jupe pour cacher les raccords
