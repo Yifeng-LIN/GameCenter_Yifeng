@@ -12,7 +12,9 @@ import { construit } from './monde.js';
 export async function charge(canvas, avance = () => {}) {
   const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xc9dbe6, 140, 520);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.3, 3000);
-  const R = new Renderer(canvas, scene, camera); if (settings.quality) R.setQuality(settings.quality); R.scale = 0.8; R.build(); // l’image s’affine ensuite toute seule si l’ordinateur suit
+  const R = new Renderer(canvas, scene, camera); // puce graphique intégrée : on commence en qualité moyenne, le menu permet de changer
+  let puce = ''; try { const gl = R.r.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); puce = x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; } catch (e) { /* inconnue */ }
+  R.setQuality(settings.quality || (/Intel/i.test(puce) && !/Arc/i.test(puce) ? 'medium' : 'high')); R.scale = 0.8; R.build(); // l’image s’affine ensuite toute seule si l’ordinateur suit
   const cadre = { fov: 50 }, fit = () => { camera.aspect = innerWidth / innerHeight; camera.fov = cadre.fov + (camera.aspect < 1 ? 16 : 0); camera.updateProjectionMatrix(); }; addEventListener('resize', fit); fit();
   scene.add(new THREE.HemisphereLight(0xdff3ff, 0x6f9a52, 0.12));
   const sun = new THREE.DirectionalLight(0xffe9c4, 3.7), S = 46; sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
