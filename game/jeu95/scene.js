@@ -22,7 +22,7 @@ export async function charge(canvas, avance = () => {}, E = null) {
   const off = R.sunDir.clone().multiplyScalar(140), pas = S * 2 / 1536 * 6;
   U.uFogCol.value.set(0xa9c8e2); U.uFogSun.value.set(0xffdca6); U.uFogP.value.fromArray([0.00125, 0.0045, 70, 0.95]);
   R.rays = 0.35; R.envGround.material.color.set(0x868d72); R.envI = 0.95; R.updateEnv(); scene.environmentIntensity = 0.95; R.r.toneMappingExposure = 0.94; R.saturation = 1.06;
-  let n = 0; const plus = () => avance(++n / 14), T = [loadKit('nature', '../vacances/loisirs', '../jeu95/karts'), loadHabitants(), loadDuck()]; T.forEach((p) => p.then(plus));
+  let n = 0; const plus = () => avance(++n / 14), T = [loadKit('nature', '../vacances/loisirs', '../jeu95/karts', '../jeu95/foire'), loadHabitants(), loadDuck()]; T.forEach((p) => p.then(plus));
   const [, , , D] = await Promise.all([...T, donnees(plus)]), pause = () => { plus(); return new Promise((r) => setTimeout(r, 0)); };
   const W = await construit(scene, R, D, pause, E); await pause();
   const grass = new Grass(scene); grass.use(W.sol);
