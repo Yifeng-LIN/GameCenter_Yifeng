@@ -338,7 +338,7 @@ export function buildOcean(scene, W) {
   }
   // bancs de poissons qui tournent
   {
-    const fishG = plain('banc');
+    const fishG = plain('menuise');
     const schools = [];
     const fishM = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.35, metalness: 0.3 });
     const cols = [0xffa726, 0x29b6f6, 0xffee58, 0xef5350, 0xab47bc, 0x26a69a];
