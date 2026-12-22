@@ -46,12 +46,14 @@ export function mat(color, z, opts = {}) {
     const orig = new THREE.Color(color);
     let from;
     if (opts.from !== undefined) from = new THREE.Color(opts.from);
-    else { const l = orig.r * 0.3 + orig.g * 0.59 + orig.b * 0.11; from = new THREE.Color(l, l, l).lerp(orig, 0.3).multiplyScalar(0.85); }
+    else { const l = orig.r * 0.3 + orig.g * 0.59 + orig.b * 0.11; from = new THREE.Color(l, l, l).lerp(orig, 0.62).multiplyScalar(0.92); }
     m.color.copy(from);
     zone(z).mats.push({ m, orig, from });
   }
   return m;
 }
+// une matière du kit qui change de couleur quand le problème est résolu
+export function zoneMat(z, m, from, to) { m.color.set(from); zone(z).mats.push({ m, orig: new THREE.Color(to), from: new THREE.Color(from) }); return m; }
 export function updateZones(dt) {
   for (const k in zones) {
     const zn = zones[k];
@@ -65,15 +67,23 @@ export function updateZones(dt) {
 const G = {
   box: new THREE.BoxGeometry(1, 1, 1),
   rbox: new RoundedBoxGeometry(1, 1, 1, 3, 0.08),
-  sph: new THREE.SphereGeometry(1, 20, 14),
-  sphLow: new THREE.IcosahedronGeometry(1, 1),
-  cyl: new THREE.CylinderGeometry(1, 1, 1, 18),
-  cone: new THREE.ConeGeometry(1, 1, 18),
+  sph: new THREE.SphereGeometry(1, 28, 20),
+  sphLow: new THREE.SphereGeometry(1, 20, 14),
+  cyl: new THREE.CylinderGeometry(1, 1, 1, 26),
+  cone: new THREE.ConeGeometry(1, 1, 26),
   cone4: new THREE.ConeGeometry(1, 1, 4),
   tor: new THREE.TorusGeometry(1, 0.25, 10, 24),
 };
 export { G };
+// les boîtes ont des arêtes adoucies (l’arrondi garde la même taille quelle que soit la boîte)
+const RB = new Map();
+function soft(sx, sy, sz) {
+  const r = Math.min(0.09, Math.min(sx, sy, sz) * 0.3), k = [sx, sy, sz].map((v) => v.toFixed(2)).join(); if (r < 0.012) return G.box;
+  if (!RB.has(k)) { const b = new RoundedBoxGeometry(sx, sy, sz, 2, r); b.scale(1 / sx, 1 / sy, 1 / sz); RB.set(k, b); }
+  return RB.get(k);
+}
 function mesh(geo, m, x, y, z, sx = 1, sy = 1, sz = 1, parent) {
+  if (geo === G.box || geo === G.rbox) geo = soft(Math.abs(sx), Math.abs(sy), Math.abs(sz));
   const o = new THREE.Mesh(geo, m);
   o.position.set(x, y, z); o.scale.set(sx, sy, sz);
   o.castShadow = true; o.receiveShadow = true;
