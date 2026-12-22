@@ -53,7 +53,7 @@ const JEUX = [
   { t: 'La Base de Vacances', d: 'Descends la piste à ski, fais la course en 4x4, file en bateau et vole en tyrolienne', img: 'vacances', url: 'vacances/', p: vac },
   { t: 'Le Monde sous-marin', d: '20 défis au fond de la mer : tortues, coraux, baleines', img: 'mer', url: 'cite.html?world=ocean&go', p: n('ocean', 20) },
   { t: 'La Grande Forêt', d: '20 défis : feux, traces, abeilles', img: 'foret', url: 'cite.html?world=forest&go', p: n('forest', 20) },
-  { t: 'Le Potager de Bleuet', d: 'Mesure les plantes et devine leur taille', img: 'potager', url: 'demo/', p: petit('potager') },
+  { t: 'Le Potager de Bleuet', d: '6 missions : semer, arroser, chasser les pucerons, créer une citrouille géante', img: 'potager', url: 'demo/', p: petit('potager') },
 ];
 function carte(j) {
   const a = document.createElement('a'); a.className = 'c' + (j.w ? ' w' : ''); a.href = j.url; if (j.img) a.style.backgroundImage = `url(${j.img.includes(':') ? j.img : 'assets/accueil/' + j.img + '.jpg'})`;
