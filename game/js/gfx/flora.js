@@ -64,7 +64,7 @@ export function plain(name) {
 export function place(name, parent, x = 0, y = 0, z = 0, { s = 1, ry = 0, mats = {} } = {}) {
   const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(s);
   const src = KIT[name]; if (!src) { console.error('kit : objet inconnu', name); parent.add(g); return g; }
-  const c = src.clone(true); c.position.set(0, 0, 0); c.traverse((o) => { if (o.isMesh) { const n = o.material.name; o.material = mats[n] || material(n); o.castShadow = n !== 'verre'; o.receiveShadow = true; } });
+  const c = src.clone(true); c.position.set(0, 0, 0); c.traverse((o) => { if (o.isMesh) { const n = o.material.name; o.material = mats[n] || material(n); o.castShadow = n !== 'verre' && n !== 'vitre'; o.receiveShadow = true; } });
   g.add(c); parent.add(g); return g;
 }
 
@@ -77,29 +77,54 @@ export function batch(name, parent, items, { tint, mats = {}, cast = true } = {}
   return g;
 }
 
-const CELL = 36, all = [];
+// Objets répétés sur toute la carte : rangés par carrés de 36 m. À chaque image, seuls les carrés visibles sont recopiés
+// dans UNE liste par forme : une seule commande de dessin par forme au lieu d’une par carré.
+const CELL = 36, nappes = new Map();
 // items : [{ x, y, z, s, ry, c (THREE.Color), sy }]
 export function scatter(parent, name, items, { near = 62, far = 420, cast = true, tint = true } = {}) {
   if (!items.length) return;
-  const low = KIT[name + '_l'] ? pieces(name + '_l') : null, high = pieces(name), cells = new Map(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4();
-  for (const it of items) { const k = Math.floor(it.x / CELL) + ',' + Math.floor(it.z / CELL); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(it); }
-  for (const list of cells.values()) {
-    const c = new THREE.Vector3(); list.forEach((i) => c.add(p.set(i.x, i.y || 0, i.z))); c.divideScalar(list.length);
-    const build = (pcs, cs) => pcs.map(({ geo, mat, matrix }) => {
-      const im = new THREE.InstancedMesh(geo, material(mat), list.length);
-      list.forEach((it, i) => { q.setFromAxisAngle(up, it.ry || 0); m.compose(p.set(it.x, it.y || 0, it.z), q, s.set(it.s, it.s * (it.sy || 1), it.s)); im.setMatrixAt(i, M.multiplyMatrices(m, matrix)); const tc = it.cols ? it.cols[mat] : tint && TINTED.has(mat) ? it.c : null; if (tc) im.setColorAt(i, tc); });
-      im.castShadow = cs && cast; im.receiveShadow = true; im.computeBoundingSphere(); im.matrixAutoUpdate = false; parent.add(im); return im;
+  const key = [parent.uuid, name, near, far, cast].join(); let N = nappes.get(key);
+  if (!N) nappes.set(key, N = { parent, near, far, cast, cells: new Map(), hi: pieces(name), lo: KIT[name + '_l'] ? pieces(name + '_l') : null, H: null, sig: '', total: 0 });
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4(), blanc = new THREE.Color(1, 1, 1);
+  const news = new Map(); for (const it of items) { const k = Math.floor(it.x / CELL) + ',' + Math.floor(it.z / CELL); if (!news.has(k)) news.set(k, []); news.get(k).push(it); }
+  N.total += items.length; N.H = null;
+  for (const [k, list] of news) {
+    const c = N.cells.get(k) || { n: 0, c: new THREE.Vector3(), r: 0, items: [] }; N.cells.set(k, c); c.items.push(...list); c.n = c.items.length;
+    c.c.set(0, 0, 0); c.items.forEach((i) => c.c.add(p.set(i.x, i.y || 0, i.z))); c.c.divideScalar(c.n);
+    const all = N.lo ? [...N.hi, ...N.lo] : N.hi; c.r = 0;
+    c.data = all.map(({ geo, mat, matrix }) => {
+      const A = new Float32Array(c.n * 16); let C = null; if (!geo.boundingSphere) geo.computeBoundingSphere();
+      c.items.forEach((it, i) => { q.setFromAxisAngle(up, it.ry || 0); m.compose(p.set(it.x, it.y || 0, it.z), q, s.set(it.s, it.s * (it.sy || 1), it.s)); M.multiplyMatrices(m, matrix).toArray(A, i * 16);
+        p.copy(geo.boundingSphere.center).applyMatrix4(M); c.r = Math.max(c.r, p.distanceTo(c.c) + geo.boundingSphere.radius * M.getMaxScaleOnAxis());
+        const tc = it.cols ? it.cols[mat] : tint && TINTED.has(mat) ? it.c : null; if (tc || C) { if (!C) C = new Float32Array(c.n * 3).fill(1); (tc || blanc).toArray(C, i * 3); } });
+      return { A, C };
     });
-    all.push({ c, hi: build(high, true), lo: low ? build(low, false) : null, near, far, st: -1, parent });
   }
 }
-let K = 1;
+function dresse(N) { // crée les listes de dessin
+  const cells = [...N.cells.values()], mk = (o, k, cs) => { const im = new THREE.InstancedMesh(o.geo, material(o.mat), N.total); if (cells.some((c) => c.data[k].C)) im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N.total * 3).fill(1), 3); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (im.instanceColor) im.instanceColor.setUsage(THREE.DynamicDrawUsage); im.castShadow = cs; im.receiveShadow = true; im.frustumCulled = false; im.matrixAutoUpdate = false; im.count = 0; im.visible = false; N.parent.add(im);
+    if (cs) { im.onBeforeShadow = () => { im.count = N.nS; }; im.onBeforeRender = () => { im.count = N.nV; }; } return im; };
+  if (N.M) N.M.forEach((m) => m.removeFromParent());
+  N.M = [...N.hi.map((o, k) => mk(o, k, N.cast)), ...(N.lo || []).map((o, k) => mk(o, N.hi.length + k, false))]; N.H = true; N.sig = '';
+}
+let K = 1; const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), sph = new THREE.Sphere();
 export function setFloraQuality(q) { K = { high: 1, medium: 0.72, low: 0.45 }[q]; }
+const SHADOW = 58; // demi-diagonale de la zone d’ombre autour du héros
 export function updateFlora(cam) {
-  for (const o of all) {
-    if (!o.parent.visible) continue;
-    const d = Math.hypot(o.c.x - cam.position.x, o.c.z - cam.position.z) - CELL * 0.5, n = o.near * K; const st = d > o.far ? 2 : o.lo && d > n + (o.st === 0 ? 5 : 0) ? 1 : 0;
-    if (st === o.st) continue; o.st = st; o.hi.forEach((m) => { m.visible = st === 0; }); if (o.lo) o.lo.forEach((m) => { m.visible = st === 1; });
+  cam.updateMatrixWorld(); fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const hero = U.uHero.value;
+  for (const N of nappes.values()) {
+    if (!N.parent.visible) continue; if (!N.H) dresse(N);
+    const A = [], S = [], B = []; let sig = '', id = 0;
+    for (const c of N.cells.values()) {
+      id++; const d = Math.hypot(c.c.x - cam.position.x, c.c.z - cam.position.z) - CELL * 0.5; if (d > N.far) continue;
+      const n = N.near * K, low = N.lo && d > n + (c.st === 0 ? 5 : 0); c.st = low ? 1 : 0;
+      const vue = fr.intersectsSphere(sph.set(c.c, c.r));
+      if (vue) { (low ? B : A).push(c); sig += (low ? 'b' : 'a') + id; } else if (!low && N.cast && Math.hypot(c.c.x - hero.x, c.c.z - hero.z) < SHADOW + c.r) { S.push(c); sig += 's' + id; }
+    }
+    if (sig === N.sig) continue; N.sig = sig;
+    N.nV = A.reduce((s, c) => s + c.n, 0); const hi = A.concat(S); N.nS = hi.reduce((s, c) => s + c.n, 0); const nB = B.reduce((s, c) => s + c.n, 0);
+    N.M.forEach((im, k) => { const L = k < N.hi.length ? hi : B, n = k < N.hi.length ? N.nS : nB; im.visible = n > 0; if (!n) return; let o = 0; const a = im.instanceMatrix, q = im.instanceColor;
+      for (const c of L) { a.array.set(c.data[k].A, o * 16); if (q) { if (c.data[k].C) q.array.set(c.data[k].C, o * 3); else q.array.fill(1, o * 3, (o + c.n) * 3); } o += c.n; }
+      im.count = k < N.hi.length && !N.cast ? N.nV : n; a.clearUpdateRanges(); a.addUpdateRange(0, n * 16); a.needsUpdate = true; if (q) { q.clearUpdateRanges(); q.addUpdateRange(0, n * 3); q.needsUpdate = true; } });
   }
 }
-void U;
