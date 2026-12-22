@@ -203,7 +203,7 @@ export function threshold(cfg) {
           rr(ctx, X(p.s) - 15, y - 15, 30, 30, 8, bad ? '#ffcdd2' : '#ffffff', bad ? '#e53935' : '#0002', bad ? 2 : 1);
           emoji(ctx, p.e, X(p.s), y, 19); if (alert) emoji(ctx, '🚨', X(p.s) + 14, y - 14, 11);
         });
-        txt(ctx, cfg.posTitle, 30, 78, 12, '#37474f', 'left', '800'); txt(ctx, cfg.negTitle, 30, 200, 12, '#37474f', 'left', '800');
+        txt(ctx, cfg.posTitle, 30, 78, 12, '#37474f', 'left', '800'); txt(ctx, cfg.negTitle.replace(/ \(.*/, ''), 530, 214, 12, '#37474f', 'right', '800');
         const s = st();
         rr(ctx, 30, 310, 500, 38, 12, '#ffffffd0', '#0002', 1);
         txt(ctx, `ratés : ${s.missed}`, 150, 329, 15, s.missed ? '#c62828' : '#2e7d32', 'center', '900');
@@ -252,8 +252,8 @@ export function tree2(cfg) {
         bg(ctx, w, h, cfg.bg[0], cfg.bg[1]);
         rr(ctx, 8, 8, 272, 30 + A.length * 32, 12, '#ffffffd8', '#0002', 1);
         txt(ctx, cfg.thingTitle, 48, 24, 10, '#555', 'center', '800');
-        Q.forEach((q, k) => txt(ctx, q.short, 120 + k * 56, 24, 10, '#555', 'center', '800'));
-        A.forEach((a, i) => { const y = 52 + i * 32; emoji(ctx, a.e, 22, y, 18); txt(ctx, a.n, 38, y, 10, '#333', 'left', '700'); Q.forEach((q, k) => txt(ctx, String(q.lab(a[q.k])), 120 + k * 56, y, 11, '#333', 'center', '700')); });
+        Q.forEach((q, k) => txt(ctx, q.short, 134 + k * 54, 24, 10, '#555', 'center', '800'));
+        A.forEach((a, i) => { const y = 52 + i * 32; emoji(ctx, a.e, 23, y, 20); fitTxt(ctx, a.n.replace('Poisson-', 'P.-'), 38, y, 10, '#333', '700', 72, 'left'); Q.forEach((q, k) => txt(ctx, String(q.lab(a[q.k])), 134 + k * 54, y, 11, '#333', 'center', '700')); });
         const L = leaves();
         rr(ctx, 296, 8, 256, 40, 12, '#5d4037'); txt(ctx, '❓ ' + Q[q1].q, 424, 28, 12, '#fff', 'center', '800');
         const top = Q[q1].vals.filter((v) => A.some((a) => a[Q[q1].k] === v));
@@ -531,7 +531,7 @@ export function safety(cfg) {
         const c = cost(), mx = cfg.budget * 1.6;
         rr(ctx, 10, 322, 540, 26, 13, '#0001'); rr(ctx, 10, 322, Math.min(540, 540 * c / mx), 26, 13, c > cfg.budget ? '#e53935' : '#ffb300');
         ctx.fillStyle = '#333'; ctx.fillRect(10 + 540 * cfg.budget / mx, 318, 3, 34);
-        txt(ctx, `Coût ${c} · budget ${cfg.budget}`, w / 2, 335, 13, '#222', 'center', '800');
+        txt(ctx, `Coût ${c} · budget ${cfg.budget}`, 262, 335, 13, '#222', 'center', '800');
       },
     };
   } };

@@ -192,19 +192,19 @@ export const NEW_ENCOUNTERS = [
           bg(ctx, w, h, '#eefaf0', '#dcf3e1');
           const ox = 200, oy = 40, cs = 92;
           txt(ctx, 'Gravité →', ox + cs * 1.5, oy + cs * 3 + 30, 13, '#333', 'center', '800');
-          ctx.save(); ctx.translate(ox - 70, oy + cs * 1.5); ctx.rotate(-Math.PI / 2); txt(ctx, 'Probabilité →', 0, 0, 13, '#333', 'center', '800'); ctx.restore();
+          ctx.save(); ctx.translate(ox - 57, oy + cs * 1.5); ctx.rotate(-Math.PI / 2); txt(ctx, 'Probabilité →', 0, 0, 13, '#333', 'center', '800'); ctx.restore();
           for (let p = 0; p < 3; p++) for (let g = 0; g < 3; g++) {
             const rk = (p + 1) * (g + 1); const col = rk >= 6 ? '#ff8a80' : rk >= 3 ? '#ffe082' : '#a5d6a7';
             const x = ox + g * cs, y = oy + (2 - p) * cs;
             rr(ctx, x + 2, y + 2, cs - 4, cs - 4, 10, col);
             txt(ctx, `${p + 1}×${g + 1}=${rk}`, x + cs / 2, y + 12, 10, '#0007');
           }
-          ['rare', 'parfois', 'souvent'].forEach((s, p) => txt(ctx, s, ox - 8, oy + (2 - p) * cs + cs / 2, 11, '#333', 'right'));
+          ['rare', 'parfois', 'souvent'].forEach((s, p) => txt(ctx, s, ox - 4, oy + (2 - p) * cs + cs / 2, 11, '#333', 'right'));
           ['bobo', 'moyen', 'grave'].forEach((s, g) => txt(ctx, s, ox + g * cs + cs / 2, oy + cs * 3 + 12, 11, '#333'));
           D.forEach((d, i) => {
             // cartes à gauche
-            rr(ctx, 10, 40 + i * 72, 120, 62, 12, i === cur && !allPlaced() ? '#fff8d6' : '#fff', i === cur && !allPlaced() ? '#ff9f1a' : '#0002', 2);
-            emoji(ctx, d.e, 34, 71 + i * 72, 26); txt(ctx, d.name, 82, 64 + i * 72, 10, '#333', 'center', '800');
+            rr(ctx, 6, 40 + i * 72, 124, 62, 12, i === cur && !allPlaced() ? '#fff8d6' : '#fff', i === cur && !allPlaced() ? '#ff9f1a' : '#0002', 2);
+            emoji(ctx, d.e, 26, 71 + i * 72, 24); txt(ctx, d.name, 86, 62 + i * 72, 10, '#333', 'center', '800');
             txt(ctx, placed[i] ? `risque ${risk(i)}` : '?', 82, 84 + i * 72, 12, placed[i] ? '#c62828' : '#999', 'center', '800');
             if (placed[i]) emoji(ctx, d.e, ox + d.g * cs + cs / 2 + (i % 2 ? 16 : -16), oy + (2 - d.p) * cs + cs / 2 + 8, 30 + (done && i === 2 ? Math.sin(t * 6) * 4 : 0));
           });
@@ -332,7 +332,7 @@ export const NEW_ENCOUNTERS = [
           rr(ctx, 10, 322, 540, 26, 13, '#0001');
           rr(ctx, 10, 322, Math.min(540, 540 * c / 300), 26, 13, over ? '#e53935' : '#ffb300');
           ctx.fillStyle = '#333'; ctx.fillRect(10 + 540 * BUDGET / 300, 318, 3, 34);
-          txt(ctx, `Coût ${c} pièces · budget ${BUDGET}`, w / 2, 335, 13, '#222', 'center', '800');
+          txt(ctx, `Coût ${c} pièces · budget ${BUDGET}`, 252, 335, 13, '#222', 'center', '800');
         },
       };
     },

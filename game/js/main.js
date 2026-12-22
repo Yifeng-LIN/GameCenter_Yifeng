@@ -629,9 +629,10 @@ function frame() {
   updateConfetti(dt);
   S.forEach((s) => { const d = Math.hypot(s.anchor.x - camera.position.x, s.anchor.z - camera.position.z); s.npc.visible = d < 85; s.props.visible = d < 125; });
   updateFlora(camera); grass.update(camera, ducks);
-  R.render();
+  if (game.state !== 'panel' || !(frameN++ % 10)) R.render(); // pendant une énigme, toute la puissance va à la table 3D
 }
 
+let frameN = 0;
 // ---------- 小地图 ----------
 const mm = $('minimap'), mctx = mm.getContext('2d');
 function drawMinimap() {

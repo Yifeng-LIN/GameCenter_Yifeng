@@ -259,6 +259,11 @@ body.touch.turnok #turnPhone{display:none!important}
   #hud{flex-wrap:wrap;justify-content:flex-end}
   body.touch #minimap{top:auto;bottom:190px;right:10px;width:96px;height:96px}
 }
+/* téléphone : le jeu et ses boutons seulement ; l’histoire et l’aide s’ouvrent en touchant ❓ */
+body.clean #pnpc,body.clean #pgoal,body.clean #ptech,body.clean #psay,body.clean #pstatus.start{display:none}
+body.clean .ph{flex-wrap:nowrap;gap:8px;padding-bottom:4px}body.clean #ptitle{line-height:1.15}body.clean #picon{flex:none}
+body.clean #pexpBtn,body.clean #pclose{font-size:0;width:44px;height:40px;padding:0;flex:none}body.clean #pexpBtn::before{content:'❓';font-size:20px}body.clean #pclose::before{content:'✕';font-size:20px}
+@media (max-height:520px){body.clean #panel{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;grid-template-areas:"ph ph" "cv ctl" "cv st"}body.clean #pcanvas{height:calc(100vh - 68px);height:calc(100dvh - 68px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>

@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><title>…</title><script type="importmap">{"imports":{"three":"/lib/three.module.js","three/addons/":"/lib/addons/"}}</script>
+<script type="module">
+// Photographie les modèles 3D du jeu sur fond transparent : ce sont les jouets posés sur la table des énigmes.
+import * as THREE from 'three';
+import { loadKit, place, material } from '/js/gfx/flora.js'; import '/js/gfx/town.js';
+import { loadHabitants, makeNPC } from '/js/npc.js'; import { loadDuck, Duck } from '/js/duck.js'; import { U } from '/js/gfx/shared.js';
+const S = 192, R = 640, r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(R, R); r.setClearColor(0, 0); r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.05;
+await Promise.all([loadKit('nature', 'ville', 'lieux', 'faune'), loadHabitants(), loadDuck()]); U.uWind.value = 0; U.uFogP.value.set(0, 0, 1e6, 0);
+const sc = new THREE.Scene(), es = new THREE.Scene(); es.background = new THREE.Color(0xc8d2de); sc.environment = new THREE.PMREMGenerator(r).fromScene(es).texture; sc.environmentIntensity = 0.75;
+const sun = new THREE.DirectionalLight(0xfff4e4, 2.3); sun.position.set(-3, 5, 6); sc.add(sun, new THREE.HemisphereLight(0xffffff, 0xa8a08c, 1.3));
+const fog = new THREE.FogExp2(0xffffff, 0); // les feuilles en ont besoin pour leur lumière
+const teinte = (k, c) => { const m = material(k), n = m.clone(); n.onBeforeCompile = m.onBeforeCompile; n.customProgramCacheKey = m.customProgramCacheKey; n.color.set(c); return n; };
+const cam = new THREE.PerspectiveCamera(16, 1, 0.1, 500);
+// nom : [origine, orientation, hauteur de la caméra, emoji remplacés]
+const T = {
+  loup: ['t:wolf', .35, .12, '🐺'], renard: ['t:fox', .35, .12, '🦊'], ours: ['t:bear2', .3, .12, '🐻'], lynx: ['t:lynx', .3, .12, '🐱'], blaireau: ['t:badger', .3, .12, '🦡'], sanglier: ['t:boar', .4, .12, '🐗'], lapin: ['t:rabbit2', .3, .12, '🐰🐇'], cerf: ['t:deer2', .35, .12, '🦌'],
+  abeille: ['t:bee', .4, .15, '🐝'], dauphin: ['t:dolphin', .7, .12, '🐬'], crabe: ['h:crab', .2, .15, '🦀'], phoque: ['t:seal2', .4, .12, '🦭'], mouette: ['t:gull', .5, .12, '🐦'], pieuvre: ['h:octopus', .3, .1, '🐙'],
+  mouton: ['mouton', .9, .22, '🐑'], chien: ['chienberger', .9, .2, '🐕'], tortue: ['tortue', .9, .45, '🐢'], baleine: ['baleine', 1.2, .2, '🐋'], hippocampe: ['hippocampe', 1.2, .1, '🦄'], requin: ['requin', 1.2, .15, '🦈'], poisson: ['menuise', 1.35, .1, '🐟', { peau: 0x6db4ea }], clown: ['poisson1', 1.35, .1, '🐠'],
+  huitre: ['coquille', .3, .6, '🦪'], corail: ['corail1', .3, .2, '🪸', { corail: 0xff7f8f }], chene: ['chene1', .3, .12, '🌳'], sapin: ['sapin1', .3, .12, '🌲'], champignon: ['champi1', .3, .2, '🍄'], roche: ['roche1', .5, .3, '🪨'], fougere: ['fougere', .3, .5, '🌿'], pousse: ['pousse', .4, .3, '🌱'], riz: ['riz', .4, .2, '🌾'], fleur: ['fleur', .4, .4, '🌸🌼'],
+  pomme: ['pomme', .3, .25, '🍎'], robot: ['d:', .5, .12, '🤖'], panier: ['panier', .5, .35, '🧺'], colis: ['colis', .6, .35, '📦'], phare: ['phare', .4, .12, '🗼'], hopital: ['hopital', .5, .3, '🏥'], maison: ['maison1', .6, .25, '🏠', { tuile: 0xd9714e }], ferme: ['maison2', .6, .25, '🏡', { tuile: 0x9c5a48 }], village: ['colombage', .6, .25, '🏘', { tuile: 0xc9663f }], ecole: ['mairie', .5, .25, '🏫'], cabane: ['cabane', .6, .25, '🛖🏚'], tente: ['tente', .6, .3, '⛺'],
+  chalutier: ['chalutier', 1.1, .2, '🚢⛴'], barque: ['barque', 1.1, .4, '🛶🚤'], microscope: ['microscope', .8, .15, '🔬'], camera: ['camera', .6, .15, '📷'], buches: ['buches', .6, .3, '🪵'], tonneau: ['tonneau', .3, .3, '🛢'], banc: ['banc', .5, .3, '🪑'], fioles: ['fioles', .3, .2, '🧪'], pont: ['pontfer', .5, .3, '🌉'], plongeur: ['plongeur', .4, .15, '🤿'], camion: ['camion', .9, .25, '🚒'], ambulance: ['ambulance', .9, .25, '🚑'], anemone: ['anemone', .3, .3, '🪼', { corail: 0xf0a0d8 }],
+};
+const names = Object.keys(T), cols = 8, c = document.createElement('canvas'); c.width = cols * S; c.height = Math.ceil(names.length / cols) * S; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; const map = {};
+await new Promise((z) => setTimeout(z, 1500));
+const shoot = (n, i) => {
+  const [src, ry, up, , tint] = T[n], g = new THREE.Group(); sc.add(g); let o;
+  if (src === 'd:') { const d = new Duck({ shell: 0x4fa9ea, beak: 0xffb21a, eye: 0xff7d1a, feet: 0xffb21a, sole: 0x2456c9, name: '' }); d.ring.visible = false; o = d.root; }
+  else if (src[1] === ':') { o = makeNPC(src.slice(2)); if (src[0] === 't') { const h = o.userData.head; h.traverse((q) => { if (q.isInstancedMesh) q.visible = false; }); o = h; o.position.set(0, 0, 0); } else o.traverse((q) => { if (q.isInstancedMesh) q.visible = false; }); }
+  else o = place(src, g, 0, 0, 0, { mats: Object.fromEntries(Object.entries(tint || {}).map(([k, c]) => [k, teinte(k, c)])) });
+  sc.fog = /^(chene|sapin|fougere)/.test(src) ? fog : null; g.add(o); g.rotation.y = ry; g.updateMatrixWorld(true);
+  const b = new THREE.Box3(), v = new THREE.Vector3(), M = new THREE.Vector3(), pts = []; g.traverse((m) => { if (!m.isMesh || !m.visible || m.isInstancedMesh || m.geometry.type === 'RingGeometry') return; const p = m.geometry.attributes.position, st = Math.max(1, p.count / 900 | 0); for (let k = 0; k < p.count; k += st) { v.fromBufferAttribute(p, k).applyMatrix4(m.matrixWorld); pts.push(v.clone()); b.expandByPoint(v); } }); b.getCenter(M);
+  // cadrage serré : on projette les points et on ajuste
+  const dir = new THREE.Vector3(0, Math.sin(up * 1.2), Math.cos(up * 1.2)), rx = new THREE.Vector3(1, 0, 0), uy = new THREE.Vector3().crossVectors(dir, rx); let a = [1e9, -1e9, 1e9, -1e9];
+  for (const p of pts) { const q = p.clone().sub(M), X = q.dot(rx), Y = q.dot(uy); a = [Math.min(a[0], X), Math.max(a[1], X), Math.min(a[2], Y), Math.max(a[3], Y)]; }
+  M.addScaledVector(rx, (a[0] + a[1]) / 2).addScaledVector(uy, (a[2] + a[3]) / 2); const D = Math.max(a[1] - a[0], a[3] - a[2]) / 2 * 1.12 / Math.tan(8 * Math.PI / 180) + b.getSize(v).z / 2;
+  cam.position.copy(M).addScaledVector(dir, D); cam.near = D / 20; cam.far = D * 4; cam.updateProjectionMatrix(); cam.lookAt(M);  r.render(sc, cam); if (i !== undefined) x.drawImage(r.domElement, i % cols * S, Math.floor(i / cols) * S, S, S); sc.remove(g);
+};
+names.forEach((n) => shoot(n)); await new Promise((z) => setTimeout(z, 2500)); // premier passage : charge les textures
+names.forEach((n, i) => { shoot(n, i); for (const e of T[n][3]) map[e] = n; });
+window.J = { size: S, cols, names, map }; window.C = c; document.title = 'ok';
+</script>

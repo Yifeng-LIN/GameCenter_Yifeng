@@ -4,6 +4,7 @@ import { players } from './input.js';
 import { sfx, say, stopSay } from './audio.js';
 import { EXPLAIN } from './explain.js';
 import { TXT_MIN } from './encounters.js';
+import { Table3D, loadJouets } from './table3d.js';
 // typographie française : espace insécable avant ! ? : ; » et après «
 const fr = (t) => String(t).replace(/ ([!?:;»])/g, '\u202f$1').replace(/« /g, '«\u202f');
 
@@ -15,6 +16,7 @@ export class Panel {
     this.el = $('panel');
     this.canvas = $('pcanvas');
     this.ctx = this.canvas.getContext('2d');
+    this.table = null; // la table 3D, créée à la première énigme
     this.ctrlEl = $('pcontrols');
     this.open = false;
     this.inst = null;
@@ -51,7 +53,7 @@ export class Panel {
       win: (msg) => this.win(msg),
     };
     this.inst = def.create(api);
-    api.status(this.inst.startStatus || '↑↓ pour choisir, ←→ pour régler, A / Espace pour valider', '');
+    api.status(this.inst.startStatus || '↑↓ pour choisir, ←→ pour régler, A / Espace pour valider', 'start');
     this.render();
     this.el.classList.add('show');
     this.open = true;
@@ -59,11 +61,17 @@ export class Panel {
     say(def.npc + ' dit : ' + def.intro);
     // première visite : on explique d’abord avec des mots simples
     this.exp = -1; $('pexp').classList.remove('show');
-    if (!replay && (EXPLAIN[def.id] || def.explain)) setTimeout(() => { if (this.open && this.def === def) this.showExplain(0, true); }, 50);
+    if (!replay && this.steps()) setTimeout(() => { if (this.open && this.def === def) this.showExplain(0, true); }, 50);
+  }
+
+  // sur téléphone, l’histoire et le but passent dans l’explication qui s’ouvre avec ❓
+  steps() {
+    const d = this.def, st = d && (EXPLAIN[d.id] || d.explain); if (!d || !document.body.classList.contains('clean')) return st;
+    return [[d.icon, `${d.npc} : ${d.intro}`], ...(st || []), ['🎯', d.goal]];
   }
 
   showExplain(i, quiet) {
-    const st = this.def && (EXPLAIN[this.def.id] || this.def.explain); if (!st) return;
+    const st = this.steps(); if (!st) return;
     this.exp = Math.max(0, Math.min(st.length - 1, i));
     const [e, t] = st[this.exp];
     $('pexpN').textContent = `étape ${this.exp + 1} / ${st.length}`;
@@ -79,7 +87,7 @@ export class Panel {
   }
 
   expStep(d) {
-    const st = this.def && (EXPLAIN[this.def.id] || this.def.explain); if (!st || this.exp < 0) return;
+    const st = this.steps(); if (!st || this.exp < 0) return;
     if (this.exp + d >= st.length) { this.hideExplain(); return; }
     if (this.exp + d < 0) return;
     this.showExplain(this.exp + d);
@@ -247,13 +255,17 @@ export class Panel {
     if (!this.open) return;
     this.updateLabels();
     const ctx = this.ctx;
-    ctx.save();
-    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    // taille réelle à l’écran : au moins ~12 px CSS pour tout texte du dessin
+    if (this.table === null) { loadJouets().then(() => { if (this.table) this.table.key = ''; }); try { this.table = new Table3D(); } catch (e) { console.warn('table 3D', e); this.table = false; } }
+    // taille réelle à l’écran : dessin net, et au moins ~12 px CSS pour tout texte
     const cw = this.canvas.clientWidth, ch = this.canvas.clientHeight;
-    if (cw && ch) { const sc = Math.min(cw / this.canvas.width, ch / this.canvas.height); TXT_MIN.v = Math.min(19, Math.max(11.5, 12 / sc)); }
-    if (this.inst && this.inst.draw) this.inst.draw(ctx, this.canvas.width, this.canvas.height, this.t);
-    ctx.restore();
+    if (cw && ch) {
+      const sc = Math.min(cw / 560, ch / 360), px = Math.round(560 * Math.min(2.6, Math.max(1, Math.ceil(sc * Math.min(2, devicePixelRatio || 1) * 4) / 4)));
+      TXT_MIN.v = Math.min(19, Math.max(11.5, 12 / sc)); if (this.canvas.width !== px) { this.canvas.width = px; this.canvas.height = Math.round(px * 360 / 560); }
+    }
+    const T = this.table && !this.table.lost ? this.table : null;
+    if (!this.inst || !this.inst.draw) return;
+    if (T) { T.begin(); this.inst.draw(T.ctx, 560, 360, this.t); T.end(ctx, dt); }
+    else { const k = this.canvas.width / 560; ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, 560, 360); this.inst.draw(ctx, 560, 360, this.t); ctx.setTransform(1, 0, 0, 1, 0, 0); }
   }
 
   ownerHint(c) {

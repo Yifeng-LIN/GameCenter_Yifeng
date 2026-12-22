@@ -120,10 +120,11 @@ function drawGrid(ctx, grid, ox, oy, cs, theme) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const c = grid[y][x];
     const px = ox + x * cs, py = oy + y * cs;
-    rr(ctx, px + 2, py + 2, cs - 4, cs - 4, 8, c === '#' ? theme.wall : c === 'R' ? '#c9a27e' : theme.floor, '#0001', 1);
+    ctx.relief = c === '#' && theme.wallE === '🧱' ? 20 : c === '#' ? 9 : 0; // sur la table 3D, les murs sont hauts
+    rr(ctx, px + 2, py + 2, cs - 4, cs - 4, 8, c === '#' ? theme.wall : c === 'R' ? '#c9a27e' : theme.floor, '#0001', 1); ctx.relief = 0;
     if (c === 'G') emoji(ctx, theme.goal, px + cs / 2, py + cs / 2, cs * 0.6);
-    if (c === 'R') emoji(ctx, '🪨', px + cs / 2, py + cs / 2, cs * 0.5);
-    if (c === '#') emoji(ctx, theme.wallE, px + cs / 2, py + cs / 2, cs * 0.5);
+    if (c === 'R') emoji(ctx, '🪨', px + cs / 2, py + cs / 2, cs * 0.6);
+    if (c === '#') emoji(ctx, theme.wallE, px + cs / 2, py + cs / 2 - (theme.wallE === '🌲' ? cs * 0.14 : 0), cs * (theme.wallE === '🌲' ? 0.86 : 0.6));
     if (c === 'S') txt(ctx, 'Départ', px + cs / 2, py + cs - 10, 10, '#667');
   }
 }
@@ -254,7 +255,7 @@ export const ENCOUNTERS = [
           });
           const pv = k * 5 + b;
           circle(ctx, P.X(5), P.Y(Math.max(0, Math.min(14, pv))), 8, '#ffffff', '#4d96ff', 3);
-          txt(ctx, 'Prévision jour 5 :' + pv.toFixed(1) + ' paniers', P.X(5), P.Y(Math.max(0, Math.min(14, pv))) - 18, 13, '#2456b8');
+          txt(ctx, 'Jour 5 : ' + pv.toFixed(1).replace('.', ',') + ' paniers', P.X(5) - 14, P.Y(Math.max(0, Math.min(14, pv))) - 18, 13, '#2456b8');
         },
       };
     },
@@ -517,12 +518,12 @@ export const ENCOUNTERS = [
         draw(ctx, w, h, t) {
           bg(ctx, w, h, step === 2 ? '#e8ffe0' : '#fff3d6', step === 2 ? '#c9f2b0' : '#f2dcae');
           // 仙人掌 DNA
-          txt(ctx, '🌵 ADN du cactus', 20, 24, 14, '#553', 'left');
+          txt(ctx, '🌵 ADN du cactus', 20, 15, 14, '#553', 'left');
           cactus.forEach((c, i) => {
             const x = 30 + i * 125, y = 40;
             const hide = step > 0 && i === 1;
             const lift = step === 0 && i === gi ? -6 : 0;
-            if (!hide) { rr(ctx, x, y + lift, 115, 40, 8, c[2], i === gi && step === 0 ? '#ff3d7f' : '#0002', i === gi && step === 0 ? 4 : 2); txt(ctx, c[0] + c[1], x + 57, y + 20 + lift, 13, '#fff', 'center', '800'); }
+            if (!hide) { rr(ctx, x, y + lift, 115, 40, 8, c[2], i === gi && step === 0 ? '#ff3d7f' : '#0002', i === gi && step === 0 ? 4 : 2); txt(ctx, c[0] + ' ' + c[1], x + 57, y + 20 + lift, 13, '#fff', 'center', '800'); }
             else rr(ctx, x, y, 115, 40, 8, null, '#0003', 2);
           });
           // 水稻 DNA
@@ -807,7 +808,7 @@ export const ENCOUNTERS = [
             const right = (fwd(x, y).o > 0.5 ? 1 : 0) === l;
             circle(ctx, px, py, 5, l ? '#e53935' : '#2e7d32', right ? '#fff' : '#000', right ? 1.5 : 3);
           });
-          txt(ctx, 'Taille de l’ombre →', box.x + box.s / 2, box.y + box.s + 14, 11, '#556');
+          txt(ctx, 'Taille de l’ombre →', box.x + box.s / 2, box.y + box.s + 11, 11, '#556');
           // 网络结构
           const nx = 350;
           txt(ctx, 'Structure du réseau', nx + 90, 30, 13, '#334');
@@ -822,7 +823,7 @@ export const ENCOUNTERS = [
           bar(ctx, nx, 288, 180, 10, acc, acc >= 0.95 ? '#36b37e' : '#7a5cff');
           line(ctx, nx + 180 * 0.95, 284, nx + 180 * 0.95, 302, '#e55', 2);
           if (losses.length > 1) { const mx = Math.max(...losses); ctx.strokeStyle = '#ff5d5d'; ctx.lineWidth = 2; ctx.beginPath(); losses.forEach((v, i) => { const x = nx + i / 200 * 180, y = 345 - v / mx * 30; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); txt(ctx, 'Erreur (plus c’est bas, mieux c’est)', nx + 90, 352, 10, '#a55'); }
-          circle(ctx, 30, 340, 5, '#e53935'); txt(ctx, 'Pneumonie', 40, 340, 11, '#334', 'left'); circle(ctx, 90, 340, 5, '#2e7d32'); txt(ctx, 'En forme', 100, 340, 11, '#334', 'left');
+          circle(ctx, 30, 344, 5, '#e53935'); txt(ctx, 'Pneumonie', 40, 344, 11, '#334', 'left'); circle(ctx, 120, 344, 5, '#2e7d32'); txt(ctx, 'En forme', 130, 344, 11, '#334', 'left');
         },
       };
     },
@@ -873,7 +874,7 @@ export const ENCOUNTERS = [
             }
             ctx.fillStyle = '#7a5cff22'; ctx.fillRect(P.X(0), P.Y(100), P.X(daysOpt[di]) - P.X(0), P.Y(0) - P.Y(100));
           }
-          txt(ctx, '🦠 Mauvaises bactéries', 380, 40, 13, '#e53935', 'left'); txt(ctx, '💚 Bonnes cellules', 380, 62, 13, '#2e7d32', 'left'); txt(ctx, 'Violet = jours de traitement', 380, 84, 12, '#7a5cff', 'left');
+          txt(ctx, '🦠 Mauvaises bactéries', 380, 40, 13, '#e53935', 'left'); txt(ctx, '💚 Bonnes cellules', 380, 62, 13, '#2e7d32', 'left'); txt(ctx, 'Violet = traitement', 392, 84, 12, '#7a5cff', 'left');
           // 细胞小动画
           for (let i = 0; i < 12; i++) {
             const bad = res ? (res.tr[Math.min(13, Math.floor(anim * 8))][0] > i * 6) : i < 6;
