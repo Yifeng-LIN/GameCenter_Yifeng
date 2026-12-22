@@ -235,6 +235,8 @@ for f in feats:
             ox, oy = c[0]; X, Y = (ox - CE), (CN - oy)
             # plans dans le repère du jeu relatif au premier coin : h = a·x + b·z + c (unités du jeu)
             P2 = [[round(a * 1000), round(-b * 1000), round((a * ox + b * oy + k) * S * 100)] for a, b, k in pls]
+            hm = sum(max(1, min(u * x + v * y + w for u, v, w in pls)) for x, y in c) / len(c)     # arbre au-dessus d’une remise : on garde la hauteur de l’IGN
+            if p.area < 150 and fa != 6 and hm > 1.7 * ht and hm - ht > 3.5: P2 = [[round(v * ht / hm) for v in q2] for q2 in P2]
             B.append([dm((X * S, Y * S)), [v for x, y in c[1:] for v in dm(((x - ox) * S, (oy - y) * S))], round((base - ALT0) * S * 10), P2, fa, [int(v) for v in rgb], {'plat': 0, 'pente': 1, 'croupe': 2}[kind]])
 print('bâtiments', len(B), stat, flush=True)
 P_bat = [Polygon([(CE + b[0][0] / 10 / S, CN - b[0][1] / 10 / S)] + [(CE + (b[0][0] + b[1][i]) / 10 / S, CN - (b[0][1] + b[1][i + 1]) / 10 / S) for i in range(0, len(b[1]), 2)]).buffer(0) for b in B]

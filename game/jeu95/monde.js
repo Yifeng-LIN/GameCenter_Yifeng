@@ -91,7 +91,7 @@ export async function construit(scene, R, [D, relief, solI, teinte, tf], pause, 
   W.route = (x, z) => { let bd = 1e9, r = { x, z, a: 0 }; for (const [, , a] of D.axes) for (let i = 0; i + 3 < a.length; i += 2) { const d = Math.hypot(a[i] / 10 - x, a[i + 1] / 10 - z); if (d < bd && Math.abs(a[i] / 10) < W.lx - 20 && Math.abs(a[i + 1] / 10) < W.lz - 20) { bd = d; r = { x: a[i] / 10, z: a[i + 1] / 10, a: Math.atan2(a[i + 2] - a[i], a[i + 3] - a[i + 1]) }; } } return r; };
   // endroit libre le plus proche (pour poser un kart sans jamais le coincer)
   W.place = (x, z, r = 1.9) => { for (let d = 0; d < 60; d += 1.2) for (let a = 0; a < 6.28; a += d ? 1.2 / d : 7) { const X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; if (W.mur.libre(X, Z, r)) return { x: X, z: Z }; } return { x, z }; };
-  W.maj = (cam, fr) => { W.relief.maj(cam); sol.maj(cam, fr); S.maj(cam, fr); for (const m of W.carres) { const s = m.geometry.boundingSphere; m.visible = s.center.distanceTo(cam.position) < 1500 + s.radius; } };
+  W.maj = (cam, fr) => { W.relief.maj(cam); W.ecole?.maj(cam); sol.maj(cam, fr); S.maj(cam, fr); for (const m of W.carres) { const s = m.geometry.boundingSphere; m.visible = s.center.distanceTo(cam.position) < 1500 + s.radius; } };
   return W;
 }
 
