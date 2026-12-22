@@ -241,7 +241,7 @@ export function buildWorld(root, R) {
   {
     // bulle-ascenseur qui descend au fond de la mer
     const lift = new THREE.Group(); lift.position.set(CITY_LIFT.x, 0, CITY_LIFT.z); scene.add(lift);
-    const glassM = new THREE.MeshPhysicalMaterial({ color: 0xcff6ff, roughness: 0.05, transmission: 0.7, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
+    const glassM = new THREE.MeshPhysicalMaterial({ color: 0xcff6ff, roughness: 0.05, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
     mesh(G.cyl, new THREE.MeshStandardMaterial({ color: 0x546e7a, metalness: 0.7, roughness: 0.3 }), 0, 0.3, 0, 4.5, 0.6, 4.5, lift);
     const cab = mesh(G.sph, glassM, 0, 2.8, 0, 3, 2.6, 3, lift); cab.castShadow = false;
     mesh(G.tor, new THREE.MeshStandardMaterial({ color: 0xffca28, metalness: 0.5, roughness: 0.4 }), 0, 2.8, 0, 3, 3, 3, lift).rotation.x = Math.PI / 2;

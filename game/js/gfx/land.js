@@ -1,7 +1,7 @@
 // Le terrain : collines, berges, plage, montagnes au loin, et la mer d’herbe qui suit le joueur.
 // Un seul champ de données (altitude, place libre, prairie, couleur) sert au sol, à l’herbe, à l’eau et aux objets.
 import * as THREE from 'three';
-import { U, share, tex, noise, fbm, smooth, lerp, rng } from './shared.js';
+import { U, share, ombreSommet, tex, noise, fbm, smooth, lerp, rng } from './shared.js';
 
 export class Land {
   // o = { cx, cz, half, step, far, roads:[pts], keep:[[x,z,r]], roadW, height(x,z,clear), color(x,z,h,slope,clear,out), grass(x,z,clear) → place pour l’herbe }
@@ -139,7 +139,7 @@ export class Grass {
     g.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 4)); g.instanceCount = N;
     const own = { uS: { value: S }, uTall: { value: 1 } };
     mat.defines = { NO_FADE: 1 }; mat.onBeforeCompile = (sh) => {
-      share(sh, this.u); Object.assign(sh.uniforms, own);
+      share(sh, this.u); Object.assign(sh.uniforms, own); ombreSommet(sh);
       sh.vertexShader = GV + '\n' + sh.vertexShader.replace('#include <begin_vertex>', `
         vec2 w = aOff.xy * uS; w += uS * floor((uC.xz - w) / uS + .5); vec2 uv0 = (w - uBox.xy) * uBox.z; vec4 f = texture2D(tField, uv0);
         float rnd = aOff.z, t = aB.x; vec3 base = texture2D(tLand, uv0).rgb; float dc = length(w - uC.xz);

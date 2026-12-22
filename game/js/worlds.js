@@ -224,7 +224,7 @@ export function buildForest(scene, W) {
 // petit sous-marin jaune
 export function makeSub() {
   const g = new THREE.Group();
-  const y = mat(0xffca28, null, { rough: 0.35, metal: 0.2 }), d = mat(0x37474f, null, { metal: 0.6, rough: 0.3 }), glass = new THREE.MeshPhysicalMaterial({ color: 0x9be7ff, roughness: 0.05, transmission: 0.6, transparent: true, opacity: 0.7 });
+  const y = mat(0xffca28, null, { rough: 0.35, metal: 0.2 }), d = mat(0x37474f, null, { metal: 0.6, rough: 0.3 }), glass = new THREE.MeshPhysicalMaterial({ color: 0x9be7ff, roughness: 0.05, transparent: true, opacity: 0.7 });
   mesh(G.sph, y, 0, 1.6, 0, 2.2, 1.6, 4, g);
   mesh(G.rbox, y, 0, 3.4, 0.4, 1.4, 1.2, 1.8, g);
   mesh(G.cyl, d, 0, 4.6, 0.8, 0.12, 1.6, 0.12, g); mesh(G.cyl, d, 0, 5.3, 1.1, 0.12, 0.7, 0.12, g).rotation.x = Math.PI / 2;
@@ -267,7 +267,7 @@ export function buildOcean(scene, W) {
   colliders.push({ x: cx - 126, z: cz - 118, r: 4 });
   anim.push(() => { sub.userData.prop.rotation.z += 0.05; });
   const lift = new THREE.Group(); lift.position.set(cx + 86, 0, cz + 108); scene.add(lift);
-  const glassM = new THREE.MeshPhysicalMaterial({ color: 0xcff6ff, roughness: 0.05, transmission: 0.7, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
+  const glassM = new THREE.MeshPhysicalMaterial({ color: 0xcff6ff, roughness: 0.05, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
   mesh(G.cyl, mat(0x546e7a, null, { metal: 0.7, rough: 0.3 }), 0, 0.3, 0, 4.5, 0.6, 4.5, lift);
   mesh(new THREE.CylinderGeometry(4, 4, 48, 32, 1, true), glassM, 0, 24, 0, 1, 1, 1, lift).castShadow = false;
   const cab = new THREE.Group(); lift.add(cab);
