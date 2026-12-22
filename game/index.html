@@ -46,7 +46,9 @@ h2{margin:34px 0 14px;font-size:24px}
 const $ = (id) => document.getElementById(id);
 let mondes = {}; try { mondes = JSON.parse(localStorage.getItem('duckcity.mondes') || '{}') || {}; } catch (e) { /* rien */ }
 const n = (k, t) => (mondes[k] ? `⭐ ${mondes[k]} / ${t}` : '');
+let vac = ''; try { const m = Object.values((JSON.parse(localStorage.getItem('vacances.save') || '{}') || {}).med || {}).length; if (m) vac = `🏅 ${m} / 4`; } catch (e) { /* rien */ }
 const JEUX = [
+  { t: 'La Base de Vacances', d: 'Descends la piste à ski, fais la course en 4x4, file en bateau et vole en tyrolienne', img: 'vacances', url: 'vacances/', p: vac, w: 1 },
   { t: 'La Cité des Canetons', d: '19 énigmes : apprendre à marcher à un chien-robot, trier, soigner', img: 'ville', url: 'cite.html?world=city&go', p: n('city', 19), w: 1 },
   { t: 'Le Monde sous-marin', d: '20 énigmes au fond de la mer : tortues, coraux, baleines', img: 'mer', url: 'cite.html?world=ocean&go', p: n('ocean', 20), w: 1 },
   { t: 'La Grande Forêt', d: '20 énigmes : feux, traces, abeilles', img: 'foret', url: 'cite.html?world=forest&go', p: n('forest', 20), w: 1 },
