@@ -261,6 +261,12 @@ body.touch.turnok #turnPhone{display:none!important}
   body.touch #minimap{top:auto;bottom:190px;right:10px;width:96px;height:96px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* téléphone couché : rien ne cache les canetons — étiquette tout en bas, touches repliées, message court en haut */
+@media (max-height:520px){
+  body.touch #guideTag{top:auto!important;bottom:8px!important;font-size:14px;padding:5px 12px;max-width:44vw;overflow:hidden;text-overflow:ellipsis}
+  body.touch #keyBar{top:auto!important;bottom:46px!important;font-size:13px;padding:5px 10px;max-width:46vw}
+  body.touch #toast{top:58px;font-size:14px;padding:7px 14px;max-width:46vw}
+}
 </style>
 </head>
 <body class="inmenu">
