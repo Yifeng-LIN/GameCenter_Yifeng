@@ -117,7 +117,7 @@ export function acro(J) {
   const vue = (o, dist = 13, haut = 5.5) => { J.camera.suit(v.copy(B.root.position), o.d, { dist, haut, regard: 2.4, avant: 6, vite: 5 }); son(0.15, 0); };
   return {
     point: () => sous !== 'fin' && ei >= 0 && { ei },
-    nom: 'Le Grand Parcours', voir: true, debut() { N = NIV[J.niv] ||= construit(J.niv); N.gr.visible = true; S = N.suite; ei = J.reprise ? J.reprise.ei - 1 : -1; J.temps = 0; J.E.pose(N.E); J.camera.saute = true; S.forEach((o) => { if (o.R) o.R.forEach((q, i) => { q.f = 0; if (o.type === 'filet') { q.t = i * 1.1 + 0.6; q.y = -50; } }); }); suivant(); if (J.niv) J.chrono = true; },
+    nom: 'Le Grand Parcours', voir: true, debut() { N = NIV[J.niv] ||= construit(J.niv); N.gr.visible = true; S = N.suite; ei = J.reprise ? J.reprise.ei - 1 : -1; J.temps = 0; J.E.pose(N.E); J.camera.saute = true; S.forEach((o) => { if (o.R) o.R.forEach((q, i) => { q.f = 0; if (o.type === 'filet') { q.t = i * 1.1 + 0.6; q.y = -50; } }); }); suivant(); if (J.niv || J.reprise) J.chrono = true; },
     arrete() { po.forEach((g) => { g.visible = false; }); cordes.visible = harnais.visible = false; W.nacelle.position.y = W.nacelle.bas; if (N) N.gr.visible = false; [B, C].forEach((d) => { d.model.position.y = 0; }); }, fin: { x: ACRO.fin.x, z: ACRO.fin.z - 6, yaw: 2 },
     maj(dt, t, I) { T += dt; maj[sous](dt, t, I); w.copy(B.root.position); w.y += 2.4; J.E.maj(dt, sous === 'fin' ? [] : [w], 2.5, (r) => J.gagne(r)); },
     _etat: () => ({ sous, ei, z, a, S }),
