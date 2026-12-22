@@ -2,7 +2,6 @@
 // 两位玩家各有一个光标（蓝框 / 黄框），可以同时操作不同的控件。
 import { players } from './input.js';
 import { sfx, say, stopSay } from './audio.js';
-import { EXPLAIN } from './explain.js';
 import { TXT_MIN, H } from './dessin.js';
 import { Table3D, loadJouets } from './table3d.js';
 // typographie française : espace insécable avant ! ? : ; » et après «
@@ -93,7 +92,7 @@ export class Panel {
 
   // sur téléphone, l’histoire et le but passent dans l’explication qui s’ouvre avec ❓
   steps() {
-    const d = this.def, st = d && (EXPLAIN[d.id] || d.explain); if (!d || !document.body.classList.contains('clean')) return st;
+    const d = this.def, st = d && d.explain; if (!d || !document.body.classList.contains('clean')) return st;
     return [[d.icon, `${d.npc} : ${d.intro}`], ...(st || []), ['🎯', d.goal]];
   }
 
