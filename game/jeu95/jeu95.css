@@ -72,3 +72,8 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 9px;border-radius:8px;backg
 @media (max-width:820px),(max-height:560px){.duo{grid-template-columns:1fr}#carte .grand{display:none}.duo .lieux{grid-template-columns:1fr 1fr}}
 @media (max-width:520px){.duo .lieux{grid-template-columns:1fr}#carte .grand{display:block}}
 @media (max-height:520px){.titre .c{max-width:43vw}.titre .c p{text-wrap:balance}}
+/* entrée : mot de passe */
+#porte{position:fixed;inset:0;z-index:50;background:#2b78c2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;font-size:20px;padding:20px;text-align:center}
+#porte b{font-size:clamp(34px,6vw,60px);font-weight:900;margin-bottom:8px}#porte small{font-size:17px;opacity:.9}#porte p{margin:0;min-height:26px;font-size:18px;font-weight:700}#porte a{color:#fff;font-size:17px}
+#porte input{font:inherit;font-size:22px;width:min(300px,76vw);padding:12px 16px;border:0;border-radius:14px;text-align:center;color:#12324f;background:#fff}
+#porte button{font:inherit;font-weight:800;font-size:22px;padding:12px 44px;border:0;border-radius:99px;background:var(--yel);color:#12324f;cursor:pointer}#porte button:disabled{opacity:.6}

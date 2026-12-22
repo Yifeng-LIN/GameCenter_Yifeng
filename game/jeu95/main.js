@@ -11,6 +11,7 @@ import { makeNPC } from '../js/npc.js';
 import { place } from '../js/gfx/flora.js';
 import { peinture } from './monde.js';
 import { reseau } from './guide.js';
+import { ouvre, entete } from './ecole.js';
 
 const $ = (id) => document.getElementById(id), V3 = THREE.Vector3, body = document.body;
 if (IS_TOUCH) body.classList.add('tactile');
@@ -18,7 +19,8 @@ body.classList.add('ecran');
 let sauve = { med: {}, temps: {}, etoiles: {}, cachees: [], fete: 0 }; try { sauve = { ...sauve, ...JSON.parse(localStorage.getItem('jeu95.save') || '{}') }; } catch (e) { /* première partie */ }
 const garde = () => { try { localStorage.setItem('jeu95.save', JSON.stringify(sauve)); } catch (e) { /* rien */ } };
 
-const G = await charge($('view'), (k) => { $('voile').querySelector('u').style.width = 6 + k * 90 + '%'; });
+const E = entete(await ouvre());
+const G = await charge($('view'), (k) => { $('voile').querySelector('u').style.width = 6 + k * 90 + '%'; }, E);
 const { W, R, camera, bleuet: B, citron: C, scene } = G;
 
 // ---------- caméra : suit le caneton ; la souris ou le doigt la tourne ----------
