@@ -37,11 +37,11 @@ export function entete(b) {
 // Retire de la carte les bâtiments, clôtures, arbres et voitures que le décor remplace
 export function degage(D, E) {
   // le long des rues relevées : couleurs vraies des maisons, clôtures à leur vraie place
-  const Q = E.rue; if (Q) { for (const i in Q.bat) D.bat[i][7] = Q.bat[i]; const L = [], d = (x, z) => Q.zones.some((P) => dans(P, x, z)) && !Q.trous.some((P) => dans(P, x, z)); for (let i = 0; i < D.clo.length; i += 6) if (!d((D.clo[i] + D.clo[i + 2]) / 20, (D.clo[i + 1] + D.clo[i + 3]) / 20)) L.push(...D.clo.slice(i, i + 6)); D.clo = L.concat(Q.clo); D.bui = D.bui.concat(Q.bui); }
+  const Q = E.rue; if (Q) { for (const i in Q.bat) D.bat[i][7] = Q.bat[i]; if (Q.ote) { const o = new Set(Q.ote); D.bat = D.bat.filter((b, i) => !o.has(i)); } const L = [], d = (x, z) => Q.zones.some((P) => dans(P, x, z)) && !Q.trous.some((P) => dans(P, x, z)); for (let i = 0; i < D.clo.length; i += 6) if (!d((D.clo[i] + D.clo[i + 2]) / 20, (D.clo[i + 1] + D.clo[i + 3]) / 20)) L.push(...D.clo.slice(i, i + 6)); D.clo = L.concat(Q.clo); D.bui = D.bui.concat(Q.bui); }
   D.bat = D.bat.filter(([o, rel]) => { let x = o[0], z = o[1], n = 1; for (let i = 0; i < rel.length; i += 2) { x += o[0] + rel[i]; z += o[1] + rel[i + 1]; n++; } return !E.dedans(x / n / 10, z / n / 10); });
   const C = []; for (let i = 0; i < D.clo.length; i += 6) if (!E.dedans((D.clo[i] + D.clo[i + 2]) / 20, (D.clo[i + 1] + D.clo[i + 3]) / 20)) C.push(...D.clo.slice(i, i + 6)); D.clo = C;
   const d = (x, z, r) => E.obs.some(([a, b, c, e, q, plein]) => { const u = c - a, v = e - b, l = u * u + v * v, t = l ? Math.min(1, Math.max(0, ((x - a) * u + (z - b) * v) / l)) : 0; return Math.hypot(x - a - u * t, z - b - v * t) < r + q; }) || E.pleins.some((P) => dans(P, x, z)) || E.libre.some(([a, b, q]) => Math.hypot(x - a, z - b) < q);
-  for (const [k, pas, r] of [['arb', 5, 0.9], ['bui', 3, 1.2]]) { const L = [], A = D[k]; for (let i = 0; i < A.length; i += pas) { const x = A[i] / 10, z = A[i + 1] / 10; if (!(E.dedans(x, z) && d(x, z, r))) L.push(...A.slice(i, i + pas)); } D[k] = L.concat(E[k].flat()); }
+  for (const [k, pas, r] of [['arb', 5, 0.9], ['bui', 3, 1.2]]) { const L = [], A = D[k]; for (let i = 0; i < A.length; i += pas) { const x = A[i] / 10, z = A[i + 1] / 10; if (!(E.dedans(x, z) && d(x, z, r)) && !Q?.sols?.some((P) => dans(P, x, z))) L.push(...A.slice(i, i + pas)); } D[k] = L.concat(E[k].flat()); }
   D.voi = D.voi.filter(([x, z]) => !(E.dedans(x / 10, z / 10) && d(x / 10, z / 10, 2.6))); D.lam = D.lam.filter(([x, z]) => !(E.dedans(x / 10, z / 10) && d(x / 10, z / 10, 0.8)));
 }
 
@@ -68,6 +68,9 @@ export async function pose(W, scene, E) {
     const q = new THREE.Mesh(g, mat); q.name = m.n; q.customDepthMaterial = ombre; q.castShadow = q.receiveShadow = true; q.position.set(m.a[0], m.z - 64, m.a[1]); q.updateMatrix(); q.matrixAutoUpdate = false; q.userData.seul = true; ec[m.n] = +(W.sol.at(...m.a) - m.z + 64).toFixed(2); G.add(q);
   }
   scene.add(G); W.ecole = { G, ec, E };
+  // clôtures et bâtiments lointains : inutile de les dessiner
+  for (const q of G.children) { q.geometry.computeBoundingSphere(); q.loin = q.geometry.boundingSphere.radius + (q.name[0] === 'q' ? 520 : 1000); }
+  W.ecole.maj = (c) => { for (const q of G.children) q.visible = Math.hypot(q.position.x - c.position.x, q.position.z - c.position.z) < q.loin; };
   for (const [x, z, X, Z, r, cam] of E.obs) { W.mur.ajoute(x, z, X, Z, r); if (cam) W.bat.ajoute(x, z, X, Z, r); }
   const T = E.etages.map(([x, z, X, Z, w, a, c]) => { const l = Math.hypot(X - x, Z - z); return { x, z, l, u: (X - x) / l, v: (Z - z) / l, w: w / 2, a: a - 64, c: c - 64 }; }), x0 = Math.min(...T.map((t) => t.x)) - 60, x1 = Math.max(...T.map((t) => t.x)) + 60, z0 = Math.min(...T.map((t) => t.z)) - 60, z1 = Math.max(...T.map((t) => t.z)) + 60, y = W.y;
   W.y = (x, z) => { let h = y(x, z); if (x < x0 || x > x1 || z < z0 || z > z1) return h; for (const t of T) { const a = x - t.x, c = z - t.z, s = a * t.u + c * t.v; if (s < 0 || s > t.l || Math.abs(a * t.v - c * t.u) > t.w) continue; h = Math.max(h, t.a + (t.c - t.a) * s / t.l); } return h; };
