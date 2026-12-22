@@ -237,8 +237,11 @@ export class Table3D {
   end(out, dt) {
     const L = this.look, k = Math.min(1, dt * 5); L.x += (L.tx - L.x) * k; L.y += (L.ty - L.y) * k;
     const oc = out.canvas, sc = oc.width / W;
-    const key = `${this.signature()}|${Math.round(L.x * 1.5)}|${Math.round(L.y * 1.5)}|${oc.width}|${this.bgc}`;
-    if (key !== this.key || this.imgList.length) { this.key = key; this.render(oc.width, oc.height); }
+    // netteté du relief selon la machine : les textes restent toujours nets
+    if (dt > 0 && dt < 0.5) { this.moy = (this.moy || 0.016) * 0.94 + dt * 0.06; this.tq = (this.tq || 0) + dt; if (this.tq > 0.8) { const q = this.q || 1; if (this.moy > 0.021 && q > 0.55) this.q = Math.max(0.55, q - 0.12); else if (this.moy < 0.0172 && q < 1 && this.tq > 6) this.q = Math.min(1, q + 0.06); if (this.q !== q) this.tq = 0; } }
+    const rw = Math.round(oc.width * (this.q || 1) / 8) * 8, rh = Math.round(rw * H / W);
+    const key = `${this.signature()}|${Math.round(L.x * 1.5)}|${Math.round(L.y * 1.5)}|${rw}|${this.bgc}`;
+    if (key !== this.key || this.imgList.length) { this.key = key; this.render(rw, rh); }
     out.setTransform(1, 0, 0, 1, 0, 0); out.drawImage(this.R.domElement, 0, 0, oc.width, oc.height);
     // voiles et textes, posés à la bonne hauteur
     const at = (x, y, z) => { const q = z / (DIST - z), cx = W / 2 + L.x, cy = H / 2 - L.y; return [x + (x - cx) * q, y + (y - cy) * q, 1 + q]; };
