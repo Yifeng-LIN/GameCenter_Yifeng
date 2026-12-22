@@ -1,9 +1,2 @@
-Démo « Le Potager de Bleuet » — origine des fichiers 3D
-- assets/jardin.glb : décor composé et exporté par Blender 5.3 (tools/demo/build_garden.py, sans écran)
-  à partir de modèles et textures CC0 de Poly Haven (https://polyhaven.com/license) :
-  planter_box_01, fern_02, shrub_03, flower_gazania, fir_sapling, painted_wooden_bench, watering_can_metal_01,
-  wooden_bucket_01, wooden_crate_01, barrel_03, rock_09, tree_stump_01, street_lamp_02, potted_plant_04,
-  textures leafy_grass et forest_ground_04.
-- assets/ciel.hdr : HDRI CC0 Poly Haven « kloofendal_48d_partly_cloudy_puresky » (1k).
-- assets/caneton.glb : modèle Microduck du projet, animé dans Blender (tools/demo/animate_duck.py).
-- assets/caneton_releve.glb : animation « GetUp » du Microduck faite dans Blender (Blender MCP) sur le PC.
+Le Potager de Bleuet : tous les modèles viennent du kit du jeu (tools/monde, Blender) ou sont dessinés par le code.
+Textures et ciel : Poly Haven (CC0).

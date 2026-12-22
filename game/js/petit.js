@@ -13,7 +13,7 @@ import { sfx, say, stopSay, settings, saveSettings, unlockAudio } from './audio.
 import { cameraControls, guideArrow, cleanScreen } from '../demo/camctl.js';
 
 const $ = (id) => document.getElementById(id);
-const fr = (t) => String(t).replace(/ ([!?:;»])/g, '\u202f$1').replace(/« /g, '«\u202f');
+const fr = (t) => String(t).replace(/ ([!?:;»])/g, '\u202f$1').replace(/« /g, '«\u202f').replace(/(\d) \/ (\d)/g, '$1\u202f/\u202f$2');
 const CSS = `#hud{align-items:center}#heure,#etoiles{flex:none}#goal{font-size:18px;max-width:min(680px,58vw);line-height:1.35}#heure{font-weight:900;font-size:20px;white-space:nowrap}#etoiles{white-space:nowrap;font-size:17px;letter-spacing:1px}
 #bulle{position:fixed;left:50%;bottom:18%;transform:translate(-50%,20px);max-width:min(720px,92vw);z-index:14;background:#fffdf7;border:4px solid #fff;border-radius:22px;box-shadow:0 12px 40px #0004;padding:14px 20px;font-size:20px;line-height:1.45;font-weight:700;opacity:0;transition:.25s;pointer-events:none}
 #bulle.show{opacity:1;transform:translate(-50%,0)}#bulle b{color:#5a3fd1}body.mouseui #touchui{display:none!important}#tBook,#tBack{display:none!important}
@@ -92,8 +92,8 @@ export async function petitMonde({ id, nom, k = 1, dist = 14, vise = 3.7, vitess
   G.etape = (n) => {
     G.n = n; etoiles(); ecrire({ n: n % G.etapes.length, max: Math.max(lire().max || 0, n), total: G.etapes.length }); const e = G.etapes[n]; if (!e) { G.cibles = []; G.termine(); return; }
     G.heure(e.h); G.but(e.but); if (G.onEtape) G.onEtape(n, e); const f = () => { sfx.good(); G.etape(n + 1); };
-    if (document.body.classList.contains('clean')) { const b = $('bulle'); b.innerHTML = fr(e.but); b.classList.add('show'); clearTimeout(tb); tb = setTimeout(() => b.classList.remove('show'), 4200); } // téléphone : le but s’affiche un instant, puis laisse la place à l’image
     if (e.debut) e.debut(f); if (e.pos) G.cibles = [{ pos: e.pos, label: e.label, act: () => { if (e.defi) G.defi(e.defi, () => { if (e.fin) e.fin(); f(); }); else e.act(f); } }];
+    if (document.body.classList.contains('clean')) { const b = $('bulle'); b.innerHTML = $('goal').innerHTML; b.classList.add('show'); clearTimeout(tb); tb = setTimeout(() => b.classList.remove('show'), 4200); } // téléphone : le but s’affiche un instant, puis laisse la place à l’image
   };
   G.termine = () => { G.etat = 'fin'; const o = G.texteFin(); $('fin').querySelector('h2').innerHTML = o.titre; $('fin').querySelector('.big').innerHTML = fr(o.html); $('fin').classList.add('show'); sfx.win(); say(o.voix || ''); };
   $('finGo').addEventListener('click', () => { ecrire({ n: 0 }); location.reload(); });
@@ -130,7 +130,7 @@ export async function petitMonde({ id, nom, k = 1, dist = 14, vise = 3.7, vitess
     for (const f of G.anim) f(dt, t); U.uTime.value = t;
     // but le plus proche, bulle d’action, flèche
     let bd = 4.6 * k; const vu = prox; prox = null; let but = null, md = 1e9; for (const c of G.cibles) { const d = Math.hypot(c.pos.x - D.pos.x, c.pos.z - D.pos.z), r = (c.r || 4.6) * k; if (d < r && d < bd + 9) { bd = d; prox = c; } if (d < md && !c.cache) { md = d; but = c; } }
-    if (!joue) prox = null; const pe = $('prompt'); pe.classList.toggle('show', !!prox); if (prox && prox !== vu) { pe.innerHTML = `${fr(prox.label)} ${IS_TOUCH ? '' : '<kbd>E</kbd>'}`; if (!vu) D.quack(); }
+    if (!joue) prox = null; const pe = $('prompt'); pe.classList.toggle('show', !!prox); if (prox && prox !== vu) { pe.innerHTML = `${fr(prox.label)} ${IS_TOUCH || prox.auto ? '' : '<kbd>E</kbd>'}`; if (!vu) D.quack(); }
     let g = but; if (g && G.passe) g = { ...g, pos: G.passe(D.pos, g.pos) || g.pos }; fleche.visible = balise.visible = joue && !!g && !cam.fp; guide.update(D.pos, joue ? g : null, dt, { fp: cam.fp, beaconH: 5.6 * k });
     if (g) { const an = Math.atan2(g.pos.x - D.pos.x, g.pos.z - D.pos.z), r = (3.4 + Math.sin(t * 5) * 0.3) * k, by = G.sol(g.pos.x, g.pos.z); fleche.visible = fleche.visible && Math.hypot(g.pos.x - D.pos.x, g.pos.z - D.pos.z) > 7 * k; fleche.position.set(D.pos.x + Math.sin(an) * r, D.pos.y + 0.22 * k, D.pos.z + Math.cos(an) * r); fleche.rotation.y = an; balise.position.set(g.pos.x, by, g.pos.z); cone.position.y = 7.4 + Math.sin(t * 3) * 0.4; cone.rotation.y = t * 1.5; rond.position.y = 0.2; rond.scale.setScalar(1 + Math.sin(t * 4) * 0.06); }
     if (joue && prox && pr('confirm')) prox.act();
