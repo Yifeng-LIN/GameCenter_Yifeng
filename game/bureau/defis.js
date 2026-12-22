@@ -1,0 +1,42 @@
+// Les défis de la journée au bureau : histoires et réglages (les règles sont dans js/action*.js).
+import { regression, risk, bandit } from '../js/action.js';
+import { courrier, culture, reseau } from '../js/action4.js';
+
+const M = (icon, title, npc, intro, explain, note) => ({ id: 'bu', icon, title, npc, intro, level: 0, explain, note });
+export const DEFIS = {
+  courrier: courrier({ meta: M('📧', 'Le courrier piégé', 'Mlle Clavier', 'Ma boîte déborde ! Des tricheurs envoient de faux messages pour voler nos mots de passe. Trie-les avec moi, le robot apprendra en te regardant.',
+    [['📧', 'Un message piège essaie de te presser, de te faire peur ou de t’offrir un cadeau impossible.'], ['🔍', 'Regarde qui écrit, et ce qu’on te demande : un mot de passe ? de l’argent ? cliquer vite ?'], ['🤖', 'Le robot compte les mots des pièges et ceux des vrais messages. Plus il voit d’exemples, mieux il devine.'], ['🎮', '']],
+    { title: 'Classification = ranger dans la bonne famille', text: 'Le robot n’a pas de règle écrite : il compare les mots de chaque message avec ceux que tu as triés. « Gagné » et « urgent » penchent vers le piège, « réunion » vers le vrai.', real: 'Le filtre anti-spam de toutes les boîtes mail fonctionne comme ça.' }),
+    bg: ['#eaf4ff', '#cfe3f7'], ok: '100 messages triés en quelques secondes, grâce à tes 8 exemples.', win: 'La boîte est propre et les mots de passe sont en sécurité ! 📧',
+    mails: [
+      { de: 'Super-Cadeaux', txt: 'GAGNÉ ! Un téléphone gratuit !|Clique vite ici !', piege: 1, mots: ['gagné', 'gratuit', 'clique'], why: 'un cadeau gratuit si on clique vite, ça n’existe pas.' },
+      { de: 'Mme Watt', txt: 'Réunion à 10 h devant|les panneaux solaires.', mots: ['réunion', 'solaires'] },
+      { de: 'B4nque-Sécurité', txt: 'URGENT : envoie ton mot de|passe ou compte bloqué !', piege: 1, mots: ['urgent', 'mot de passe', 'bloqué'], why: 'personne ne doit demander ton mot de passe.' },
+      { de: 'La cantine', txt: 'Au menu ce midi : soupe|de légumes et tarte.', mots: ['menu', 'midi'] },
+      { de: 'Dr Spiruline', txt: 'Mes algues ont faim.|Peux-tu passer au labo ?', mots: ['labo', 'algues'] },
+      { de: 'Prince Lointain', txt: 'Envoie 100 € et je te|rends un million !', piege: 1, mots: ['envoie', 'million'], why: 'on te demande de l’argent contre un trésor imaginaire.' },
+      { de: 'M. Volt', txt: 'Rapport du vent : tout|va bien, merci l’équipe.', mots: ['rapport', 'merci'] },
+      { de: 'Colis-Expresss', txt: 'Colis bloqué ! Clique vite|et paie 2 €.', piege: 1, mots: ['clique', 'bloqué', 'paie'], why: 'le nom est mal écrit, et on te presse de payer.' },
+      { de: 'Citron', txt: 'On joue au ballon ce soir|après la réunion ?', mots: ['réunion', 'ce soir'] },
+      { de: 'Aide-Ordi', txt: 'Virus détecté ! URGENT :|clique pour réparer !', piege: 1, mots: ['urgent', 'virus', 'clique'], why: 'il veut te faire peur pour que tu cliques.' }] }),
+  solaire: regression({ meta: M('☀️', 'Combien de soleil demain ?', 'Mme Watt', 'Demain, la météo annonce 8 heures de soleil. Combien d’électricité nos panneaux vont-ils produire ? J’ai mesuré trois jours.',
+    [['☀️', 'Chaque point est un jour mesuré : les heures de soleil, et l’électricité produite.'], ['📏', 'Les points sont presque alignés : une droite les résume très bien.'], ['🔮', 'On prolonge la droite pour deviner un jour qu’on n’a jamais vu.'], ['🎮', '']],
+    { title: 'Régression linéaire = la droite qui devine', text: 'La droite passe au plus près des mesures, puis on la prolonge. À 8 heures de soleil, elle annonce environ 80 kWh.', real: 'Les entreprises d’énergie prévoient chaque jour le soleil et le vent de demain.' }),
+    data: [[2, 21], [4, 39], [6, 62]], xmin: 0, xmax: 10, xstep: 2, ymin: 0, ymax: 110, xlab: 'heures de soleil', ylab: 'électricité (kWh)', unit: 'kWh', kmin: 0, kmax: 20, k0: 2, px: 8, pxlab: '8 heures', bg: ['#fff7e0', '#ffe3a8'], ok: '10 kWh de plus par heure de soleil : environ 80 kWh demain.', win: 'La prévision est envoyée : demain, 80 kWh de soleil ! ☀️' }),
+  algue: culture({ meta: M('🧫', 'L’algue qui mange la pollution', 'Dr Spiruline', 'Cette algue microscopique avale le gaz carbonique et fabrique de l’oxygène ! Mais quelle lumière et quelle chaleur préfère-t-elle ? Je n’ai que 9 flacons.',
+    [['🧫', 'Une cellule vivante a ses préférences : trop froid elle dort, trop chaud elle cuit.'], ['🗺️', 'L’ordinateur garde un « jumeau numérique » de la culture : une carte de ce qu’il croit.'], ['🤔', 'Il sait aussi où il ne sait pas ! La brume grise, c’est l’inconnu.'], ['🎮', '']],
+    { title: 'Biologie numérique = moins d’essais, plus d’idées', text: 'Tester toutes les combinaisons prendrait des mois. La carte de l’IA dit où chercher : un peu dans l’inconnu, puis là où c’est prometteur.', real: 'Les laboratoires cherchent ainsi de nouveaux médicaments, des enzymes et des aliments.' }),
+    essais: 9, cible: 88, seed: 21, bg: ['#e8f7ee', '#cdebd9'], ok: 'L’algue est au mieux de sa forme, avec quelques flacons seulement.', win: 'La grande cuve verdit et nettoie l’air du campus ! 🧫' }),
+  cantine: bandit({ meta: M('🍲', 'La meilleure file de la cantine', 'Chef Castor', 'Trois comptoirs, et tout le monde a faim ! Envoie le robot-serveur au comptoir qui remplit le plus d’assiettes. Mais ça change un peu à chaque fois…',
+    [['🍲', 'Au début, on ne sait pas quel comptoir est le plus rapide.'], ['🔎', 'Explorer : on essaie chaque comptoir plusieurs fois.'], ['🏆', 'Profiter : on retourne surtout au meilleur.'], ['🎮', '']],
+    { title: 'Explorer ou profiter ?', text: 'Si on reste au premier comptoir correct, on rate peut-être le meilleur. Si on essaie toujours tout, on perd du temps. Le bon mélange fait gagner.', real: 'Les applications choisissent ainsi la musique ou la vidéo à te proposer.' }),
+    arms: [{ n: 'Soupes', mean: 6 }, { n: 'Crêpes', mean: 4 }, { n: 'Salades', mean: 10 }], sd: 2, seed: 14, unit: 'assiettes', min: 10, robot: '🤖', bg: ['#8d4b2a', '#5d2f1a'], ok: 'Tu as goûté à tout, puis choisi.', win: 'Tout le monde a mangé à l’heure ! 🍲' }),
+  vent: risk({ meta: M('🌬️', 'Deux réparations avant l’orage', 'Mme Watt', 'Un orage arrive et je n’ai que deux équipes ! Que faut-il protéger en premier ? Pense à ce qui casse souvent… et à ce qui serait grave.',
+    [['🌬️', 'Certaines machines cassent souvent, mais ce n’est pas grave.'], ['🏥', 'D’autres cassent rarement, mais alors tout l’hôpital est dans le noir !'], ['✖️', 'Risque = combien de fois × à quel point c’est grave.'], ['🎮', '']],
+    { title: 'Risque = probabilité × gravité', text: 'Il ne suffit pas de demander « est-ce que ça va arriver ? ». Il faut aussi demander « et si ça arrive, qui est touché ? ».', real: 'Les ingénieurs choisissent ainsi l’ordre des réparations dans une centrale ou un avion.' }),
+    pick: 2, tool: { e: '🔧', name: 'équipes' }, bg: ['#dfeaf2', '#b9ccdb'], zones: [{ e: '🌬️', n: 'Éolienne A', p: 3, g: 1, why: 'grince souvent, 10 maisons' }, { e: '🏥', n: 'Éolienne B', p: 2, g: 3, why: 'elle alimente l’hôpital' }, { e: '💡', n: 'Lampadaires', p: 2, g: 1, why: 'une rue un peu sombre' }, { e: '🔌', n: 'Transformateur', p: 3, g: 2, why: 'il chauffe, tout un quartier' }, { e: '🏠', n: 'Éolienne C', p: 1, g: 2, why: 'toute neuve, 20 maisons' }, { e: '🖥️', n: 'Serveurs', p: 1, g: 3, why: 'bien protégés, très utiles' }],
+    ok: 'L’hôpital (2 × 3 = 6) et le transformateur (3 × 2 = 6) passaient avant tout.', win: 'L’orage est passé, et tout le monde a gardé la lumière ! 🌬️' }),
+  reseau: reseau({ meta: M('⚡', 'La pointe de 19 heures', 'M. Volt', 'Le soleil se couche, et tout le monde rentre : la lumière, le four, la télé… Il faut produire exactement ce que la ville consomme. Prends les commandes !',
+    [['⚡', 'L’électricité ne se garde pas dans les fils : il faut en produire autant qu’on en utilise, à chaque seconde.'], ['🎯', 'Le réseau européen bat à 50 hertz. Si l’aiguille s’éloigne, c’est la coupure.'], ['🔋', 'Le soleil et le vent ne viennent pas sur commande : l’eau du barrage et les batteries comblent les trous.'], ['🎮', '']],
+    { title: 'Équilibrer un réseau', text: 'Quand il manque de l’électricité, la fréquence descend ; quand il y en a trop, elle monte. Les réserves propres évitent d’allumer une centrale à gaz.', real: 'En France, une salle de contrôle surveille l’aiguille jour et nuit.' }), ok: '21 h, et pas une seule coupure ! Sans brûler de gaz.', win: 'Toute la ville est allumée, sans pollution ! ⚡' }),
+};
