@@ -10,7 +10,7 @@ export const EXPLAIN = {
   lr1: [
     ['🍎📅', 'Mamie Lapin a cueilli 2 paniers le jour 1, et 4 paniers le jour 2. Elle veut deviner les jours suivants.'],
     ['📈✏️', 'Une astuce : on dessine les points sur un graphique, puis on trace une droite qui passe dessus. On peut alors suivre la droite pour deviner la suite.'],
-    ['📐', 'La « pente », c’est de combien la droite monte chaque jour. Le « départ », c’est sa hauteur au jour 0.'],
+    ['📐', 'La « pente », c’est de combien la droite monte chaque jour. Ici, la droite devient un toboggan !'],
     ['🔴➡️🟢', 'Les pointillés rouges montrent l’erreur entre la droite et chaque pomme. Rends-les tout petits, puis appuie sur « Vérifier ».'],
   ],
   dna1: [
@@ -45,8 +45,8 @@ export const EXPLAIN = {
   ],
   nn1: [
     ['🧠', 'Dans notre cerveau, il y a des milliards de neurones. Un ordinateur peut imiter un neurone tout simple.'],
-    ['🍂🟡', 'Notre neurone regarde une seule chose : à quel point la feuille est jaune. Puis il donne une note.'],
-    ['⚖️', 'Le « poids » dit si le jaune compte beaucoup. Le « biais » déplace la limite entre « malade » et « en forme ».'],
+    ['🍂🟡', 'Notre neurone reçoit trois signaux : le jaune, les taches et la taille de la feuille. Puis il les additionne.'],
+    ['⚖️', 'Le « poids » de chaque signal est comme un robinet : ouvert, le signal compte beaucoup ; fermé, il est ignoré.'],
     ['✅', 'Règle les deux pour que toutes les feuilles jaunes soient « malades » et les vertes « en forme ». Puis appuie sur « Vérifier ».'],
   ],
   dt2: [
@@ -81,7 +81,7 @@ export const EXPLAIN = {
   ],
   rl3: [
     ['⛰️🤖', 'Le robot sauveteur doit trouver un chemin dans la montagne. Il apprend en essayant, comme le chien-robot.'],
-    ['🆘🪨', 'Trois réglages comptent : la récompense pour le blessé, la punition pour les chutes de pierres…'],
+    ['🆘🪨', 'Deux choses comptent : la récompense pour le blessé, et la punition pour les chutes de pierres…'],
     ['🧭', '… et l’exploration : oser essayer de nouveaux chemins au lieu de toujours refaire le même.'],
     ['🤝', 'Il faut aussi assez d’entraînement. À deux, Bleuet règle les récompenses et Citron l’entraînement !'],
   ],
