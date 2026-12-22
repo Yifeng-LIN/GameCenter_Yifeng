@@ -33,7 +33,7 @@ function famille(o) {
   if (m.onBeforeCompile !== DEFAUT && !m.onBeforeCompile.fusion) return null;
   const e = m.emissiveIntensity * (m.emissive.r + m.emissive.g + m.emissive.b); if (e > 0 && m.name !== 'verre') return null;
   if (nx(g) > 60000 || (m.map && !g.attributes.uv) || !g.attributes.normal) return null;
-  return [id(m.map), id(m.normalMap), m.map ? m.normalScale.x : 0, m.side, m.flatShading, e > 0, m.isMeshPhysicalMaterial && m.clearcoat > 0 ? m.clearcoatRoughness : -1, m.defines && m.defines.NO_FADE ? 1 : 0, m.onBeforeCompile === DEFAUT ? '' : m.onBeforeCompile.name].join('|');
+  return [id(m.map), id(m.normalMap), m.map ? m.normalScale.x : 0, m.side, m.flatShading, e > 0, m.isMeshPhysicalMaterial && m.clearcoat > 0 ? m.clearcoatRoughness : -1, m.defines && m.defines.NO_FADE ? 1 : 0, m.userData.loin ? 1 : 0, m.onBeforeCompile === DEFAUT ? '' : m.onBeforeCompile.name].join('|');
 }
 
 class Lot extends THREE.BatchedMesh {
@@ -98,7 +98,7 @@ export class Fusion {
     const need = new Map(); this.scene.traverse((o) => { if (!o.isMesh || o._f !== undefined) return; const k = famille(o); if (!k) return; let q = need.get(k); if (!q) need.set(k, q = { m: o.material, n: 0, v: 0, x: 0, g: new Set() }); q.n++; if (!q.g.has(o.geometry)) { q.g.add(o.geometry); q.v += o.geometry.attributes.position.count; q.x += nx(o.geometry); } });
     for (const [k, q] of need) if (!this.lots.has(k)) this.make(k, q.m, q.n + 32, Math.ceil(q.v * 1.05) + 500, Math.ceil(q.x * 1.05) + 1500);
   }
-  make(k, m, n, v, x) { const L = new Lot(m, n, v, x); this.lots.set(k, L); this.group.add(L); return L; }
+  make(k, m, n, v, x) { const L = new Lot(m, n, v, x); if (m.userData.loin) L.renderOrder = 1; /* le lointain en dernier : ce qui est caché n’est pas calculé */ this.lots.set(k, L); this.group.add(L); return L; }
   entre(o) {
     const old = o._f; if (old && old.g === o.geometry) { const k = famille(o); if (k && this.lots.get(k) === old.lot) { old.mat = o.material; return old; } }
     if (old) old.lot.deleteInstance(old.i);

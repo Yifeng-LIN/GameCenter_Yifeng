@@ -132,7 +132,7 @@ export class Renderer {
   build() {
     const r = this.r, q = this.quality, w = innerWidth, h = innerHeight;
     // pas plus de ~2,6 millions de pixels en haute qualité : fluide aussi sur un ordinateur portable
-    const cap = { high: 2.6e6, medium: 1.3e6, low: 0.75e6 }[q];
+    const cap = { high: this.lent ? 2.05e6 : 2.6e6, medium: 1.3e6, low: 0.75e6 }[q]; // ordinateur lent : image de la taille d’un écran ordinaire
     const pr = this.pr = Math.min(devicePixelRatio, 2, Math.sqrt(cap / (w * h)));
     r.setPixelRatio(pr); r.setSize(w, h);
     const k = this.scale, W = Math.max(2, Math.round(w * pr * k)), H = Math.max(2, Math.round(h * pr * k));
@@ -154,7 +154,8 @@ export class Renderer {
     const ms = a.t / a.n * 1000; a.t = a.n = 0; this.ms = ms; this.demi = ms > 15; const k = this.scale; let v = k;
     if (ms > 25 && k > 0.6) { v = Math.max(0.6, k * Math.max(0.75, Math.sqrt(21 / ms))); a.haut = 0; if (a.monte) { a.essai = Math.min(60, a.essai * 2); a.monte = false; } }
     else if (ms < 17.8 && k < 1) { a.haut += 0.8; if (a.haut > a.essai) { v = Math.min(1, k * 1.12); a.haut = 0; a.monte = true; } } else a.haut = 0;
-    v = Math.round(v * 50) / 50; if (v !== k) { this.scale = v; this.build(); }
+    v = Math.round(v * 50) / 50; if (v <= 0.7 && ms > 25 && !this.lent) { this.lent = true; this.build(); }
+    if (v !== k) { this.scale = v; this.build(); }
   }
 
   blit(m, target) { quad.material = m; this.r.setRenderTarget(target); this.r.render(quadScene, quadCam); }
