@@ -33,6 +33,9 @@ export function marche(M, buf) {
   }
   const place = (x, z, n) => { for (let r = 0; r < 12; r += 0.25) for (let a = 0; a < 6.28; a += r ? 0.5 / Math.max(r, 0.5) : 7) { const X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (libre(n, X, Z)) return { x: X, z: Z, n, y: n ? bas : pente(X, Z) }; } return null; };
   // la caméra peut-elle être là ?
-  const vide = (x, y, z) => { const b = bits(x, z); if (y < -0.25) return y > bas + 0.25 && ((b & 16) !== 0 || ((b & 8) !== 0 && y < -1.5)); return y > pente(x, z) + 0.3 && (!(b & 4) || y > 31); };
+  const marches = (x, y, z) => { // marches et poteau central des escaliers
+    for (const e of M.esc) { const dx = x - e.c[0], dy = -z - e.c[1], r = Math.hypot(dx, dy); if (r > 3.1) continue; if (r < 0.75) return true; let k = (Math.atan2(dy, dx) - e.a) * e.s; k -= 2 * PI * Math.floor(k / (2 * PI)); for (; k <= KE; k += 2 * PI) { const d = y - bas * k / KE; if (d > -0.55 && d < 0.4) return true; } } return false;
+  };
+  const vide = (x, y, z) => { if (marches(x, y, z)) return false; const b = bits(x, z); if (y < -0.25) return y > bas + 0.25 && ((b & 16) !== 0 || ((b & 8) !== 0 && y < -1.5)); return y > pente(x, z) + 0.3 && (!(b & 4) || y > 31); };
   return { avance, place, vide, libre, pente, bits, bas };
 }
