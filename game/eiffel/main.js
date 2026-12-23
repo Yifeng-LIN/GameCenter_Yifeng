@@ -1,4 +1,5 @@
 // Le Chantier de la tour Eiffel : plans et essais, chantier en une minute, puis jumeau numérique.
+import { pointAide, pleinEcran, preparePlein } from '../js/repere.js';
 import * as THREE from 'three';
 import * as C from './structure.js';
 import { tour, JOURS, jourH, hauteurJ } from './tour.js';
@@ -163,7 +164,7 @@ $('bGo').onclick = () => va('plans'); $('bSuite').onclick = () => { va(sv.etape,
 $('bJouer').onclick = () => lecture(!joue); const vitesse = () => { vit = { 1: 2, 2: 0.5, 0.5: 1 }[vit]; $('bVit').textContent = '×' + nf(vit, vit < 1 ? 1 : 0); }; $('bVit').onclick = vitesse; $('bPan').onclick = () => ouvre(!document.body.classList.contains('ouvert'));
 { const pi = $('piste'); let tire = false, av = false; const g = (e) => { const r = pi.getBoundingClientRect(); vaJour((e.clientX - r.left) / r.width * JOURS); }; pi.addEventListener('pointerdown', (e) => { pi.setPointerCapture(e.pointerId); av = joue; joue = false; tire = true; g(e); }); pi.addEventListener('pointermove', (e) => { if (tire) g(e); }); for (const n of ['pointerup', 'pointercancel']) pi.addEventListener(n, () => { if (tire && av && jour < JOURS) joue = true; tire = false; $('bJouer').textContent = joue ? '❚❚' : '▶'; }); }
 const cycle = () => { const L = etape === 'plans' ? [1, 2] : [0, 1, 2]; choisitMode(L[(L.indexOf(mode) + 1) % L.length]); }, tch = {};
-addEventListener('keydown', (e) => { if (e.target.matches?.('input') && e.key.startsWith('Arrow')) return; tch[e.code] = 1; if (e.code === 'Space' && !e.target.matches?.('button,summary')) { e.preventDefault(); if (etape === 'chantier') lecture(!joue); } if (e.key === 'v' || e.key === 'V') cycle(); if ((e.key === 's' || e.key === 'S') && etape === 'jumeau') $('bSei').click(); if (e.key === 'Escape') location.href = '../'; if (etape === 'chantier' && (e.key === ',' || e.key === '.')) vaJour(jour + (e.key === '.' ? 13 : -13)); }); addEventListener('keyup', (e) => { tch[e.code] = 0; }); addEventListener('blur', () => { for (const k in tch) tch[k] = 0; });
+addEventListener('keydown', (e) => { if (e.code === 'KeyF' && !e.repeat) pleinEcran(); if (e.target.matches?.('input') && e.key.startsWith('Arrow')) return; tch[e.code] = 1; if (e.code === 'Space' && !e.target.matches?.('button,summary')) { e.preventDefault(); if (etape === 'chantier') lecture(!joue); } if (e.key === 'v' || e.key === 'V') cycle(); if ((e.key === 's' || e.key === 'S') && etape === 'jumeau') $('bSei').click(); if (e.key === 'Escape') location.href = '../'; if (etape === 'chantier' && (e.key === ',' || e.key === '.')) vaJour(jour + (e.key === '.' ? 13 : -13)); }); addEventListener('keyup', (e) => { tch[e.code] = 0; }); addEventListener('blur', () => { for (const k in tch) tch[k] = 0; });
 let pb = [], tNav = 0, foc = null; const vise = () => [...document.querySelectorAll('#intro button,#haut a,#etapes button,#pan button,#pan input,#pan summary')].filter((e) => e.offsetParent);
 function manette(dt, t) {
   let x = (tch.ArrowRight || 0) - (tch.ArrowLeft || 0), y = (tch.ArrowDown || 0) - (tch.ArrowUp || 0), z = (tch.Minus || tch.PageDown || 0) - (tch.Equal || tch.PageUp || 0);
@@ -176,10 +177,23 @@ function manette(dt, t) {
 function garde() { try { localStorage.setItem(CLE, JSON.stringify({ etape: etape === 'arrivee' ? sv.etape : etape, jour: Math.round(jour), J, mode, notes, vu: sv.vu })); } catch (e) { /* rien */ } }
 addEventListener('pagehide', garde); document.addEventListener('visibilitychange', () => { if (document.hidden) garde(); });
 
+// ---------- « ? », pause et plein écran, comme dans les autres jeux ----------
+preparePlein(); $('bPlein').onclick = () => { pleinEcran(); $('bPlein').blur(); }; if (!document.documentElement.requestFullscreen) $('bPlein').hidden = true;
+const QUOI = { plans: '1 · Essaie les charges sur les plans', chantier: '2 · Construis la Tour et regarde le calendrier', jumeau: '3 · Teste la Tour : vent, neige, visiteurs, séisme' }, k = (...c) => c.map((q) => `<kbd>${q}</kbd>`).join('');
+const AIDE = pointAide({
+  titre: 'Le Chantier de la tour Eiffel', montre: () => etape !== 'arrivee', but: () => QUOI[etape],
+  lignes: () => {
+    const m = [...(navigator.getGamepads?.() || [])].some((q) => q && q.connected), d = matchMedia('(pointer: coarse)').matches, L = d ? [['☝️', 'glisser : tourner autour de la Tour'], ['☝️☝️', 'écarter deux doigts : zoomer'], ['🎛️', 'ouvrir les réglages']] : [['🖱️', 'glisser : tourner autour de la Tour ; molette : zoomer'], [k('↑', '↓', '←', '→'), 'tourner la vue'], [k('+', '−'), 'zoomer'], [k('V'), 'vue réelle, déformation, contrainte'], [k('F'), 'plein écran']];
+    if (!d && etape === 'chantier') L.push([k('Espace'), 'lancer ou arrêter le chantier'], [k(',', '.'), 'reculer ou avancer le temps']); if (!d && etape === 'jumeau') L.push([k('S'), 'faire trembler la terre']);
+    if (m) L.push(['🎮', 'sticks : tourner ; gâchettes : zoomer ; croix et A : choisir un bouton']); return L;
+  },
+});
+
 // ---------- boucle ----------
 let ech = Math.min(devicePixelRatio, 1.5), dec = 0; function taille() { const w = innerWidth, h = innerHeight, p = w < 980 || h < 560 || matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('petit', p); document.body.classList.toggle('couche', w > h); R.setPixelRatio(ech); R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 52 : 42; dec = p ? 0 : 185; cam.updateProjectionMatrix(); decale(); ombre = Math.max(ombre, 0.3); } const decale = () => { const o = document.body.classList.contains('ouvert') && petit(), co = innerWidth > innerHeight, d = etape === 'arrivee' ? 0 : o && co ? Math.min(370, innerWidth * 0.52) / 2 : dec, e = o && !co ? innerHeight * 0.27 : 0; dx += (d - dx) * 0.15; dy += (e - dy) * 0.15; if (Math.abs(dx) + Math.abs(dy) > 0.5) cam.setViewOffset(innerWidth, innerHeight, dx, dy, innerWidth, innerHeight); else cam.clearViewOffset(); }; addEventListener('resize', taille);
 let T = 0, nI = 0, tR = 0, nR = 0; const pv = new THREE.Vector3();
 function image(dt) {
+  if (AIDE.pause(dt)) return;
   T += dt; nI++; manette(dt, T);
   if (etape === 'plans' && essai >= 0) { const e = ESSAIS[essai]; tE += dt; if (e.p) { U.uJ.value = jourPartiel(e.p[0]); S.echafauds.visible = !!e.p[1]; if (e.p[1]) { S.petits.visible = true; S.petits.scale.y = 1; S.grands.visible = false; } } dynamique(dt, T); U.uMax.value = mode === 2 ? 120 : Math.max(0.002, D.umax, (U.uMax.value === 120 ? 0 : U.uMax.value) * 0.995); if (nI % 6 === 0) chiffres(); if (tE > (e.seisme ? 11 : 3.2) && !e.note) { e.note = 1; finEssai(); e.note = 0; if (!suite || tE > 3) tE = tE < 5 || e.seisme ? -1e9 : tE; } }
   if (etape === 'chantier') { if (joue) { vaJour(jour + dt * vit * JOURS / DUREE); if (jour >= JOURS) { joue = false; $('bJouer').textContent = '▶'; $('bJum')?.classList.remove('doux'); garde(); } } U.uJ.value = jour - 0.001; S.chantier(jour, joue ? T : T, true, false); if (!main0) { const h = hauteurJ(jour); KC.th += dt * 0.055 * (joue ? 1 : 0.3); KC.y = 26 + h * 0.42; KC.d = (215 + h * 1.32) * (innerWidth < innerHeight ? 1.4 : 1); KC.ph = 1.33 + h * 0.0003; } if (joue) ombre = Math.max(ombre, 0.1); }

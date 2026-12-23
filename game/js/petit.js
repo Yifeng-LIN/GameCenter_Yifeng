@@ -83,7 +83,7 @@ export async function petitMonde({ id, nom, k = 1, dist = 14, vise = 3.7, vitess
   }
   const essai = { x: 0, z: 0 }, passe = (x, z) => { libre(essai, x, z); return Math.hypot(essai.x - x, essai.z - z) < 0.05 * k; };
   const lieux = () => { const L = G.cibles.map((c) => ({ x: c.pos.x, z: c.pos.z, ic: '⭐', nom: c.label })), v = G.toujours.map((c) => ({ x: c.pos.x, z: c.pos.z, ic: c.ic || '🔁', nom: c.nom || c.label })); return [...(G.lieux ? G.lieux() : []), ...L, ...v].map((l) => ({ ...l, ...ico(l.nom, l.ic) })); }, ico = (t, d = '⭐') => { const m = String(t).replace(/<[^>]+>/g, '').match(/^(\p{Extended_Pictographic}\uFE0F?)\s*(.*)$/u); return m ? { ic: m[1], nom: m[2] } : { ic: d, nom: String(t) }; };
-  const RP = G.RP = repere({ THREE, scene, camera, k, sol: (x, z) => G.sol(x, z), libre: passe, pas: 1.3 * k, metre: G.metre || (k < 0.5 ? 1 : 0.3), touches: ['avancer', 'tourner', 'regarder', 'sauter', 'agir', 'carte', 'plein', 'aide'], gps: { vue: 75 * k, lieux, fond: () => { const c = [...G.cibles, ...G.toujours, ...(G.lieux ? G.lieux() : [])], P = c.map((q) => q.pos || q).concat([ducks[0].pos]), m = 26 * k, b = G.cadre || [Math.min(...P.map((p) => p.x)) - m, Math.min(...P.map((p) => p.z)) - m, Math.max(...P.map((p) => p.x)) + m, Math.max(...P.map((p) => p.z)) + m]; return photoCiel(THREE, R.r, scene, b, { haut: G.plafond || 120, avant: () => { ducks.forEach((d) => { d.root.visible = false; }); RP.voir(false); U.uHero.value.y = -999; U.uCoupe.value = 0; const f = U.uFogP.value.w; U.uFogP.value.w = 0; RP.f = f; }, apres: () => { ducks.forEach((d) => { d.root.visible = true; }); RP.voir(true); U.uFogP.value.w = RP.f; } }); } } });
+  const RP = G.RP = repere({ THREE, scene, camera, k, sol: (x, z) => G.sol(x, z), libre: passe, pas: 1.3 * k, metre: G.metre || (k < 0.5 ? 1 : 0.3), touches: ['avancer', 'tourner', 'regarder', 'sauter', 'agir', 'carte', 'plein', 'aide'], aide: { titre: nom, montre: () => G.etat === 'jeu' || G.etat === 'panel', lignes: [[IS_TOUCH ? '' : '🖱️', 'un clic sur le sol ou sur quelqu’un : le caneton y va']].filter((l) => l[0]) }, gps: { vue: 75 * k, lieux, fond: () => { const c = [...G.cibles, ...G.toujours, ...(G.lieux ? G.lieux() : [])], P = c.map((q) => q.pos || q).concat([ducks[0].pos]), m = 26 * k, b = G.cadre || [Math.min(...P.map((p) => p.x)) - m, Math.min(...P.map((p) => p.z)) - m, Math.max(...P.map((p) => p.x)) + m, Math.max(...P.map((p) => p.z)) + m]; return photoCiel(THREE, R.r, scene, b, { haut: G.plafond || 120, avant: () => { ducks.forEach((d) => { d.root.visible = false; }); RP.voir(false); U.uHero.value.y = -999; U.uCoupe.value = 0; const f = U.uFogP.value.w; U.uFogP.value.w = 0; RP.f = f; }, apres: () => { ducks.forEach((d) => { d.root.visible = true; }); RP.voir(true); U.uFogP.value.w = RP.f; } }); } } });
   const f0 = vitesse / 9.5; const pas = (d, dx, dz) => libre(d.pos, d.pos.x + dx * f0, d.pos.z + dz * f0);
   G.vaA = (x, z, face) => { ducks[0].pos.set(x, G.sol(x, z), z); ducks[1].pos.set(x + 3.4 * k * Math.cos(face || 0), G.sol(x, z), z - 3.4 * k * Math.sin(face || 0)); ducks.forEach((d) => { d.facing = face || 0; d.vel.set(0, 0, 0); }); cam.yaw = (face || 0) + Math.PI; vise0 = true; };
 
@@ -121,10 +121,10 @@ camera.position.copy(vue); U.uHero.value.set(a.x, cam.fp ? -999 : a.y + 2.4 * k,
   }
   const timer = new THREE.Timer();
   G.pas = (dt) => {
+    if (RP.pause(dt)) return;
     G.t += dt; const t = G.t; pollInput(dt); touchFrame(G.etat === 'jeu' ? 'play' : ''); const P = players, pr = (n) => P[0].pressed[n] || P[1].pressed[n];
-    if (cam.helpOpen()) { if (pr('confirm') || pr('back')) cam.closeHelp(); }
-    else if (G.etat === 'intro') { if (pr('confirm')) $('intro').querySelector('.go').click(); } else if (G.etat === 'fin') { if (pr('confirm') && $('fin').classList.contains('show')) $('finGo').click(); } else if (G.etat === 'panel') panel.update(dt);
-    const joue = G.etat === 'jeu' && !cam.helpOpen(), D = ducks[0], C = ducks[1]; let mx = 0, mz = 0;
+    if (G.etat === 'intro') { if (pr('confirm')) $('intro').querySelector('.go').click(); } else if (G.etat === 'fin') { if (pr('confirm') && $('fin').classList.contains('show')) $('finGo').click(); } else if (G.etat === 'panel') panel.update(dt);
+    const joue = G.etat === 'jeu', D = ducks[0], C = ducks[1]; let mx = 0, mz = 0;
     if (joue) {
       mx = Math.max(-1, Math.min(1, P[0].x + P[1].x)); mz = Math.max(-1, Math.min(1, P[0].y + P[1].y));
       D.cap = null; if (mx || mz || cam.tour) { vers = null; const m = conduis(cam, { x: mx, y: mz }, dt); mx = m.x; mz = m.z; D.cap = m.cap; }

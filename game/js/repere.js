@@ -3,8 +3,10 @@
 //   RP.maj(dt, { de, but, via, joue })   à chaque image
 //   RP.action({ touche: 'agir', txt: 'Parler à M. Koko', fait })   ou RP.action(null)
 // de : { x, y, z } le caneton. but : { x, y, z, nom, ic, r } ou null. via : point de passage donné par le jeu (sinon le chemin est cherché ici).
+//   if (RP.pause(dt)) return;            au début de la boucle : le « ? » met le jeu en pause
 import { IS_TOUCH } from './touch.js';
-import { players, padSnapshot, keyLabel } from './input.js';
+import { players, pollInput, padSnapshot, keyLabel } from './input.js';
+import { stopSay } from './audio.js';
 
 const CSS = `
 .rp{font-family:"Nunito","Segoe UI",system-ui,sans-serif}
@@ -17,7 +19,7 @@ const CSS = `
 .rp kbd,#rpBar kbd{display:inline-block;min-width:1.7em;padding:1px 8px;border-radius:8px;background:#e9eef6;border:2px solid #c6d1df;border-bottom-width:4px;color:#14243d;font:inherit;font-weight:900;text-align:center}
 .rp kbd.a{background:#3ecf6a;border-color:#2a9c4d;color:#fff;border-radius:50%}.rp kbd.x{background:#4aa3ff;border-color:#2b78c8;color:#fff;border-radius:50%}
 #rpAct kbd{animation:rpb 1s infinite}@keyframes rpb{50%{transform:translateY(3px);border-bottom-width:2px}}
-#rpBar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:10;display:none;flex-wrap:wrap;justify-content:center;gap:5px 16px;max-width:min(1000px,calc(100vw - 440px));padding:7px 14px;border-radius:16px;background:#14243dc7;color:#fff;font-size:15px;font-weight:800;pointer-events:none}
+#rpBar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:10;display:none;flex-wrap:wrap;justify-content:center;gap:5px 16px;max-width:min(1000px,calc(100vw - 630px));padding:7px 14px;border-radius:16px;background:#14243dc7;color:#fff;font-size:15px;font-weight:800;pointer-events:none}
 #rpBar.on{display:flex}#rpBar span{display:flex;align-items:center;gap:4px;white-space:nowrap}#rpBar span.fait{opacity:.4}
 #rpBar kbd{font-size:14px;padding:0 6px;border-width:1px;border-bottom-width:3px}
 #rpCoin{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:13;display:flex;gap:8px;align-items:flex-end}
@@ -31,6 +33,14 @@ const CSS = `
 @media (max-height:520px){#rpBou{font-size:15px;padding:3px 12px 3px 3px}#rpBou i{width:36px;height:36px}#rpBou svg{width:25px;height:25px}#rpAct{bottom:16px;font-size:17px;padding:8px 14px}#rpGps .co{flex-basis:210px}#rpGps h2{font-size:19px}}
 .rpt #rpBou span{display:none}.rpt #rpBou.dit span{display:-webkit-box}.rpt #rpBou{max-width:62vw}.rpt #rpAct{font-size:18px;bottom:max(24px,env(safe-area-inset-bottom))}.rpt #rpCoin{display:none}
 .rpt.rpp #rpAct{bottom:210px}
+#rpAide{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:44;width:48px;height:48px;border:3px solid #fff;border-radius:50%;background:#1f78d6;color:#fff;font-size:26px;line-height:1;font-weight:900;padding:0;cursor:pointer;box-shadow:0 4px 14px #0004;display:none}#rpAide.on{display:block}#rpAide:hover{background:#ffd23f;color:#14243d}
+#rpPause{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:#0b1a30b8;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));color:#14243d}#rpPause.on{display:flex}
+#rpPause .c{background:#fffdf7;border-radius:26px;padding:20px 26px;width:min(660px,100%);max-height:100%;overflow:auto;box-shadow:0 26px 70px #0007;touch-action:pan-y;max-width:none}#rpPause h2{margin:0 0 4px;font-size:28px;line-height:1.1;font-weight:900}#rpPause p{margin:0 0 12px;font-size:18px;font-weight:700;line-height:1.35}
+#rpPause dl{display:grid;grid-template-columns:auto 1fr;gap:9px 18px;align-items:center;margin:0 0 16px;font-size:17px;font-weight:700;line-height:1.3}#rpPause dt{white-space:nowrap}#rpPause dt kbd{margin-right:3px}#rpPause dd{margin:0}
+#rpPause .b{display:flex;gap:10px;flex-wrap:wrap}#rpPause .b>*{font:inherit;font-weight:900;font-size:19px;border:0;border-radius:15px;padding:12px 20px;background:#e7edf6;color:#14243d;text-decoration:none;cursor:pointer}#rpPause .b .p{background:#ffd23f;flex:1}
+#rpPause .b{position:sticky;bottom:-20px;background:#fffdf7;padding:8px 0 4px}@media (min-width:860px){#rpPause .c{width:min(900px,100%)}#rpPause dl{grid-template-columns:auto 1fr auto 1fr}}
+@media (max-height:520px){#rpPause .c{padding:12px 18px;width:min(820px,100%)}#rpPause h2{font-size:21px}#rpPause p{font-size:15px;margin-bottom:8px}#rpPause dl{grid-template-columns:auto 1fr auto 1fr;gap:6px 12px;font-size:14px;margin-bottom:10px}#rpPause .b>*{font-size:16px;padding:8px 14px}}
+body.rpq #hud{right:76px}body.rpq #coin{right:calc(max(14px,env(safe-area-inset-right)) + 58px)}body.rpq #mnuBtn{right:calc(max(14px,env(safe-area-inset-right)) + 56px)}body.rpq #panel .ph{padding-right:58px}
 body.rpx #rpBou,body.rpx #rpAct,body.rpx #rpBar,body.rpx #rpCoin{display:none!important}`;
 const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 
@@ -45,6 +55,31 @@ const NOMS = { avancer: 'avancer, reculer', tourner: 'tourner', regarder: 'regar
 let manette = false; const main = () => { if (players.some((p) => p.usingPad)) manette = true; return manette && padSnapshot().length ? 'm' : IS_TOUCH ? 'd' : 'c'; };
 addEventListener('keydown', () => { manette = false; });
 export const touche = (id, perso) => { const t = { ...TOUCHES[id], ...perso }, v = t[main()]; return typeof v === 'function' ? v() : v; };
+
+// ---------- « ? » en haut à droite, le même dans tous les jeux : pause, touches et explications ----------
+const LONG = { avancer: 'avancer, reculer', tourner: 'tourner (la vue tourne avec toi)', regarder: 'glisser pour regarder autour', sauter: 'sauter, pour monter ou passer un obstacle', agir: 'agir : parler, entrer, ramasser', courir: 'courir', carte: 'ouvrir le GPS et choisir où aller', plein: 'plein écran', aide: 'ouvrir ou fermer cette aide' };
+const DEFI = () => (main() === 'd' ? [['☝️', 'glisse ou touche directement dans l’image'], ['🗣', 'écouter la consigne'], ['✕', 'partir du défi']] : main() === 'm' ? [['<kbd>stick</kbd>', 'choisir, déplacer, régler'], ['<kbd class="a">A</kbd>', 'agir, valider'], ['<kbd>B</kbd>', 'partir du défi']] : [['🖱️', 'viser, glisser, cliquer dans l’image'], [clav('↑', '↓', '←', '→'), 'choisir, déplacer, régler'], [clav('E', 'Espace'), 'agir, valider'], [clav('Échap'), 'partir du défi']]);
+// aide : { titre, but: () => texte, touches: [ids], lignes: [[touches en HTML, texte]] ou fonction, montre: () => bool, pause(v), retour }
+// Dans la boucle du jeu, avant tout le reste : if (A.pause(dt)) return;
+export function pointAide(o = {}) {
+  if (!document.getElementById('rpCss')) { const c = document.createElement('style'); c.id = 'rpCss'; c.textContent = CSS; document.head.append(c); }
+  const body = document.body, bt = el('<button id="rpAide" class="rp" title="Pause et commandes (H)" aria-label="Pause et commandes">?</button>'), P = el('<div id="rpPause" class="rp" role="dialog" aria-label="Pause"><div class="c scroll"></div></div>'); body.append(bt, P); body.classList.add('rpq');
+  let en = false, visible = false; const montre = () => o.montre?.() ?? true;
+  function aide(v = !en) {
+    if (v === en || (v && !montre())) return; en = v; P.classList.toggle('on', v); o.pause?.(v); if (!v) return; stopSay();
+    const defi = document.querySelector('#panel.show'); // pendant un défi : sa consigne et ses commandes
+    const ids = (o.touches || []).filter((i) => touche(i, o.perso?.[i])), L = defi ? DEFI() : typeof o.lignes === 'function' ? o.lignes(ids) : [...ids.map((i) => [touche(i, o.perso?.[i]), o.perso?.[i]?.long || LONG[i]]), ...(o.lignes || [])], but = defi ? defi.querySelector('#pgoal')?.innerHTML : o.but?.();
+    P.firstChild.innerHTML = `<h2>⏸ Pause${o.titre ? ` · ${o.titre}` : ''}</h2>${but ? `<p>${but}</p>` : ''}<dl>${L.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><div class="b"><button class="p">▶ Continuer</button><a href="${o.retour || '../'}">🧭 Carrefour des jeux</a></div>`;
+    P.querySelector('.p').onclick = () => aide(false); P.querySelector('.p').focus({ preventScroll: true });
+  }
+  for (const n of ['pointerdown', 'pointerup', 'click']) { bt.addEventListener(n, (e) => e.stopPropagation()); P.addEventListener(n, (e) => e.stopPropagation()); } bt.addEventListener('click', () => { bt.blur(); aide(); }); P.addEventListener('click', (e) => { if (e.target === P) aide(false); });
+  addEventListener('keydown', (e) => { if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '') && document.activeElement.type !== 'range') return; if (e.code === 'KeyH' && !e.repeat) { aide(); e.stopImmediatePropagation(); } else if (en) { if (e.code === 'Escape' && !e.repeat) aide(false); if (!['Enter', 'NumpadEnter', 'Space', 'Tab'].includes(e.code)) e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  return { aide, get enPause() { return en; }, get vu() { return visible; }, pause(dt) {
+    const v = montre(); if (v !== visible) { visible = v; bt.classList.toggle('on', v); }
+    if (!en) { if (v && players.some((p) => p.usingPad && p.pressed.help)) aide(true); return en; }
+    pollInput(dt); if (players.some((p) => p.usingPad && (p.pressed.confirm || p.pressed.back || p.pressed.help))) { aide(false); for (const p of players) p.pressed = {}; } return true;
+  } };
+}
 
 // ---------- plein écran : au premier geste, dans tous les jeux, et il revient quand on change de jeu ----------
 const racine = document.documentElement, peutPlein = !!racine.requestFullscreen, veut = (v) => { try { if (v === undefined) return localStorage.getItem('plein') !== '0'; localStorage.setItem('plein', v ? '1' : '0'); } catch (e) { /* rien */ } return true; };
@@ -89,12 +124,14 @@ export function photoCiel(THREE, r, scene, [x0, z0, x1, z1], { haut = 200, taill
 }
 
 // k : taille du caneton (1 dans la ville). sol(x, z) : hauteur du sol. libre(x, z) : peut-on y marcher ? pas : finesse du chemin.
-// touches : ce que montre la barre du bas. gps : { fond: () => ({ img, x0, z0, x1, z1 }), lieux: () => [{ x, z, ic, nom, fait }], vue: mètres visibles sur le petit plan }.
-export function repere({ THREE, scene, camera, k = 1, sol = () => 0, libre = null, pas = 2 * k, touches = ['avancer', 'tourner', 'sauter', 'agir', 'carte', 'plein'], perso = {}, gps = null, metre = 1, surGps = null }) {
+// touches : ce que montre la barre du bas. gps : { fond: () => ({ img, x0, z0, x1, z1 }), lieux: () => [{ x, z, ic, nom, fait, muet }] (muet : dessiné, mais pas encore proposé), vue: mètres visibles sur le petit plan }.
+export function repere({ THREE, scene, camera, k = 1, sol = () => 0, libre = null, pas = 2 * k, touches = ['avancer', 'tourner', 'sauter', 'agir', 'carte', 'plein'], perso = {}, gps = null, metre = 1, surGps = null, aide = {} }) {
   if (!document.getElementById('rpCss')) { const c = document.createElement('style'); c.id = 'rpCss'; c.textContent = CSS; document.head.append(c); }
   const body = document.body; body.classList.toggle('rpt', IS_TOUCH); preparePlein();
   const bou = el('<button id="rpBou" class="rp" title="Ouvrir le GPS (G)"><i><svg viewBox="0 0 32 32"><path d="M16 2 28 28 16 21.5 4 28Z" fill="#14243d"/></svg></i><span></span><em></em></button>'), act = el('<button id="rpAct" class="rp"></button>'), bar = el('<div id="rpBar" class="rp"></div>'), coin = el('<div id="rpCoin" class="rp"><button id="rpT" title="Afficher ou cacher les touches">⌨</button><button id="rpF" title="Plein écran (F)">⛶</button></div>');
   body.append(bou, act, bar, coin); const fl = bou.querySelector('svg'), nom = bou.querySelector('span'), met = bou.querySelector('em');
+  const suivre = [['<b style="display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ffd23f"><svg viewBox="0 0 32 32" width="24"><path d="M16 2 28 28 16 21.5 4 28Z" fill="#14243d"/></svg></b>', 'la boussole, en haut : si la flèche pointe vers le haut, c’est tout droit'], ['<b style="color:#e0a800;font-size:22px;letter-spacing:-6px">❯❯❯</b>', 'les flèches au sol mènent au but']];
+  const A = pointAide({ touches: IS_TOUCH ? touches.filter((i) => i !== 'aide' && i !== 'plein') : touches, perso, but: () => (but ? `${but.ic || ''} ${but.nom}` : ''), ...aide, lignes: typeof aide.lignes === 'function' ? aide.lignes : [...(aide.lignes || []), ...suivre] });
   const lache = (b) => b.blur(), clic = (b, f) => { b.addEventListener('pointerdown', (e) => e.stopPropagation()); b.addEventListener('click', (e) => { e.stopPropagation(); lache(b); f(); }); };
   // ---------- flèches au sol, le long du chemin, et balise sur le but ----------
   const N = 16, mat = new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), S = new THREE.Shape([[0, 1.15], [1.15, 0], [1.15, -0.75], [0, 0.4], [-1.15, -0.75], [-1.15, 0]].map((p) => new THREE.Vector2(...p)));
@@ -121,10 +158,10 @@ export function repere({ THREE, scene, camera, k = 1, sol = () => 0, libre = nul
     g.save(); g.translate(X(de.x), Y(de.z)); g.rotate(Math.atan2(Math.sin(cap), -Math.cos(cap))); g.beginPath(); for (const [i, p] of [[0, -19], [13, 14], [0, 7], [-13, 14]].entries()) (i ? g.lineTo(p[0] * u, p[1] * u) : g.moveTo(p[0] * u, p[1] * u)); g.closePath(); g.fillStyle = '#1f78ff'; g.fill(); g.lineWidth = 4 * u; g.strokeStyle = '#fff'; g.stroke(); g.restore(); return { X, Y };
   };
   let cadre = null; const dessineGrand = () => { const c = grand.querySelector('canvas'), b = fond || { x0: de.x - vueM, x1: de.x + vueM, z0: de.z - vueM, z1: de.z + vueM }, e = Math.min(c.width / (b.x1 - b.x0), c.height / (b.z1 - b.z0)); cadre = pose(c.getContext('2d'), route, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, e, c.width, c.height, true); };
-  const liste = () => { const L = grand.querySelector('.li'); L.innerHTML = ''; const bt = (t2, f, vu) => { const b = document.createElement('button'); b.textContent = t2; if (vu) b.className = 'vu'; b.onclick = f; L.append(b); }; if (choisi) bt('🎯 Revenir à la mission', () => { choisi = null; route = null; liste(); }); for (const l of Lc) bt(`${l.fait ? '✓' : l.ic} ${l.nom}`, () => va(l), but && dist2([l.x, l.z], [but.x, but.z]) < k * 3); };
+  const liste = () => { const L = grand.querySelector('.li'); L.innerHTML = ''; const bt = (t2, f, vu) => { const b = document.createElement('button'); b.textContent = t2; if (vu) b.className = 'vu'; b.onclick = f; L.append(b); }; if (choisi) bt('🎯 Revenir à la mission', () => { choisi = null; route = null; liste(); }); for (const l of Lc) if (!l.muet) bt(`${l.fait ? '✓' : l.ic} ${l.nom}`, () => va(l), but && dist2([l.x, l.z], [but.x, but.z]) < k * 3); };
   const va = (l) => { choisi = { x: l.x, y: sol(l.x, l.z), z: l.z, nom: l.nom, ic: l.ic }; but = choisi; route = null; suis(0, but); liste(); dessineGrand(); };
   function carte(v = !ouvert) {
-    if (!gps && !surGps || v === ouvert || (v && !joue)) return; if (surGps) { surGps(); return; } ouvert = v; if (!grand) { grand = el('<div id="rpGps" class="rp" role="dialog" aria-label="GPS"><canvas></canvas><div class="co"><h2>🧭 GPS</h2><div class="li"></div><button class="f">Y aller !</button></div></div>'); body.append(grand); clic(grand.querySelector('.f'), () => carte(false)); grand.querySelector('canvas').addEventListener('click', (ev) => { const c = ev.target, b = c.getBoundingClientRect(), x = (ev.clientX - b.left) / b.width * c.width, y = (ev.clientY - b.top) / b.height * c.height; let m = null, d = 46 * c.width / b.width; for (const l of Lc) { const e = Math.hypot(cadre.X(l.x) - x, cadre.Y(l.z) - y); if (e < d) { d = e; m = l; } } if (m) va(m); }); }
+    if (!gps && !surGps || v === ouvert || (v && !joue)) return; if (surGps) { surGps(); return; } ouvert = v; if (!grand) { grand = el('<div id="rpGps" class="rp" role="dialog" aria-label="GPS"><canvas></canvas><div class="co"><h2>🧭 GPS</h2><div class="li"></div><button class="f">Y aller !</button></div></div>'); body.append(grand); clic(grand.querySelector('.f'), () => carte(false)); grand.querySelector('canvas').addEventListener('click', (ev) => { const c = ev.target, b = c.getBoundingClientRect(), x = (ev.clientX - b.left) / b.width * c.width, y = (ev.clientY - b.top) / b.height * c.height; let m = null, d = 46 * c.width / b.width; for (const l of Lc) { if (l.muet) continue; const e = Math.hypot(cadre.X(l.x) - x, cadre.Y(l.z) - y); if (e < d) { d = e; m = l; } } if (m) va(m); }); }
     grand.classList.toggle('on', v); if (!v) return; prend(); Lc = gps.lieux?.() || []; const p = innerHeight > innerWidth && innerWidth <= 820, W = p ? innerWidth - 24 : innerWidth - 24 - (innerHeight <= 520 ? 224 : 284), H = p ? innerHeight * 0.55 : innerHeight - 24, b = fond || { x0: 0, x1: 1, z0: 0, z1: 1 }, r = (b.x1 - b.x0) / (b.z1 - b.z0), w = Math.min(W, H * r), h = w / r, c = grand.querySelector('canvas'), q = Math.min(2, devicePixelRatio || 1); c.width = w * q; c.height = h * q; c.style.width = w + 'px'; c.style.height = h + 'px'; liste(); dessineGrand(); grand.querySelector('.f').focus({ preventScroll: true });
   }
   const prend = () => { if (gps && !fond) { try { fond = gps.fond(); } catch (e) { console.warn('GPS', e); } } };
@@ -136,6 +173,7 @@ export function repere({ THREE, scene, camera, k = 1, sol = () => 0, libre = nul
   addEventListener('keydown', (e) => { if (e.repeat || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) return; if (e.code === 'KeyF') pleinEcran(); else if (e.code === 'KeyG') carte(); else if (e.code === 'Escape' && ouvert) { carte(false); e.stopPropagation(); } }, true);
 
   return {
+    aide: A.aide, pause: A.pause, get enPause() { return A.enPause; },
     carte, voir(v) { trace.visible = bord.visible = v; if (!v) balise.visible = false; }, get ouvert() { return ouvert; }, get route() { return route; }, get but() { return but; }, get cap() { return fl.style.transform; }, trace, balise, oublie() { CH?.oublie(); route = null; }, refait() { fond = null; }, chemin: CH,
     action(a) { quoi = a; const c = a ? (a.touche || 'agir') + a.txt : ''; if (c === cleA) return; cleA = c; act.classList.toggle('on', !!a); if (a) act.innerHTML = `${a.touche === null ? '' : touche(a.touche || 'agir', perso[a.touche || 'agir'])}<span>${a.txt}</span>`; },
     // faire : ce qu’il faut apprendre s’efface de la barre une fois essayé

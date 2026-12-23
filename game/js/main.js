@@ -9,7 +9,7 @@ import { buildWorld, updateZones, zones, isWater } from './world.js';
 import { buildStations } from './stations.js';
 import { Duck, loadDuck } from './duck.js';
 import { createPadGuide } from './padguide.js';
-import { IS_TOUCH, initTouch, touchFrame } from './touch.js';
+import { IS_TOUCH, initTouch, touchFrame, touchState } from './touch.js';
 import { loadCreatures, addWildlife } from './creatures.js';
 import { Renderer } from './render.js';
 import { U } from './gfx/shared.js';
@@ -17,7 +17,10 @@ import { Grass } from './gfx/land.js';
 import { loadHabitants, setHabitantsQuality } from './npc.js';
 import { loadKit, updateFlora, setFloraQuality } from './gfx/flora.js';
 import { WORLDS, worldAt } from './worlds.js';
-import { keyBar, guideArrow, cleanScreen } from '../demo/camctl.js';
+import { cleanScreen } from '../demo/camctl.js';
+import { repere, pleinEcran, photoCiel } from './repere.js';
+import { conduis, vaVers } from './derriere.js';
+import { coupe } from './coupe.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,7 +29,6 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xc9dbe6, 140, 520);
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.3, 2600);
-let guide = null; // flèche-guide (étiquette + distance + flèche au bord de l'écran)
 const R = new Renderer($('view'), scene, camera);
 const renderer = R.r;
 // en mode portrait, on élargit la vue pour garder les canetons et le chemin à l’image
@@ -151,7 +153,7 @@ function travel(portal) {
     ducks[0].pos.set(p.x + fz * 1.6, 0, p.z - fx * 1.6); ducks[1].pos.set(p.x - fz * 1.6 - fx * 2, 0, p.z + fx * 1.6 - fz * 2);
     game.camYaw = portal.face + Math.PI;
     ducks.forEach((d) => { d.facing = portal.face; d.vel.set(0, 0, 0); d.vy = 0; d.y = 0; });
-    setEnv(portal.to, true); updateCamera(0, true);
+    setEnv(portal.to, true); RP.refait(); RP.oublie(); updateCamera(0, true);
   }, 900);
   setTimeout(() => {
     f.classList.remove('show'); travelling = false; game.state = 'play';
@@ -183,14 +185,13 @@ function applySolvedVisuals(n, instant) {
 }
 
 // ---------- 碰撞 ----------
-function blocked(x, z) {
+const RD = 1.72; // du centre au bout du bec : rien du caneton n’entre dans un mur, même en tournant
+function dehors(x, z) { // hors du monde, dans l’eau ou sur une pente trop raide
   const wn = worldAt(x), w = WORLDS[wn];
-  if (Math.abs(x - w.cx) > w.half || Math.abs(z - w.cz) > w.half) return true;
-  if (wn === 'city' && isWater(x, z)) return true;
-  if (W.lands[wn].at(x, z) > 9) return true; // trop raide : la montagne
-  for (const c of W.colliders) { const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz < (c.r + 0.8) ** 2) return true; }
-  return false;
+  return Math.abs(x - w.cx) > w.half || Math.abs(z - w.cz) > w.half || (wn === 'city' && isWater(x, z)) || W.lands[wn].at(x, z) > 9;
 }
+const blocked = (x, z) => dehors(x, z) || W.colliders.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + RD) ** 2);
+const serre = (x, z) => { let m = 0; for (const c of W.colliders) { const a = Math.abs(x - c.x), r = c.r + RD; if (a < r) m = Math.max(m, r - Math.hypot(a, z - c.z)); } return m; };
 function tryMove(duck, dx, dz) {
   const x = duck.pos.x, z = duck.pos.z;
   // 双人时不能离得太远
@@ -199,13 +200,13 @@ function tryMove(duck, dx, dz) {
     const nd = Math.hypot(x + dx - other.pos.x, z + dz - other.pos.z), od = Math.hypot(x - other.pos.x, z - other.pos.z);
     if (nd > 30 && nd > od) { $('leash').classList.add('show'); clearTimeout(tryMove.t); tryMove.t = setTimeout(() => $('leash').classList.remove('show'), 1200); return; }
   }
-  if (!blocked(x + dx, z + dz)) { duck.pos.x += dx; duck.pos.z += dz; return; }
-  if (!blocked(x + dx, z)) { duck.pos.x += dx; return; }
-  if (!blocked(x, z + dz)) { duck.pos.z += dz; }
+  const mur = dehors(x, z); let X = x + dx, Z = z + dz; if (!mur && dehors(X, Z)) { if (!dehors(X, z)) Z = z; else if (!dehors(x, Z)) X = x; else return; }
+  for (let k = 0; k < 2; k++) for (const c of W.colliders) { const a = X - c.x, b = Z - c.z, m = c.r + RD; if (a > m || a < -m || b > m || b < -m) continue; const l = Math.hypot(a, b); if (l < m && l > 1e-5) { X = c.x + a / l * m; Z = c.z + b / l * m; } } // on glisse autour des obstacles
+  if (!mur && dehors(X, Z) || (serre(X, Z) > 0.03 && serre(X, Z) > serre(x, z))) return; duck.pos.x = X; duck.pos.z = Z; // coincé entre deux obstacles : on s’arrête
 }
 
 // ---------- 镜头 ----------
-const camTarget = new THREE.Vector3();
+const camTarget = new THREE.Vector3(), vue = { tour: 0, get yaw() { return game.camYaw; }, set yaw(v) { game.camYaw = v; } };
 let camDist = 26;
 game.camYaw = 0; game.zoom = 1;
 // 鼠标拖动转镜头、滚轮缩放
@@ -213,7 +214,7 @@ game.camYaw = 0; game.zoom = 1;
   let drag = null;
   const cv = $('view');
   cv.addEventListener('pointerdown', (e) => { if (drag) { drag.multi = true; drag = null; return; } drag = { x: e.clientX, x0: e.clientX, y0: e.clientY, t0: performance.now(), id: e.pointerId }; cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener('pointermove', (e) => { if (drag && e.pointerId === drag.id && game.state !== 'menu') { game.camYaw -= (e.clientX - drag.x) * 0.006; game.camHold = 2.5; game.pitch = Math.min(1.25, Math.max(0.06, game.pitch + (e.clientY - (drag.y ?? drag.y0)) * 0.004)); drag.x = e.clientX; drag.y = e.clientY; } });
+  cv.addEventListener('pointermove', (e) => { if (drag && e.pointerId === drag.id && game.state !== 'menu') { game.camYaw -= (e.clientX - drag.x) * 0.006; game.pitch = Math.min(1.25, Math.max(0.06, game.pitch + (e.clientY - (drag.y ?? drag.y0)) * 0.004)); drag.x = e.clientX; drag.y = e.clientY; } });
   // un clic (ou une petite touche) sur le sol = marcher jusque-là ; sur un habitant ou un train = y aller et lui parler
   cv.addEventListener('pointerup', (e) => {
     const d = drag; drag = null;
@@ -244,7 +245,7 @@ function clickWalk(cx, cy) {
   sfx.click();
 }
 game.clickWalk = clickWalk;
-const _want = new THREE.Vector3();
+const _want = new THREE.Vector3(), maison = (x, z, q) => W.colliders.some((c) => c.r > 2 && (x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + q) ** 2);
 game.pitch = 0.25; // angle de la caméra au-dessus de l’horizon (glisser la souris vers le haut / le bas)
 function updateCamera(dt, instant) {
   const a = ducks[0].pos, k = instant ? 1 : 1 - Math.exp(-dt * 7);
@@ -256,6 +257,7 @@ function updateCamera(dt, instant) {
   _want.set(camTarget.x + Math.sin(cy) * c, camTarget.y + Math.sin(p) * camDist, camTarget.z + Math.cos(cy) * c);
   _want.y = Math.max(_want.y, W.heightAt(_want.x, _want.z) + 1.1, W.lands[game.world].at(_want.x, _want.z) + 1.1);
   camera.position.copy(_want); camera.lookAt(camTarget);
+  U.uHero.value.set(a.x, a.y + 2.4, a.z); coupe(camera, U.uHero.value, maison, dt, 1, 2.25); // un mur ne déplace pas la caméra : il s’efface
 }
 // la carte d’ombres suit le joueur, calée sur ses propres pixels pour que les ombres ne tremblent pas
 const _sx = new THREE.Vector3(), _sy = new THREE.Vector3(), _sc = new THREE.Vector3(), _sd = new THREE.Vector3();
@@ -285,12 +287,18 @@ const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 60, 24, 1, true
   fragmentShader: 'varying vec2 vUv; uniform float opacity; void main(){ gl_FragColor = vec4(vec3(1., .78, .3) * opacity * pow(1. - vUv.y, 2.5) * .8, 1.); }' }));
 Object.defineProperty(beam.material, 'opacity', { set(v) { if (this.uniforms) this.uniforms.opacity.value = v; }, get() { return this.uniforms ? this.uniforms.opacity.value : 1; } });
 scene.add(beam);
-const arrow = new THREE.Group();
-{
-  const shape = new THREE.Shape(); shape.moveTo(0, 1.6); shape.lineTo(1.1, 0); shape.lineTo(0.4, 0); shape.lineTo(0.4, -1.2); shape.lineTo(-0.4, -1.2); shape.lineTo(-0.4, 0); shape.lineTo(-1.1, 0); shape.closePath();
-  const am = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
-  am.rotation.x = -Math.PI / 2; am.position.y = 0.15; arrow.add(am); scene.add(arrow);
-}
+// ---------- repères : flèches, boussole, touches, GPS ----------
+const RP = game.RP = repere({
+  THREE, scene, camera, k: 1, sol: (x, z) => W.heightAt(x, z), libre: (x, z) => !blocked(x, z), pas: 2, metre: 0.3, touches: ['avancer', 'tourner', 'regarder', 'sauter', 'agir', 'carte', 'plein', 'aide'],
+  aide: { titre: 'La Cité des Canetons', montre: () => game.state === 'play' || game.state === 'panel', retour: './', perso: {}, lignes: [IS_TOUCH ? ['☝️☝️', 'écarter deux doigts : zoomer'] : ['🖱️', 'un clic sur le sol ou sur un habitant : le caneton y va ; molette : zoomer'], ['📒', 'le carnet garde tout ce que tu as appris']] },
+  gps: {
+    vue: 90, lieux: () => [...S.map((s, i) => ({ x: s.anchor.x, z: s.anchor.z, w: s.st.world, ic: i > game.solved ? '🔒' : ENCOUNTERS[i].icon, nom: i > game.solved ? ENCOUNTERS[i].npc : ENCOUNTERS[i].title, fait: i < game.solved, muet: i > game.solved })), ...W.portals.map((o) => ({ x: o.pos.x, z: o.pos.z, w: o.world, ic: '🌀', nom: o.label }))].filter((l) => l.w === game.world),
+    fond: () => {
+      const w = WORLDS[game.world], b = [w.cx - w.half, w.cz - w.half, w.cx + w.half, w.cz + w.half], f = U.uFogP.value.w, L = [beam, ...ducks.map((d) => d.root), ...S.map((s) => s.marker)], av = L.map((o) => o.visible);
+      return photoCiel(THREE, renderer, scene, b, { haut: 160, avant: () => { L.forEach((o) => { o.visible = false; }); RP.voir(false); U.uFogP.value.w = 0; U.uHero.value.y = -999; U.uCoupe.value = 0; }, apres: () => { L.forEach((o, i) => { o.visible = av[i]; }); RP.voir(true); U.uFogP.value.w = f; } });
+    },
+  },
+});
 
 // ---------- 庆祝的彩纸 ----------
 const confetti = [];
@@ -344,13 +352,9 @@ function toast(text, ms = 3200) {
 function updateHUD() {
   $('stars').textContent = `⭐ ${game.solved} / ${NE}`;
   $('pbar').style.width = (game.solved / NE * 100) + '%';
-  const next = ENCOUNTERS[game.solved];
-  $('quest').title = next ? next.tech : '';
-  $('quest').innerHTML = next ? `<span class="qi">${next.icon}</span> Prochaine étape : <b>${esc(next.title)}</b>` : '🎉 Vous avez sauvé toute la ville !';
-  $('padinfo').textContent = padCount ? `🎮 ${padCount} manette(s) connectée(s)` : IS_TOUCH ? '👆 Mode tactile' : '🖱 Souris ou ⌨ clavier (une manette ? branche-la et appuie sur un bouton)';
   $('btnSound').textContent = settings.sound ? '🔊' : '🔈';
-  $('btnVoice').textContent = settings.voice ? '🗣 Voix ✓' : '🗣 Voix ✗';
-  $('btnQ').textContent = '✨ ' + { high: 'Haute', medium: 'Moyenne', low: 'Basse' }[R.quality];
+  $('btnVoice').innerHTML = `🗣<span> Voix ${settings.voice ? '✓' : '✗'}</span>`; $('btnVoice').style.opacity = settings.voice ? 1 : 0.55;
+  { const q = { high: 'Haute', medium: 'Moyenne', low: 'Basse' }[R.quality]; $('btnQ').innerHTML = `✨<span> ${q}</span>`; $('btnQ').title = `Qualité de l’image : ${q}`; }
 }
 
 function openBook() {
@@ -417,20 +421,11 @@ $('bookClose').addEventListener('click', closeBook);
 $('btnSound').addEventListener('click', () => { settings.sound = !settings.sound; saveSettings(); updateHUD(); });
 $('btnVoice').addEventListener('click', () => { settings.voice = !settings.voice; saveSettings(); if (!settings.voice) stopSay(); updateHUD(); });
 $('btnQ').addEventListener('click', () => { const order = ['high', 'medium', 'low']; const q = order[(order.indexOf(R.quality) + 1) % 3]; R.setQuality(q); settings.quality = q; saveSettings(); updateHUD(); });
-function toggleHelp(force) {
-  const d = $('helpDrawer'); const open = force === undefined ? !d.classList.contains('open') : force;
-  d.classList.toggle('open', open); $('helpTab').style.display = open ? 'none' : '';
-  sfx[open ? 'open' : 'close']();
-}
-$('btnHelp').addEventListener('click', () => toggleHelp());
-$('helpTab').addEventListener('click', () => toggleHelp());
-$('helpClose').addEventListener('click', () => toggleHelp(false));
 // 手柄连接向导
 const padGuide = createPadGuide({ sfx, onClose: () => { game.state = game.prevPadState || 'menu'; settings.padGuideSeen = true; saveSettings(); } });
 function openPadGuide() { if (game.state === 'pads' || game.state === 'panel') return; game.prevPadState = game.state === 'panel' ? 'play' : game.state; game.state = 'pads'; padGuide.show(); }
-game.openPadGuide = openPadGuide; game.toggleHelp = toggleHelp;
+game.openPadGuide = openPadGuide;
 $('btnPad').addEventListener('click', openPadGuide);
-$('btnFull').addEventListener('click', () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch (e) { /* ignore */ } });
 $('endGo').addEventListener('click', () => { $('ending').classList.remove('show'); game.state = 'play'; });
 addEventListener('pointerdown', unlockAudio, { once: true });
 addEventListener('keydown', unlockAudio, { once: true });
@@ -464,8 +459,12 @@ const v3 = new THREE.Vector3();
 let hudT = 0;
 R.fusion.prepare();
 function frame() {
-  requestAnimationFrame(frame);
-  timer.update(); const dt = Math.min(0.05, timer.getDelta());
+  requestAnimationFrame(frame); if (game.arret) return; // arret : le robot de test avance lui-même avec game.pas
+  timer.update(); game.pas(Math.min(0.05, timer.getDelta()));
+}
+game.ducks = ducks; game.S = S; game.W = W; game.bloque = blocked; game.cam = camera; game.U = U; game.cible = () => guideTarget(game.solved); game.monde = setEnv;
+game.pas = (dt, muet) => {
+  if (RP.pause(dt)) return;
   game.t += dt;
   const t = game.t;
   pollInput(dt);
@@ -507,21 +506,19 @@ function frame() {
     // 镜头旋转 / 缩放（任何玩家都可以转）
     if (st === 'play' || st === 'ending') {
       const rot = players[0].rot + players[1].rot, zm = players[0].zoom + players[1].zoom;
-      game.camYaw -= rot * dt * 1.8; if (rot) game.camHold = 1.5;
+      game.camYaw -= rot * dt * 1.8;
       if (zm) game.zoom = Math.min(1.7, Math.max(0.45, game.zoom * (1 + zm * dt * 0.9)));
     }
-    if (players.some((p) => p.pressed.help) && st !== 'panel' && st !== 'pads') toggleHelp();
-    if (st === 'play' && $('helpDrawer').classList.contains('open') && players.some((p) => p.pressed.back)) toggleHelp(false);
     // 鸭子移动
     const canMove = st === 'play' || st === 'ending';
     const leader = ducks[0];
     for (let i = 0; i < 2; i++) {
       const d = ducks[i];
-      let mx = 0, mz = 0;
+      let mx = 0, mz = 0; d.cap = null;
       if (canMove && (i === 0 || game.twoP)) {
         const p = players[i];
         mx = p.x; mz = p.y;
-        if (p.pressed.jump && d.jump()) sfx.jump();
+        if (p.pressed.jump && d.jump()) { sfx.jump(); RP.sait('sauter'); }
         if (!game.twoP && i === 0) { const p2 = players[1]; if (!mx && !mz) { mx = p2.x; mz = p2.y; } if (p2.pressed.jump && d.jump()) sfx.jump(); }
       } else if (canMove && i === 1 && !game.twoP) {
         // 单人模式：小黄由电脑控制，跟在小蓝身后
@@ -532,26 +529,25 @@ function frame() {
         else if (dist > 1.2) { const s = Math.min(1, (dist - 1) / 3); mx = dx / dist * s; mz = dz / dist * s; }
         if (leader.vy > 5 && d.onGround && Math.random() < 0.05) d.jump();
       }
-      if (i === 0 || game.twoP) { const cy = game.camYaw, c = Math.cos(cy), sn = Math.sin(cy); const wx = mx * c + mz * sn, wz = -mx * sn + mz * c; mx = wx; mz = wz; }
+      if (i === 1 && game.twoP) { const cy = game.camYaw, c = Math.cos(cy), sn = Math.sin(cy); const wx = mx * c + mz * sn, wz = -mx * sn + mz * c; mx = wx; mz = wz; }
       if (i === 0) {
         const wt = game.walkTo;
-        if (wt && (mx || mz || !canMove)) { game.walkTo = null; walkRing.visible = false; }
+        const main = mx || mz || vue.tour; if (wt && (main || !canMove)) { game.walkTo = null; walkRing.visible = false; }
         else if (wt) {
-          const dx = wt.x - d.pos.x, dz = wt.z - d.pos.z, dist = Math.hypot(dx, dz);
+          const dx = wt.x - d.pos.x, dz = wt.z - d.pos.z, dist = Math.hypot(dx, dz), P = wt.R ||= RP.chemin.cherche(d.pos.x, d.pos.z, wt.x, wt.z) || [[0, 0], [wt.x, wt.z]];
           const stop = wt.si !== undefined ? 6.5 : wt.portal ? 5 : 0.8;
-          wt.t += dt; if (dist < wt.best - 0.3) { wt.best = dist; wt.stuck = 0; } else wt.stuck += dt;
+          while (P.length > 2 && Math.hypot(P[1][0] - d.pos.x, P[1][1] - d.pos.z) < 1.5) P.splice(1, 1);
+          wt.t += dt; if (Math.hypot(d.pos.x - (wt.px ?? 1e9), d.pos.z - (wt.pz ?? 1e9)) > 0.5) { wt.px = d.pos.x; wt.pz = d.pos.z; wt.stuck = 0; } else wt.stuck += dt;
           if (dist < stop) { if (wt.si !== undefined || wt.portal) game.autoTalk = wt; game.walkTo = null; walkRing.visible = false; }
-          else if (wt.stuck > 1.2 || wt.t > 40) { game.walkTo = null; walkRing.visible = false; }
-          else { const sp = Math.min(1, dist / 2 + 0.35); mx = dx / dist * sp; mz = dz / dist * sp; walkRing.scale.setScalar(1 + Math.sin(t * 6) * 0.12); }
+          else if (wt.stuck > 2 || wt.t > 60) { game.walkTo = null; walkRing.visible = false; }
+          else { const m = vaVers(vue, P[1][0] - d.pos.x, P[1][1] - d.pos.z, dt, Math.min(1, dist / 2 + 0.35)); mx = m.x; mz = m.z; d.cap = m.cap; walkRing.scale.setScalar(1 + Math.sin(t * 6) * 0.12); }
         }
+        if (canMove && main) { const m = conduis(vue, { x: mx, y: mz }, dt); mx = m.x; mz = m.z; d.cap = m.cap; }
       }
       d.update(dt, mx, mz, t, tryMove);
       d.ground += (W.heightAt(d.pos.x, d.pos.z) - d.ground) * Math.min(1, dt * 14); d.pos.y = d.ground;
     }
 
-    // la caméra se replace doucement derrière le caneton quand il marche (sauf si on vient de la tourner)
-    game.camHold = Math.max(0, (game.camHold || 0) - dt);
-    if (st === 'play' && !game.camHold && ducks[0].speed > 2) { const df = ducks[0].facing + Math.PI - game.camYaw; game.camYaw += Math.sin(df) * Math.min(1, ducks[0].speed / 9) * dt * 1.15; }
     if (st === 'play') setEnv(worldAt(ducks[0].pos.x));
     // 互动
     const next = game.solved;
@@ -588,21 +584,10 @@ function frame() {
       if (players.some((p) => p.pressed.book)) openBook();
     }
     if (game.autoTalk && (game.autoTalk.age = (game.autoTalk.age || 0) + dt) > 0.5) game.autoTalk = null;
-    const pe = $('prompt');
-    if (prompt && prompt.portal) {
-      const o = prompt.portal; v3.copy(o.pos); v3.y = 4; v3.project(camera);
-      const key = players[prompt.i].usingPad ? 'Ⓐ' : (prompt.i === 0 ? (IS_TOUCH ? '💬' : 'E') : 'Enter');
-      pe.style.left = Math.max(150, Math.min(innerWidth - 150, (v3.x + 1) / 2 * innerWidth)) + 'px'; pe.style.top = Math.max(IS_TOUCH ? 150 : 120, (1 - v3.y) / 2 * innerHeight) + 'px';
-      pe.innerHTML = game.solved >= o.unlock ? `${esc(o.label)}<br><small>${prompt.i === 0 && !players[0].usingPad ? (IS_TOUCH ? 'Touche ici ou 💬 pour partir' : `Clique ici ou appuie sur <kbd>${key}</kbd> pour partir`) : `Appuie sur <kbd>${key}</kbd> pour partir`}</small>` : `${esc(o.label)}<br><small>🔒 Pas encore : aide d’abord les habitants d’ici</small>`;
-      pe.classList.add('show'); pe.style.top = Math.max(pe.offsetHeight * 1.1 + (innerWidth <= 600 ? 105 : IS_TOUCH ? 50 : 70), parseFloat(pe.style.top)) + 'px';
-    } else if (prompt) {
-      const s = S[prompt.si], e = ENCOUNTERS[prompt.si];
-      v3.copy(s.anchor); v3.y = 4.5; v3.project(camera);
-      pe.style.left = Math.max(150, Math.min(innerWidth - 150, (v3.x + 1) / 2 * innerWidth)) + 'px'; pe.style.top = Math.max(IS_TOUCH ? 150 : 120, (1 - v3.y) / 2 * innerHeight) + 'px';
-      const key = players[prompt.i].usingPad ? 'Ⓐ' : (prompt.i === 0 ? (IS_TOUCH ? '💬' : 'E') : 'Enter');
-      pe.innerHTML = prompt.si < next ? `${esc(e.npc)} : merci beaucoup !<br><small>${prompt.i === 0 && !players[0].usingPad ? (IS_TOUCH ? 'Touche ici pour rejouer' : `Clique ici ou appuie sur ${key} pour rejouer`) : `Appuie sur ${key} pour rejouer`}</small>` : prompt.si === next ? `${e.icon} <b>${esc(e.npc)}</b> : ${esc(e.title)}${/[?!]$/.test(e.title) ? '' : ' ?'}<br><small>${prompt.i === 0 && !players[0].usingPad ? (IS_TOUCH ? 'Touche ici ou 💬 pour aider' : `Clique ici ou appuie sur <kbd>${key}</kbd> pour aider`) : `Appuie sur <kbd>${key}</kbd> pour aider`}</small>` : `${esc(e.npc)} : reviens me voir plus tard !`;
-      pe.classList.add('show'); pe.style.top = Math.max(pe.offsetHeight * 1.1 + (innerWidth <= 600 ? 105 : IS_TOUCH ? 50 : 70), parseFloat(pe.style.top)) + 'px';
-    } else pe.classList.remove('show');
+    const parle = () => { touchState.pressed.confirm = true; };
+    if (prompt && prompt.portal) { const o = prompt.portal, ok = game.solved >= o.unlock; RP.action({ touche: ok ? 'agir' : null, txt: ok ? `${esc(o.label)} : partir` : `🔒 ${esc(o.label)} : aide d’abord les habitants d’ici`, fait: parle }); }
+    else if (prompt) { const e = ENCOUNTERS[prompt.si]; RP.action({ touche: prompt.si > next ? null : 'agir', txt: prompt.si < next ? `Rejouer avec ${esc(e.npc)}` : prompt.si === next ? `Aider ${esc(e.npc)}` : `${esc(e.npc)} : reviens me voir plus tard !`, fait: parle }); }
+    else RP.action(null);
 
     // 标记
     const nearDuck = (a) => (!game.twoP || ducks[0].pos.distanceToSquared(a) < ducks[1].pos.distanceToSquared(a) ? ducks[0].pos : ducks[1].pos);
@@ -612,22 +597,13 @@ function frame() {
       s.marker.position.set(s.anchor.x, 5.6 + Math.sin(t * 3 + i) * 0.3, s.anchor.z);
       if (s.npc.userData.tick) s.npc.userData.tick(dt, t + i, i === next, { duck: nearDuck(s.anchor), cam: camera.position.distanceTo(s.npc.position), solved: i < next && t % 20 < 4 + (i % 3) });
     });
-    const gt = guideTarget(next);
+    const gt = guideTarget(next); let cible = null;
     if (gt) {
       const a = gt;
       beam.visible = true; beam.position.set(a.x, 30, a.z); beam.material.opacity = 0.13 + Math.sin(t * 3) * 0.06;
-      const ref = game.twoP ? { x: (ducks[0].pos.x + ducks[1].pos.x) / 2, z: (ducks[0].pos.z + ducks[1].pos.z) / 2 } : ducks[0].pos;
-      const dx = a.x - ref.x, dz = a.z - ref.z, dist = Math.hypot(dx, dz);
-      arrow.visible = dist > 12 && st === 'play';
-      beam.visible = true;
-      arrow.position.set(ref.x + dx / dist * 4, 0, ref.z + dz / dist * 4);
-      arrow.rotation.y = Math.atan2(dx, dz);
-      arrow.children[0].material.opacity = 0.6 + Math.sin(t * 5) * 0.3;
-      if (guide) {
-        const e = ENCOUNTERS[next], portal = a !== S[next].anchor;
-        guide.update(ref, { pos: a, label: portal ? `🌀 Portail vers ${WORLDS[S[next].st.world].name}` : `${e.icon} ${e.title}` }, dt, { hidden: st !== 'play' });
-      }
-    } else { beam.visible = false; arrow.visible = false; if (guide) guide.update(ducks[0].pos, null, dt); }
+      const e = ENCOUNTERS[next], portal = a !== S[next].anchor; cible = portal ? { x: a.x, z: a.z, ic: '🌀', nom: `Portail vers ${WORLDS[S[next].st.world].name}` } : { x: a.x, z: a.z, ic: e.icon, nom: e.title, r: 7 };
+    } else beam.visible = false;
+    RP.maj(dt, { de: ducks[0].pos, cap: ducks[0].facing, but: cible, joue: st === 'play' });
 
     // 名字标签
     for (let i = 0; i < 2; i++) {
@@ -644,68 +620,30 @@ function frame() {
     // 走路的小脚步声
     ducks.forEach((d, i) => { if (d.speed > 3 && d.onGround && Math.sin(d.walk) * Math.sin(d.walk - dt * 8) < 0) sfx.step(); });
     if (game.camShot) { camera.position.copy(game.camShot.p); camera.lookAt(game.camShot.l); } else updateCamera(dt);
-    updateSun(ducks[0].pos); U.uHero.value.set(ducks[0].pos.x, ducks[0].pos.y + 2.4, ducks[0].pos.z); if (game.camShot) U.uHero.value.y = -999;
-    if ((hudT += dt) > 0.25) { hudT = 0; drawMinimap(); updateHUD(); }
+    updateSun(ducks[0].pos); if (game.camShot) U.uHero.value.y = -999;
+    if ((hudT += dt) > 0.25) { hudT = 0; updateHUD(); }
   }
   updateConfetti(dt);
   S.forEach((s) => { const d = Math.hypot(s.anchor.x - camera.position.x, s.anchor.z - camera.position.z); s.npc.visible = d < 85; s.props.visible = d < 125; });
   updateFlora(camera); grass.update(camera, ducks);
+  if (muet) return;
   if (game.state !== 'panel') { R.render(); frameN = 0; } else if (++frameN < 3 || !(frameN % 90)) R.render(); // pendant un défi, toute la puissance va à la table 3D
-}
+};
 
 let frameN = 0;
-// ---------- 小地图 ----------
-const mm = $('minimap'), mctx = mm.getContext('2d');
-function drawMinimap() {
-  const wn = game.world, Wd = WORLDS[wn];
-  const w = mm.width, h = mm.height, s = w / (Wd.half * 2 - 25);
-  const X = (x) => (x - Wd.cx + Wd.half - 15) * s, Y = (z) => (z - Wd.cz + Wd.half - 5) * s;
-  mctx.clearRect(0, 0, w, h);
-  mctx.fillStyle = { city: '#9fd77ccc', forest: '#5f9e4acc', ocean: '#3a8fc0cc' }[wn]; mctx.beginPath(); mctx.roundRect(0, 0, w, h, 14); mctx.fill();
-  if (wn === 'city') {
-    mctx.fillStyle = '#4fb8ee'; mctx.fillRect(X(-12), Y(-180), X(175) - X(-12), Y(-62) - Y(-180));
-    mctx.strokeStyle = '#4fb8ee'; mctx.lineWidth = 12 * s; mctx.beginPath();
-    for (let z = 150; z >= -64; z -= 4) { const x = 5 + 6 * Math.sin(z / 28); z === 150 ? mctx.moveTo(X(x), Y(z)) : mctx.lineTo(X(x), Y(z)); } mctx.stroke();
-  } else if (wn === 'forest') { mctx.fillStyle = '#4fb8ee'; mctx.beginPath(); mctx.arc(X(Wd.cx + 88), Y(Wd.cz - 110), 19 * s, 0, 7); mctx.fill(); }
-  const road = wn === 'city' ? W.roadPts : W[wn].samples;
-  mctx.strokeStyle = '#fff3d6'; mctx.lineWidth = 3; mctx.beginPath();
-  road.forEach((p, i) => (i ? mctx.lineTo(X(p.x), Y(p.z)) : mctx.moveTo(X(p.x), Y(p.z)))); mctx.stroke();
-  S.forEach((st, i) => {
-    if (st.st.world !== wn) return;
-    const x = X(st.anchor.x), y = Y(st.anchor.z);
-    mctx.beginPath(); mctx.arc(x, y, i === game.solved ? 5 + Math.sin(game.t * 6) * 1.5 : 3.5, 0, Math.PI * 2);
-    mctx.fillStyle = i < game.solved ? '#36b37e' : i === game.solved ? '#ff6b3d' : '#8a8a8a'; mctx.fill();
-    mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5; mctx.stroke();
-  });
-  mctx.font = '13px sans-serif'; mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
-  W.portals.forEach((o) => { if (o.world === wn) mctx.fillText({ forest: '🚂', city: o.world === 'forest' ? '🚂' : '🫧', ocean: o.world === 'forest' ? '🚤' : '🫧' }[o.to], X(o.pos.x), Y(o.pos.z)); });
-  ducks.forEach((d, i) => { mctx.beginPath(); mctx.arc(X(d.pos.x), Y(d.pos.z), 4.5, 0, Math.PI * 2); mctx.fillStyle = i ? '#ffd23f' : '#2f8cff'; mctx.fill(); mctx.strokeStyle = '#223'; mctx.lineWidth = 1.5; mctx.stroke(); });
-  mctx.fillStyle = '#fff'; mctx.font = 'bold 11px sans-serif'; mctx.fillText(Wd.name, w / 2, h - 9);
-}
-
 // 开始
-Promise.resolve(initKeyLabels()).catch(() => {}).then(() => {
-  const k = (c) => `<kbd>${keyLabel(c)}</kbd>`;
-  keyBar(IS_TOUCH
-    ? '<span>🕹️ joystick : marcher</span><span>☝️ glisser : regarder autour</span><span>🤏 pincer : zoom</span><span>💬 parler</span><span>⛶ plein écran</span>'
-    : `<span>${k('KeyW')}${k('KeyS')} avancer / reculer</span><span>${k('KeyA')}${k('KeyD')} gauche / droite</span><span>${k('KeyQ')}${k('KeyR')} ou 🖱️ glisser : regarder à gauche / droite</span><span>${k('KeyZ')}${k('KeyX')} ou molette : zoom</span><span><kbd>Espace</kbd> sauter</span><span><kbd>E</kbd> agir</span><span><kbd>F</kbd> plein écran</span><span><kbd>H</kbd> aide</span>`,
-    { parent: $('hud'), btnClass: 'hb' });
-  const kt = $('keyToggle'); if (!kt) return; $('hud').insertBefore(kt, $('btnFull')); kt.textContent = '⌨ Touches';
-});
-guide = guideArrow(THREE, scene, camera, { meshes: false });
-addEventListener('keydown', (e) => { if (e.code === 'KeyF' && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) $('btnFull').click(); });
+Promise.resolve(initKeyLabels()).catch(() => {});
 renderMenu();
 $('menu').classList.add('show');
 // 第一次打开游戏：先显示手柄连接向导（?nopads 跳过，测试用）
 initTouch();
-if (!document.fullscreenEnabled) $('btnFull').style.display = 'none';
 if (!IS_TOUCH && !settings.padGuideSeen && !new URLSearchParams(location.search).has('nopads')) openPadGuide();
 if (IS_TOUCH) {
   const go = (id) => () => $(id).click(), next = () => ENCOUNTERS[game.solved];
   cleanScreen({
     title: () => `⭐ ${game.solved} / ${NE}${next() ? ' · Prochain : ' + next().icon + ' ' + next().title : ''}`,
-    items: () => [['📒 Carnet', go('btnBook')], [$('btnQ').textContent.replace('✨', '✨ Image :'), go('btnQ'), true], [$('btnVoice').textContent, go('btnVoice'), true], [settings.sound ? '🔊 Son ✓' : '🔈 Son ✗', go('btnSound'), true], ['❓ Commandes', go('btnHelp')], ...(document.fullscreenEnabled ? [['⛶ Plein écran', go('btnFull')]] : []), ['🏠 Choisir un autre jeu', () => { location.href = './'; }]],
-    map: () => $('minimap'),
+    items: () => [['🧭 GPS', () => RP.carte(true)], ['📒 Carnet', go('btnBook')], [$('btnQ').textContent.replace('✨', '✨ Image :'), go('btnQ'), true], [$('btnVoice').textContent, go('btnVoice'), true], [settings.sound ? '🔊 Son ✓' : '🔈 Son ✗', go('btnSound'), true], ['❓ Commandes', () => RP.aide(true)], ...(document.fullscreenEnabled ? [['⛶ Plein écran', pleinEcran]] : []), ['🏠 Choisir un autre jeu', () => { location.href = './'; }]],
+    map: () => null,
   });
 }
 updateHUD();

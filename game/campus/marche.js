@@ -26,6 +26,7 @@ export function marche(M, buf) {
       if (p.n === 2) surEsc(p, X, Z); else if (!escalier(p, X, Z)) {
         if (libre(p.n, X, Z)) { p.x = X; p.z = Z; } else { // glisse le long du mur : on essaie des directions de plus en plus écartées
           const a = Math.atan2(dz, dx), s = l / n; for (const d of [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.35, -1.35]) { const c = Math.cos(d), x = p.x + Math.cos(a + d) * s * c, z = p.z + Math.sin(a + d) * s * c; if (libre(p.n, x, z)) { p.x = x; p.z = z; break; } }
+          if (p.x === x0 && p.z === z0) for (const d of [PI / 2, -PI / 2]) { const c = Math.cos(a + d), q = Math.sin(a + d); let ok = false; for (let r = 0.05; r <= 0.3 && !ok; r += 0.05) { if (!libre(p.n, x0 + c * r, z0 + q * r)) break; ok = libre(p.n, x0 + c * r + dx / n, z0 + q * r + dz / n); } if (ok) { p.x = x0 + c * s * 0.7; p.z = z0 + q * s * 0.7; break; } } // un coin de case : on le contourne
         }
         if (p.n < 2) p.y = p.n ? bas : pente(p.x, p.z);
       } bouge += Math.hypot(p.x - x0, p.z - z0);

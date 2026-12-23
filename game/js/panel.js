@@ -27,7 +27,7 @@ const PANNEAU = `
     <div class="exh">←→ pour naviguer · A / Espace / Entrée pour continuer · B pour passer</div></div>
   <div id="pwin"><h3>🎉 Réussi !</h3><div id="pwintext"></div><div id="pwinnote"></div><button class="go" id="pwinbtn">Continuer l’aventure <span class="kh">(A / Espace)</span></button></div>
 `;
-function poser() { const d = document.createElement('div'); d.id = 'panel'; d.innerHTML = PANNEAU; document.body.insertBefore(d, $('helpTab')); }
+function poser() { const d = document.createElement('div'); d.id = 'panel'; d.innerHTML = PANNEAU; document.body.append(d); }
 
 export class Panel {
   constructor() {

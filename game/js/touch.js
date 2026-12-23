@@ -55,9 +55,9 @@ export function initTouch() {
   };
   bind('tA', 'confirm'); bind('tJump', 'jump'); bind('tBook', 'book'); bind('tBack', 'back');
 
-  bindPrompt();
+  
 
-  if (!IS_TOUCH) { bindPrompt(); return; }
+  if (!IS_TOUCH) {  return; }
   // pincer pour zoomer (deux doigts sur la vue 3D)
   const cv = document.getElementById('view'); const pts = new Map(); let pd = 0;
   cv.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') pts.set(e.pointerId, [e.clientX, e.clientY]); });
@@ -73,13 +73,6 @@ export function initTouch() {
   document.addEventListener('gesturestart', (e) => e.preventDefault());
 }
 
-// toucher ou cliquer la bulle « Appuie pour aider » au-dessus d’un habitant = parler
-let promptBound = false;
-function bindPrompt() {
-  if (promptBound) return; promptBound = true;
-  const pr = document.getElementById('prompt');
-  if (pr) pr.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); touchState.pressed.confirm = true; });
-}
 
 // appelé à chaque image : n’affiche les commandes que pendant qu’on marche
 export function touchFrame(state) {

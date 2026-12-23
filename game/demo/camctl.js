@@ -1,6 +1,6 @@
 // Caméra réglable à la souris / au doigt / au clavier / à la manette + guide des commandes.
 // Glisser = tourner la vue · molette (ou boutons 🔍) = zoom · clic court = marcher jusque-là.
-export function cameraControls(canvas, { onClick, yaw = 0, keysHtml = '' } = {}) {
+export function cameraControls(canvas, { onClick, yaw = 0 } = {}) {
   const cam = { yaw, pitch: 0, zoom: 1, fp: false };
   const ZMIN = 0.18;
   const clampP = () => { cam.pitch = Math.max(-0.5, Math.min(0.6, cam.pitch)); };
@@ -46,7 +46,7 @@ export function cameraControls(canvas, { onClick, yaw = 0, keysHtml = '' } = {})
   }, { passive: false });
   // clavier : J / L tourner, I / K pencher, + / − zoom
   const held = new Set();
-  addEventListener('keydown', (e) => { held.add(e.code); if (e.code === 'KeyH') toggleHelp(); if (e.code === 'KeyV') cam.toggleFP(); });
+  addEventListener('keydown', (e) => { held.add(e.code); if (e.code === 'KeyV') cam.toggleFP(); });
   addEventListener('keyup', (e) => held.delete(e.code));
   addEventListener('blur', () => held.clear());
   cam.update = (dt) => {
@@ -71,47 +71,20 @@ export function cameraControls(canvas, { onClick, yaw = 0, keysHtml = '' } = {})
   css.textContent = `#camBtns{position:fixed;right:12px;bottom:70px;z-index:11;display:flex;flex-direction:column;gap:8px}
 #camBtns button.on{background:#ffd23f}
 #camBtns button{width:54px;height:54px;border-radius:50%;border:3px solid #fff;background:#ffffffd9;font-size:24px;font-weight:900;box-shadow:0 4px 12px #0003;color:#1f2a44}
-#helpOv{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:#0004}
-#helpOv.show{display:flex}
-#helpOv .hc{background:#fffdf7;border-radius:24px;border:5px solid #fff;box-shadow:0 20px 60px #0005;padding:20px 28px;max-width:min(720px,94vw);max-height:92vh;overflow:auto;font-size:19px;line-height:1.55}
-#helpOv h2{margin:0 0 8px}
-#helpOv table{border-collapse:collapse;width:100%}
-#helpOv td{padding:6px 8px;border-bottom:2px solid #eef1f5;vertical-align:top}
-#helpOv td:first-child{font-weight:800;white-space:nowrap}
-#helpOv kbd{display:inline-block;min-width:1.6em;padding:1px 7px;border-radius:7px;background:#eef1f5;border:2px solid #cfd8e3;font:inherit;font-weight:800;text-align:center}
 body.touch #camBtns{bottom:200px}
 #keys{display:none!important}body:not(.touch) #camBtns{display:none}
 @media (max-height:560px){#camBtns{gap:5px;bottom:60px}#camBtns button{width:42px;height:42px;font-size:19px;border-width:2px}body.touch #camBtns{top:8px;bottom:auto}}
 `;
   document.head.append(css);
   const box = document.createElement('div'); box.id = 'camBtns';
-  box.innerHTML = '<button id="camEye" title="Vue du caneton (V)">👁</button><button id="camHelp" title="Commandes (H)">?</button><button id="camIn" title="Zoomer">＋</button><button id="camOut" title="Dézoomer">−</button><button id="camRot" title="Tourner la vue">⟲</button>';
+  box.innerHTML = '<button id="camEye" title="Vue du caneton (V)">👁</button><button id="camIn" title="Zoomer">＋</button><button id="camOut" title="Dézoomer">−</button><button id="camRot" title="Tourner la vue">⟲</button>';
   document.body.append(box);
   const stopEv = (el, fn) => el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
   stopEv(box.querySelector('#camIn'), () => { if (cam.zoom <= ZMIN + 1e-3) setFP(true); cam.zoom *= 0.8; clampZ(); });
   stopEv(box.querySelector('#camOut'), () => { if (cam.fp) { setFP(false); return; } cam.zoom *= 1.2; clampZ(); });
   stopEv(box.querySelector('#camRot'), () => { cam.yaw += Math.PI / 4; });
-  stopEv(box.querySelector('#camHelp'), () => toggleHelp());
   stopEv(box.querySelector('#camEye'), () => cam.toggleFP());
   if (isTouch()) cleanScreen();
-  const ov = document.createElement('div'); ov.id = 'helpOv';
-  ov.innerHTML = `<div class="hc"><h2>🎮 Commandes</h2><table>
-<tr><td>Bleuet (toi)</td><td><kbd>Z</kbd><kbd>S</kbd> (ou <kbd>W</kbd><kbd>S</kbd>) avancer et reculer · <kbd>Q</kbd><kbd>D</kbd> (ou <kbd>A</kbd><kbd>D</kbd>) tourner · <kbd>E</kbd> agir · <kbd>Espace</kbd> sauter</td></tr>
-<tr><td>Citron</td><td>Citron te suit tout seul (jeu en solo). Les flèches et <kbd>Entrée</kbd> pilotent aussi Bleuet.</td></tr>
-<tr><td>Souris</td><td>Clic sur le sol : marcher jusque-là · <b>glisser</b> : tourner et pencher la vue · <b>molette</b> : zoom · clic sur la bulle jaune : agir</td></tr>
-<tr><td>Vue au clavier</td><td><kbd>J</kbd> <kbd>L</kbd> tourner · <kbd>I</kbd> <kbd>K</kbd> pencher · <kbd>+</kbd> <kbd>−</kbd> zoom</td></tr>
-<tr><td>Vue du caneton 👁</td><td><kbd>V</kbd> ou le bouton 👁 : voir avec les yeux de Bleuet (zoomer à fond fait pareil) · glisser la souris pour regarder autour · molette arrière pour ressortir</td></tr>
-<tr><td>Plein écran</td><td><kbd>F</kbd> ou le bouton ⛶ (<kbd>Échap</kbd> pour sortir)</td></tr>
-<tr><td>Où aller ?</td><td>Suis les <b>flèches jaunes</b> au sol. La boussole en haut montre la direction : flèche vers le haut, c’est tout droit. <kbd>G</kbd> ouvre le GPS.</td></tr>
-<tr><td>Manettes</td><td>Stick gauche : marcher · <kbd>A</kbd> : agir · stick droit ou <kbd>LB</kbd>/<kbd>RB</kbd> : tourner la vue</td></tr>
-<tr><td>Tablette / téléphone</td><td>Joystick en bas à gauche · bouton <kbd>A</kbd> · glisser un doigt sur la vue pour la tourner · boutons ＋ / − pour le zoom</td></tr>
-<tr><td>Dans une énigme</td><td>Haut / bas : choisir une ligne · gauche / droite : changer la valeur · <kbd>E</kbd> / <kbd>Entrée</kbd> / <kbd>A</kbd> : valider (ou clique sur les boutons)</td></tr>
-${keysHtml}
-</table><button class="go sel" id="helpClose" style="margin-top:12px">Compris !</button></div>`;
-  document.body.append(ov);
-  function toggleHelp() { ov.classList.toggle('show'); }
-  ov.querySelector('#helpClose').addEventListener('click', () => ov.classList.remove('show'));
-  ov.addEventListener('pointerdown', (e) => { if (e.target === ov) ov.classList.remove('show'); });
   // vue subjective : yeux du caneton ; renvoie true si elle a placé la caméra
   cam.applyFP = (camera, root, eyeH = 0.72) => {
     if (!cam.fp) { root.visible = true; return false; }
@@ -121,8 +94,6 @@ ${keysHtml}
     camera.lookAt(camera.position.x + fx, camera.position.y - cam.pitch * 0.9 - 0.08, camera.position.z + fz);
     return true;
   };
-  cam.helpOpen = () => ov.classList.contains('show');
-  cam.closeHelp = () => ov.classList.remove('show');
   return cam;
 }
 

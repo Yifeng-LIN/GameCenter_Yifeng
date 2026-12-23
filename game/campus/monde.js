@@ -5,13 +5,14 @@ const charge = (n, srgb, rep) => new THREE.TextureLoader().loadAsync(A + n).then
 const FIN = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 const CIEL = `uniform sampler2D tC; vec3 ciel(vec3 d, float b) { vec2 u = vec2(atan(d.z, d.x) * .15915494 + .5, acos(clamp(d.y, -1., 1.)) * .31830989); vec3 c = textureLod(tC, vec2(u.x, 1. - u.y), b).rgb; return c * c * 1.6; }`;
 const BRUME = 'uniform vec3 uB; vec3 brume(vec3 c, float d) { return mix(c, uB, 1. - exp(-max(0., d - 40.) * .00095)); }';
-// Ce qui est entre la caméra et le caneton s’efface en points ; si un mur est collé à la caméra (uMur.x), tout ce qui est plus près que lui s’efface.
-const TROU = `uniform vec3 uHero, uMur; void trou(vec3 p) { if (p.y < uMur.y + .1) return; vec3 ab = uHero - cameraPosition; float L = length(ab); ab /= L; vec3 ap = p - cameraPosition; float t = dot(ap, ab);
-  if (t < L - .42) { float R = mix(.3, .8, max(0., t) / L) * (1. + uMur.x * 40.); if (smoothstep(R * .55, R, length(ap - ab * t)) * 1.02 < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) + .02) discard; } }`;
+// Un mur entre la caméra et le caneton (uMur.x) : tout ce qui est devant lui est coupé net. Un feuillage ou une rambarde s’efface en points. Le sol (uMur.y) reste entier.
+const TROU = `uniform vec3 uHero, uMur; void trou(vec3 p) { if (p.y < uMur.y + .1) return; vec2 q = uHero.xz - cameraPosition.xz; float m = length(q); if (uMur.x > 0. && dot(p.xz - cameraPosition.xz, q / m) < (m - .5) * uMur.x) discard;
+  vec3 ab = uHero - cameraPosition; float L = length(ab); ab /= L; vec3 ap = p - cameraPosition; float t = dot(ap, ab);
+  if (t < L - .42) { float R = mix(.3, .8, max(0., t) / L); if (smoothstep(R * .55, R, length(ap - ab * t)) * 1.02 < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) + .02) discard; } }`;
 
 export async function monde(M, buf, scene, avance) {
   const [tC, tS, tM, tF] = await Promise.all([charge('ciel.webp', false, true), charge('sol.webp', false, true), charge('mur.webp', false, true), charge('feuilles.webp', false)]); avance(0.85);
-  const U = { tC: { value: tC }, tS: { value: tS }, tM: { value: tM }, tF: { value: tF }, uB: { value: new THREE.Color(0.6, 0.62, 0.64) }, uT: { value: 0 }, uH: { value: 26 }, uHero: { value: new V3(0, -999, 0) }, uMur: { value: new V3(0, -999, 1) } }, W = {};
+  const U = { tC: { value: tC }, tS: { value: tS }, tM: { value: tM }, tF: { value: tF }, uB: { value: new THREE.Color(0.6, 0.62, 0.64) }, uT: { value: 0 }, uH: { value: 26 }, uHero: { value: new V3(0, -999, 0) }, uMur: { value: new V3(0, -999, 0) } }, W = {};
   const vue = (T, [o, n]) => new T(buf, o + 4 + new DataView(buf).getUint32(0, true), n); W.vue = vue;
   const attr = (g, nom, a, k, norm) => g.setAttribute(nom, new THREE.BufferAttribute(a, k, norm)), groupe = new THREE.Group(); scene.add(groupe);
 
