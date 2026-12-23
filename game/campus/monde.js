@@ -53,7 +53,7 @@ export async function monde(M, buf, scene, avance) {
       fragmentShader: `varying vec2 vU; varying vec3 vC; varying float vD; ${BRUME} float aire(float x, float w) { return floor(x) * w + min(fract(x), w); } void main() { float f = max(fwidth(vU.x), 1e-4), a = clamp((aire(vU.x + f * .5, vU.y) - aire(vU.x - f * .5, vU.y)) / f, 0., 1.); if (a < .01) discard; gl_FragColor = vec4(brume(vC, vD), a); ${FIN} }` })); m.frustumCulled = false; m.renderOrder = 7; scene.add(m);
   }
   // ---------- plantes : cartes de feuilles ----------
-  const V = plantes(); avance(0.93);
+  const V = plantes(), D = M.porte, devantPorte = (x, z, r) => { if (!D) return false; const dx = x - D.x, dy = -z - D.y, h = dx * D.nx + dy * D.ny; return h > -0.3 && h < 5 && Math.abs(dx * D.ny - dy * D.nx) < 1.5 + r; }; avance(0.93);
   const mF = new THREE.ShaderMaterial({ uniforms: U, side: THREE.DoubleSide, alphaToCoverage: true, vertexShader: `attribute vec3 dec; attribute vec4 pos; attribute vec3 tail; attribute vec4 ton; attribute vec2 cl; varying vec2 vU; varying vec3 vC; varying float vD; varying float vL; uniform float uT; uniform float uH;
     void main() { float c = cos(tail.y), s = sin(tail.y); vec3 p = dec * vec3(tail.x, tail.x * tail.z, tail.x); p = vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s); vec3 w = p + pos.xyz; float v = uT * 1.4 + w.x * .5 + w.z * .4; w.xz += vec2(sin(v), cos(v * .83)) * .022 * min(3., p.y);
       vU = uv; vL = cl.y; vC = ton.rgb * (.4 + 1.0 * cl.x) * (.82 + .36 * pos.w); vec4 q = viewMatrix * vec4(w, 1.); vD = length(q.xyz); if (ton.w > .5) { float g = 1. - smoothstep(uH * .72, uH, vD); w = pos.xyz + p * vec3(1., g, 1.); q = viewMatrix * vec4(w, 1.); } gl_Position = projectionMatrix * q; }`,
@@ -62,7 +62,7 @@ export async function monde(M, buf, scene, avance) {
   for (const k in M.veg) {
     const a = vue(Float32Array, M.veg[k]), n = a.length / 7, mod = V[k] || V.s0, herbe = k[0] === 'g', petit = herbe || k[0] === 'l';
     // rangées par cases, pour ne dessiner que ce qui est proche ou visible
-    const cas = petit ? 12 : k[0] === 'b' ? 160 : 60, C = new Map(); for (let i = 0; i < n; i++) { const c = Math.floor(a[i * 7] / cas) + ',' + Math.floor(a[i * 7 + 2] / cas) + ',' + (a[i * 7 + 1] < -2 ? 1 : 0); (C.get(c) || C.set(c, []).get(c)).push(i); }
+    const cas = petit ? 12 : k[0] === 'b' ? 160 : 60, C = new Map(); for (let i = 0; i < n; i++) { if (devantPorte(a[i * 7], a[i * 7 + 2], herbe ? 0.35 : 0.9)) continue; const c = Math.floor(a[i * 7] / cas) + ',' + Math.floor(a[i * 7 + 2] / cas) + ',' + (a[i * 7 + 1] < -2 ? 1 : 0); (C.get(c) || C.set(c, []).get(c)).push(i); }
     for (const L of C.values()) {
       const g = new THREE.InstancedBufferGeometry(); for (const x in mod.attributes) g.setAttribute(x === 'position' ? 'dec' : x, mod.attributes[x]); g.setAttribute('position', mod.attributes.position); g.setIndex(mod.index); const P = new Float32Array(L.length * 4), T = new Float32Array(L.length * 3), O = new Float32Array(L.length * 4), b = new THREE.Box3(), q = new V3();
       L.forEach((i, j) => { const [x, y, z, s, r, sy, t] = a.subarray(i * 7, i * 7 + 7); P.set([x, y, z, t], j * 4); T.set([s, r, sy], j * 3); const c = TON[k]; O.set([c[0] * (0.85 + t * 0.35), c[1], c[2] * (0.8 + t * 0.4), herbe ? 1 : 0], j * 4); b.expandByPoint(q.set(x, y, z)); });

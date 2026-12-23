@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Une journée au bureau</title>
+<title>Le Campus de l’énergie</title>
+<script>/* on entre toujours par la porte du campus, qui demande qui l’on est */ (() => { let ok = false; try { const q = JSON.parse(sessionStorage.getItem('campus.entre')); ok = q && q.nom && q.niv >= 1 && q.niv <= 3 && localStorage.getItem('lyf_pw'); } catch (e) { /* rien */ } if (!ok) location.replace('../campus/'); })();</script>
 <script src="../js/frais.js"></script>
 <script type="importmap">{"imports":{"three":"../lib/three.module.js","three/addons/":"../lib/addons/"}}</script>
 <link rel="stylesheet" href="../css/jeu.css">
 </head>
 <body>
-<div id="loading">🏢 Le campus ouvre ses portes…</div>
+<div id="loading">🏢 Les portes s’ouvrent…</div>
 <canvas id="view"></canvas>
 <script type="module" src="./bureau.js"></script>
 </body>
