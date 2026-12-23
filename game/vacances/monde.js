@@ -219,7 +219,7 @@ export function construit(scene, R) {
 
   // ---------- plage, mer, île ----------
   W.ponton = P('embarcadere', 0, 122, { y: 0 }); const surPonton = W.surPonton = (x, z) => Math.abs(x) < 2.5 && z > 100 && z < 139.6;
-  W.marche = (x, z) => surPonton(x, z) ? Math.max(1.65, land.at(x, z)) : land.at(x, z);
+  W.marche = (x, z) => surPonton(x, z) ? Math.max(1.65, land.at(x, z)) : Math.abs(x) < 2.5 && z > 98.4 && z <= 100 ? land.at(x, z) + (1.65 - land.at(x, z)) * (z - 98.4) / 1.6 : land.at(x, z); // une petite marche pour monter sur le ponton
   const r = rng(31), libre = (x, z, m) => !presFete(x, z, 1) && !presTrain(x, z) && routes.every((R2) => R2.every((q) => (q.x - x) ** 2 + (q.z - z) ** 2 > m * m)) && W.col.every((c) => (c.x - x) ** 2 + (c.z - z) ** 2 > (c.r + m * 0.6) ** 2);
   for (let i = 0, n = 0; i < 900 && n < 54; i++) { const x = r() * 560 - 280, z = 74 + r() * 22 + (r() < 0.2 ? 8 : 0); if (!libre(x, z, 5) || presCirc(x, z, 14)[0] < 14 || Math.abs(x) < 7 || Math.hypot(x - ACRO.fin.x, z - ACRO.fin.z) < 16 || x < -40 && x > -180 && z > 92) continue; const s = 0.85 + r() * 0.4; put('palmier' + (1 + Math.floor(r() * 3)), { x, y: land.at(x, z) - 0.15, z, s, ry: r() * TAU }); collide(x, z, 0.6); n++; }
   for (let i = 0, n = 0; i < 400 && n < 17; i++) { const x = (r() < 0.5 ? -1 : 1) * (10 + r() * 105), z = 99 + r() * 10; if (!libre(x, z, 5.5) || Math.hypot(x - ACRO.fin.x, z - ACRO.fin.z) < 15 || x > -170 && x < -60) continue; const k = 1 + n % 3; P('parasol' + k, x, z, { ry: r() * 6 }); P('transat', x + 2.6, z + 0.6, { ry: Math.PI + Math.PI + 0.2 }); P('serviette' + (1 + n % 2), x - 2.7, z + 0.8, { ry: 0.3 - r() * 0.6, dy: 0.02 }).rotation.x = 0.055; collide(x, z, 0.5); collide(x + 2.6, z + 0.6, 1.1); n++; }
@@ -272,6 +272,7 @@ export function construit(scene, R) {
   // obstacles rangés par carrés de 12 m, pour des collisions rapides
   const G = new Map(), key = (i, j) => i * 4096 + j; for (const c of W.col) { const e = c.r + 2; for (let i = Math.floor((c.x - e) / 12); i <= Math.floor((c.x + e) / 12); i++) for (let j = Math.floor((c.z - e) / 12); j <= Math.floor((c.z + e) / 12); j++) { const k = key(i + 999, j + 999); if (!G.has(k)) G.set(k, []); G.get(k).push(c); } }
   // repousse un cercle hors des obstacles ; renvoie vrai s’il a touché
+  W.murs2 = (x, z, r) => { const L = G.get(key(Math.floor(x / 12) + 999, Math.floor(z / 12) + 999)); return !!L && L.some((c) => c.r > 2.2 && Math.hypot(x - c.x, z - c.z) < c.r + r); };
   W.pousse = (p, rad) => { const L = G.get(key(Math.floor(p.x / 12) + 999, Math.floor(p.z / 12) + 999)); let hit = null; if (L) for (const c of L) { const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + rad; if (d < m && d > 1e-4) { p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; hit = { x: dx / d, z: dz / d }; } } return hit; };
   W.presCircuit = (x, z, i = 0) => presDe(CIRCUITS[i], x, z); void tex; return W;
 }

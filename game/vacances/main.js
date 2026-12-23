@@ -12,6 +12,10 @@ import { pollInput, players, keyLabel, initKeyLabels } from '../js/input.js';
 import { touchState, IS_TOUCH } from '../js/touch.js';
 import { sfx, settings, saveSettings, unlockAudio } from '../js/audio.js';
 import { makeNPC } from '../js/npc.js';
+import { repere, pleinEcran, photoCiel, touche } from '../js/repere.js';
+import { conduis, vaVers } from '../js/derriere.js';
+import { U } from '../js/gfx/shared.js';
+import { updateFlora } from '../js/gfx/flora.js';
 
 const $ = (id) => document.getElementById(id), V3 = THREE.Vector3, body = document.body;
 if (IS_TOUCH) body.classList.add('tactile');
@@ -24,7 +28,7 @@ const G = await charge($('view'), (k) => { $('voile').querySelector('u').style.w
 const { W, R, camera, bleuet: B, citron: C, scene } = G;
 
 // ---------- caméra : suit le caneton ; la souris ou le doigt la tourne ----------
-const cam = { yaw: Math.PI, pitch: 0.3, zoom: 1, dy: 0, dp: 0, calme: 9, pos: new V3(0, 30, 90), but: new V3(), saute: true, tremble: 0, ro: 0,
+const cam = { yaw: Math.PI, pitch: 0.3, zoom: 1, dy: 0, dp: 0, calme: 9, pos: new V3(0, 30, 90), but: new V3(), saute: true, ro: 0,
   suit(p, yaw, { dist = 12, haut = 5, regard = 2.4, avant = 0, fov = 50, vite = 6, roulis = 0, libre = false } = {}, dt = pas) {
     this.calme += dt; if (this.calme > 1.6) { this.dy *= Math.exp(-dt * 2.2); this.dp *= Math.exp(-dt * 2.2); }
     const a = yaw + this.dy, d = dist * this.zoom, h = clamp(haut * this.zoom + this.dp * d, -1, d * 1.6), s = Math.sin(a), k = Math.cos(a), f = 1 - Math.min(1, Math.abs(this.dy));
@@ -32,7 +36,7 @@ const cam = { yaw: Math.PI, pitch: 0.3, zoom: 1, dy: 0, dp: 0, calme: 9, pos: ne
     if (this.saute) { this.ya = a; this.hc = h; this.dc = d; this.py = p.y; } this.ya += ecart(a - this.ya) * doux(vite, dt); this.hc = mix(this.hc, h, doux(8, dt)); this.dc = mix(this.dc, d, doux(5, dt)); this.py = mix(this.py, p.y, doux(14, dt)); void s; void k;
     const S = Math.sin(this.ya), K = Math.cos(this.ya); this.pos.set(p.x - S * this.dc, this.py + this.hc, p.z - K * this.dc); const sol = libre ? -1e9 : Math.max(0.4, W.y(this.pos.x, this.pos.z)) + 1.1; if (this.pos.y < sol) this.pos.y = sol;
     const b = new V3(p.x + S * avant * f, this.py + regard, p.z + K * avant * f); if (this.saute) this.but.copy(b); this.but.lerp(b, doux(18, dt)); if (this.saute) this.but.copy(b); this.saute = false;
-    this.tremble = Math.max(0, this.tremble - dt); const q = this.tremble * 0.9; camera.position.set(this.pos.x + (Math.random() - 0.5) * q, this.pos.y + (Math.random() - 0.5) * q, this.pos.z + (Math.random() - 0.5) * q); camera.lookAt(this.but); this.ro = mix(this.ro, roulis, doux(5, dt)); camera.rotateZ(this.ro); G.cadre.fov = mix(G.cadre.fov, fov, doux(4, dt)); const F = G.cadre.fov + (camera.aspect < 1 ? 16 : 0); if (Math.abs(F - camera.fov) > 0.05) { camera.fov = F; camera.updateProjectionMatrix(); }
+    camera.position.copy(this.pos); camera.lookAt(this.but); this.ro = mix(this.ro, roulis, doux(5, dt)); camera.rotateZ(this.ro); G.cadre.fov = mix(G.cadre.fov, fov, doux(4, dt)); const F = G.cadre.fov + (camera.aspect < 1 ? 16 : 0); if (Math.abs(F - camera.fov) > 0.05) { camera.fov = F; camera.updateProjectionMatrix(); }
   } };
 let pas = 0.016;
 
@@ -79,23 +83,23 @@ const EC = new Etoiles(scene, 24); const poseCachees = () => EC.pose(CACHEES.fil
 let etat = 'titre', jeu = null, t = 0, vert = 0, cible = null, pres = null, fete = 0; const ducks = [B, C]; ducks.forEach((d) => { d.ground = 0; });
 const place = (x, z, a) => { B.pos.set(x, W.marche(x, z), z); C.pos.set(x - Math.sin(a) * 1.2 + Math.cos(a) * 3, 0, z - Math.cos(a) * 1.2 - Math.sin(a) * 3); C.pos.y = W.marche(C.pos.x, C.pos.z); for (const d of ducks) { d.root.rotation.set(0, a, 0, 'XYZ'); d.facing = a; d.vel.set(0, 0, 0); d.y = d.vy = 0; d.onGround = true; d.torso.position.z = 0; d.torso.rotation.set(0, 0, 0); d.legs.forEach((L) => { L.hip.rotation.z = 0; }); d.ring.visible = false; } cam.yaw = a; cam.pitch = 0.3; cam.saute = true; cam.dy = cam.dp = 0; cible = null; };
 place(1, 47, -0.25);
-const va = (e) => { etat = e; body.classList.toggle('ecran', e === 'titre' || e === 'menu' || e === 'fin'); body.classList.toggle('jeu', e === 'marche' || e === 'jeu'); $('bulle').classList.remove('on'); $('jauge').classList.remove('on'); };
+const va = (e) => { etat = e; body.classList.toggle('ecran', e === 'titre' || e === 'menu' || e === 'fin'); body.classList.toggle('jeu', e === 'marche' || e === 'jeu'); $('jauge').classList.remove('on'); };
 function carte(html, cls = '') { const c = $('carte'); c.className = 'on ' + cls; c.innerHTML = `<div class="c">${html}</div>`; (c.querySelector('button.p') || c.querySelector('button')).focus({ preventScroll: true }); }
 const ferme = () => { $('carte').className = ''; $('carte').innerHTML = ''; document.activeElement?.blur?.(); };
 $('carte').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; sfx.click(); FAIS[b.dataset.f]?.(b.dataset.v); });
 const FAIS = {
   reprendre() { ferme(); const q = sauve.encours; lance(q.id, q.niv, q); },
-  jouer() { ferme(); const q = sauve.ici; if (q && W.marche(q.x, q.z) > -0.9) place(q.x, q.z, q.a); else place(0, 44, Math.PI); va('marche'); if (!Object.keys(sauve.med).length) J.msg('Va voir un rond jaune, ou choisis une activité dans le menu !', 5); },
+  jouer() { ferme(); const q = sauve.ici; if (q && W.marche(q.x, q.z) > -0.9) place(q.x, q.z, q.a); else place(0, 44, Math.PI); va('marche'); if (!Object.keys(sauve.med).length) J.msg('Suis les flèches jaunes !', 5); },
   retour() { ferme(); va('marche'); pres = null; },
   reprend() { ferme(); va(jeu ? 'jeu' : 'marche'); },
   aller(id) { ferme(); J.fondu(() => { quitte(); const l = LIEUX.find((q) => q.id === id); place(...l.arr); va('marche'); }); },
   village() { ferme(); J.fondu(() => { quitte(); place(0, 44, Math.PI); va('marche'); }); },
   encore(v) { const [id, n] = v.split(':'); ferme(); lance(id, +n); },
   suite() { ferme(); J.fondu(() => { const f = A[jeu].fin; quitte(); place(f.x, f.z, f.yaw); va('marche'); if (LIEUX.every((l) => sauve.med[l.id]) && !sauve.fete) { sauve.fete = 1; garde(); place(0, 44, Math.PI); fete = 14; J.gros('Bravo !'); J.msg('Une médaille partout ! Le village fait la fête !', 6); sfx.win(); } }); },
-  son() { settings.sound = !settings.sound; saveSettings(); menu(); }, qualite() { const o = ['high', 'medium', 'low'], q = o[(o.indexOf(R.quality) + 1) % 3]; R.setQuality(q); settings.quality = q; saveSettings(); menu(); }, aide, menu, accueil() { location.href = '../'; }, barre() { $('barre').classList.toggle('off'); try { localStorage.setItem('keybar_off', $('barre').classList.contains('off') ? '1' : '0'); } catch (e) { /* rien */ } },
+  son() { settings.sound = !settings.sound; saveSettings(); menu(); }, qualite() { const o = ['high', 'medium', 'low'], q = o[(o.indexOf(R.quality) + 1) % 3]; R.setQuality(q); settings.quality = q; saveSettings(); menu(); }, aide, menu, accueil() { location.href = '../'; },
 };
-function menu() { va('menu'); son(); carte(`<button class="x" data-f="reprend" aria-label="Fermer">✕</button><h2>${jeu ? A[jeu].nom : 'Où veux-tu aller ?'}</h2><div class="lieux">${LIEUX.map((l) => `<button data-f="aller" data-v="${l.id}"><i>${l.ic}</i>${l.nom}<em>${(sauve.niv[l.id] || []).map((q) => MED[q] || '').join('')}</em></button>`).join('')}</div><div class="b"><button class="p" data-f="reprend">Continuer</button><button data-f="village">Le village</button><button data-f="aide">Commandes</button><button data-f="son">${settings.sound ? '🔊 Son' : '🔇 Son coupé'}</button><button data-f="qualite">Image : ${{ high: 'belle', medium: 'moyenne', low: 'rapide' }[R.quality]}</button><button data-f="accueil">Tous les jeux</button></div>`); }
-function aide() { va('menu'); const k = (c) => `<kbd>${keyLabel(c)}</kbd>`; carte(`<h2>Commandes</h2><div class="cmd">${IS_TOUCH ? '<b>Pouce gauche</b><span>avancer, tourner</span><b>Bouton rond</b><span>commencer, sauter, turbo</span><b>Glisser à droite</b><span>tourner la caméra</span><b>Deux doigts</b><span>zoomer</span>' : `<span>${k('KeyW')} ${k('KeyA')} ${k('KeyS')} ${k('KeyD')} ou flèches</span><span>avancer, freiner, tourner</span><span><kbd>Espace</kbd></span><span>sauter, déraper, turbo</span><span>${k('KeyE')}</span><span>commencer une activité</span><span>Souris</span><span>clic : marcher, glisser : tourner la caméra, molette : zoom.<br>Dans une activité, garde le bouton gauche appuyé pour diriger et clique à droite pour l’action.</span><span>🎮 Manette</span><span>stick pour bouger, A pour l’action, stick droit pour la caméra</span><span>${k('KeyR')}</span><span>remettre le 4x4 sur la piste</span><span><kbd>F</kbd> <kbd>H</kbd> <kbd>Échap</kbd></span><span>plein écran, aide, menu</span>`}</div><div class="b"><button class="p" data-f="reprend">Continuer</button>${IS_TOUCH ? '' : '<button data-f="barre">Barre des touches</button>'}</div>`); }
+function menu() { va('menu'); son(); carte(`<button class="x" data-f="reprend" aria-label="Fermer">✕</button><h2>${jeu ? A[jeu].nom : 'Où veux-tu aller ?'}</h2><div class="lieux">${LIEUX.map((l) => `<button data-f="aller" data-v="${l.id}"><i>${l.ic}</i>${l.nom}<em>${(sauve.niv[l.id] || []).map((q) => MED[q] || '').join('')}</em></button>`).join('')}</div><div class="b"><button class="p" data-f="reprend">Continuer</button><button data-f="village">Le village</button><button data-f="aide">Commandes</button><button data-f="son">${settings.sound ? '🔊 Son' : '🔇 Son coupé'}</button><button data-f="qualite">Image : ${{ high: 'belle', medium: 'moyenne', low: 'rapide' }[R.quality]}</button><button data-f="accueil">Carrefour des jeux</button></div>`); }
+function aide() { if (etat === 'titre') FAIS.jouer(); ferme(); if (etat === 'menu') va(jeu ? 'jeu' : 'marche'); RP.aide(true); }
 const NIV = [['🟢', 'Facile'], ['🔵', 'Moyen'], ['🔴', 'Difficile']], MOMENT = ['jour', 'soir', 'nuit'];
 function choix(id) { const l = LIEUX.find((q) => q.id === id), m = sauve.niv[id] || []; va('menu'); carte(`<button class="x" data-f="retour" aria-label="Retour">✕</button><h2>${l.ic} ${l.nom}</h2><div class="niv">${NIV.map(([ic, nom], n) => `<button data-f="encore" data-v="${id}:${n}"${n === (m.length ? Math.max(0, m.findIndex((q) => !q)) : 0) ? ' class="p"' : ''}><i>${ic}</i><span><b>${nom}</b>${l.niv[n]}</span><em>${MED[m[n] || 0]}</em></button>`).join('')}</div><div class="b"><button data-f="retour">Retour</button></div>`); }
 function lance(id, n = 0, rep = null) { quitte(); J.fondu(() => { jeu = id; J.niv = n; G.ambiance((A[id].moments || MOMENT)[n]); fin = false; J.score = 0; J.temps = 0; J.chrono = false; J.tour = ''; J.place = 0; J.jauge = 0; J.cible.y = -99; EC.im.visible = false; pres = null; $('tA').classList.remove('ici'); va('jeu'); J.reprise = rep && rep.point; A[id].debut(); J.reprise = null; J.E.total ||= 1; if (rep && rep.point) { J.score = rep.score; J.temps = rep.temps; J.E.L.forEach((q, i) => { if (rep.pris.includes(i)) q.pris = true; }); J.msg('Tu repars d’où tu étais !', 2.5); } note(); $('tA').textContent = { ski: '⤴', auto: '↪', bateau: '⚡', train: '🙌', tampon: '⚡', roue: '📷' }[id] || '⤴'; }); }
@@ -129,10 +133,8 @@ cv.addEventListener('pointerup', leve); cv.addEventListener('pointercancel', lev
 cv.addEventListener('wheel', (e) => { e.preventDefault(); cam.zoom = clamp(cam.zoom * (1 + Math.sign(e.deltaY) * 0.1), 0.5, 2.2); }, { passive: false });
 const ray = new THREE.Raycaster(); // clic : le caneton marche jusque-là
 function vise(x, y) { ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera); const o = ray.ray.origin, d = ray.ray.direction; for (let s = 2; s < 160; s += 0.5) { const X = o.x + d.x * s, Z = o.z + d.z * s; if (o.y + d.y * s < W.marche(X, Z)) { cible = { x: X, z: Z, t: 0 }; J.P.boum(X, W.marche(X, Z) + 0.3, Z, 8, { vie: 0.5, taille: 0.35, croit: 0, g: 5, c: [1, 0.85, 0.2], a: 1 }, 3); return; } } }
-addEventListener('keydown', (e) => { souris.mode = false; if (e.code === 'KeyF' && !e.repeat) plein(); if (e.code === 'KeyH' && !e.repeat) (etat === 'menu' ? FAIS.reprend : aide)(); });
-const plein = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch (e) { /* rien */ } };
-$('bPlein').onclick = plein; $('bMenu').onclick = () => { sfx.click(); menu(); }; if (!document.documentElement.requestFullscreen) $('bPlein').style.display = 'none';
-$('bulle').onclick = () => { if (pres) choix(pres.id); };
+addEventListener('keydown', (e) => { souris.mode = false; if (e.code === 'KeyM' && !e.repeat) RP.carte(); });
+$('bPlein').onclick = () => { $('bPlein').blur(); pleinEcran(); }; $('bMenu').onclick = () => { sfx.click(); menu(); }; if (!document.documentElement.requestFullscreen) $('bPlein').style.display = 'none';
 for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { unlockAudio(); reveilleSon(); }, { passive: true });
 { // joystick : il apparaît sous le pouce
   const j = $('joy'), b = $('bouton'); let id = null, cx, cy; const bouge = (x, y) => { let dx = (x - cx) / 46, dy = (y - cy) / 46; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } b.style.transform = `translate(${dx * 42}px,${dy * 42}px)`; const m = Math.hypot(dx, dy) < 0.14; touchState.x = m ? 0 : dx; touchState.y = m ? 0 : dy; };
@@ -142,8 +144,7 @@ for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { unlockAu
   document.addEventListener('touchmove', (e) => { if (!e.target.closest?.('.c')) e.preventDefault(); }, { passive: false }); document.addEventListener('gesturestart', (e) => e.preventDefault());
 } var tenuT;
 const touches = new Set(); addEventListener('keydown', (e) => touches.add(e.code)); addEventListener('keyup', (e) => touches.delete(e.code)); addEventListener('blur', () => { touches.clear(); souris.bas = false; });
-function barre() { const k = (c) => `<kbd>${keyLabel(c)}</kbd>`; $('barre').innerHTML = `<span>${k('KeyW')}${k('KeyA')}${k('KeyS')}${k('KeyD')} bouger</span><span><kbd>Espace</kbd> sauter</span><span>${k('KeyE')} commencer</span><span>Glisser : caméra</span><span><kbd>H</kbd> aide</span><button aria-label="Cacher la barre" title="Cacher">✕</button>`; $('barre').querySelector('button').onclick = () => FAIS.barre(); try { $('barre').classList.toggle('off', localStorage.getItem('keybar_off') === '1'); } catch (e) { /* rien */ } }
-barre(); initKeyLabels().then(barre).catch(() => {});
+initKeyLabels().then(() => barreDe(true)).catch(() => {});
 
 // commandes réunies : clavier, manette, écran tactile, souris
 const I = { x: 0, y: 0, a: false, tenu: false, remet: false };
@@ -153,25 +154,52 @@ function commandes(dt) {
   I.x = x; I.y = y; I.a = p.pressed.confirm || p.pressed.jump || q.pressed.confirm || q.pressed.jump || souris.a; I.saute = p.pressed.jump || q.pressed.jump; I.ok = p.pressed.confirm || q.pressed.confirm; I.tenu = p.held.confirm || p.held.jump || q.held.confirm || tenuT || false; souris.a = false; I.remet = touches.has('KeyR') && !I.r0; I.r0 = touches.has('KeyR'); I.menu = p.pressed.back || p.pressed.start || p.pressed.book || q.pressed.back;
   I.rot = (p.usingPad || players[0].padIndex !== null ? p.rot : (touches.has('KeyR') ? 1 : 0) - (touches.has('KeyQ') ? 1 : 0)); if (etat !== 'jeu' && I.rot) { cam.yaw -= I.rot * dt * 2.1; cam.calme = 0; } else if (I.rot && p.usingPad) { cam.dy -= I.rot * dt * 2.4; cam.calme = 0; } if (p.zoom) cam.zoom = clamp(cam.zoom * (1 + p.zoom * dt), 0.5, 2.2);
   if (etat === 'titre' || etat === 'menu' || etat === 'fin') { const L = [...$('carte').querySelectorAll('button')], i = L.indexOf(document.activeElement), d = (n) => p.pressed[n] || q.pressed[n]; if (d('down') || d('right')) L[(i + 1) % L.length]?.focus(); if (d('up') || d('left')) L[(i - 1 + L.length) % L.length]?.focus(); const cl = touches.has('Enter') || touches.has('Space'); if ((p.pressed.confirm || p.pressed.start) && !cl) document.activeElement?.click?.(); else if (I.menu && etat === 'menu') FAIS.reprend(); }
-  else if (I.menu) menu();
+  else if (I.menu && !RP.ouvert) menu();
+  if (window.__vac?.pilote) [I.x, I.y] = window.__vac.pilote; // tests
+  if (RP.ouvert) { I.x = I.y = 0; I.a = I.saute = I.ok = I.tenu = false; }
 }
 
 // ---------- promenade ----------
 const mur = (d, dx, dz) => { const p = d.pos, x0 = p.x, z0 = p.z, h0 = W.marche(x0, z0), ok = (x, z) => { const h = W.marche(x, z); return h > -0.9 && Math.abs(x) < 385 && z > -560 && z < 140 && h - h0 < Math.hypot(x - x0, z - z0) * 1.15 + 0.12; }; if (ok(x0 + dx, z0 + dz)) { p.x += dx; p.z += dz; } else if (ok(x0 + dx, z0)) p.x += dx; else if (ok(x0, z0 + dz)) p.z += dz; W.pousse(p, 0.85); };
+const vue = { yaw: 0, tour: 0 }; // la direction du regard, tournée seulement par le joueur
 let cote = 1; // Citron marche à côté, sans cacher Bleuet
 function marche(dt) {
-  let mx = 0, mz = 0; const s = Math.sin(cam.yaw), k = Math.cos(cam.yaw), pl = Math.hypot(I.x, I.y); if (pl > 0.1) { cible = null; mx = -k * I.x - s * I.y; mz = s * I.x - k * I.y; }
-  else if (cible) { const dx = cible.x - B.pos.x, dz = cible.z - B.pos.z, d = Math.hypot(dx, dz); cible.t += dt; if (d < 0.7 || cible.t > 14) cible = null; else { mx = dx / d; mz = dz / d; } }
-  if (I.saute && !pres && B.jump()) sfx.jump();
+  let mx = 0, mz = 0; const q0 = vue; q0.yaw = cam.yaw + Math.PI; B.cap = null; const garde1 = (m) => { mx = m.x; mz = m.z; B.cap = m.cap; };
+  if (Math.hypot(I.x, I.y) > 0.1 || q0.tour) { cible = null; garde1(conduis(q0, I, dt)); }
+  else if (cible) { const dx = cible.x - B.pos.x, dz = cible.z - B.pos.z; cible.t += dt; if (Math.hypot(dx, dz) < 0.7 || cible.t > 14) cible = null; else garde1(vaVers(q0, dx, dz, dt)); }
+  cam.yaw = q0.yaw - Math.PI;
+  if (I.saute && !pres && B.jump()) { sfx.jump(); apprisT = Math.min(apprisT, 0.6); }
   B.update(dt, mx, mz, t, mur);
   const cx = B.pos.x - Math.sin(B.facing) * 1.2 + Math.cos(B.facing) * 3.3 * cote, cz = B.pos.z - Math.cos(B.facing) * 1.2 - Math.sin(B.facing) * 3.3 * cote, dx = cx - C.pos.x, dz = cz - C.pos.z, d = Math.hypot(dx, dz), f = Math.hypot(B.pos.x - C.pos.x, B.pos.z - C.pos.z); if (f > 30) { C.pos.x = cx; C.pos.z = cz; } if (f > 9) { const s1 = (C.pos.x - B.pos.x) * Math.cos(B.facing) - (C.pos.z - B.pos.z) * Math.sin(B.facing); cote = s1 < 0 ? -1 : 1; } const v = f > 3.9 || B.speed > 1 && d > 0.8 ? clamp(d / 3, 0, 1.25) : 0; C.update(dt, d > 0.1 ? dx / d * v : 0, d > 0.1 ? dz / d * v : 0, t + 1.7, mur); if (!B.onGround && C.onGround && Math.random() < dt * 5) C.jump();
   for (const q of ducks) { q.ring.visible = false; q.ground = mix(q.ground, W.marche(q.pos.x, q.pos.z), q.saute ? 1 : doux(18, dt)); if (Math.abs(q.ground - W.marche(q.pos.x, q.pos.z)) > 2) q.ground = W.marche(q.pos.x, q.pos.z); q.root.position.set(q.pos.x, q.ground, q.pos.z); }
-  // la caméra se remet peu à peu derrière le caneton quand il marche
-  if (pl > 0.2 && I.y < 0.3) cam.yaw += ecart(Math.atan2(mx, mz) - cam.yaw) * dt * 0.75 * (cam.calme > 1 ? 1 : 0); cam.suit(V.copy(B.root.position), cam.yaw, { dist: 13, haut: 1 + cam.pitch * 13, regard: 3, vite: 14 }); cam.dy = cam.dp = 0;
+  cam.suit(V.copy(B.root.position), cam.yaw, { dist: 13, haut: 1 + cam.pitch * 13, regard: 3, vite: 14 }); cam.dy = cam.dp = 0;
   EC.maj(dt, [B.root.position], 2.2, (p) => { sauve.cachees.push(p.i); garde(); sfx.win(); J.P.boum(p.x, p.y, p.z, 26, confetti, 7); J.msg(`Étoile cachée : ${sauve.cachees.length} / ${CACHEES.length}`, 2); });
-  let q = null; for (const l of LIEUX) if (Math.hypot(l.x - B.pos.x, l.z - B.pos.z) < 5) q = l; if (q !== pres) { pres = q; $('bulle').classList.toggle('on', !!q); $('tA').classList.toggle('ici', !!q); if (q) { msgT = Math.min(msgT, 0.01); $('bulle').innerHTML = `${q.ic} ${q.nom} <kbd>${keyLabel('KeyE')}</kbd>`; $('tA').textContent = q.ic; sfx.move(); } else $('tA').textContent = '⤴'; } if (pres && I.ok) choix(pres.id);
+  let q = null; for (const l of LIEUX) if (Math.hypot(l.x - B.pos.x, l.z - B.pos.z) < 5) q = l; if (q !== pres) { pres = q; $('tA').classList.toggle('ici', !!q); if (q) { msgT = Math.min(msgT, 0.01); $('tA').textContent = q.ic; sfx.move(); } else $('tA').textContent = '⤴'; } if (pres && I.ok) choix(pres.id);
 }
 const V = new V3();
+// ---------- flèches au sol, boussole, touches, GPS et pause : les mêmes que dans tous les autres jeux ----------
+const ES = { c: '<kbd>Espace</kbd>', m: '<kbd class="a">A</kbd>', d: '👆' }, GD = { c: `<kbd>←</kbd><kbd>→</kbd>`, m: '<kbd>stick gauche</kbd>', d: '🕹️' }, HB = { c: '<kbd>↑</kbd><kbd>↓</kbd>', m: '<kbd>stick gauche</kbd>', d: '🕹️' };
+const suivant = () => LIEUX.find((l) => !sauve.med[l.id]) || LIEUX.find((l) => (sauve.niv[l.id] || []).filter(Boolean).length < 3);
+const marchable = (x, z) => { const h = W.marche(x, z); if (h < -0.85 || Math.abs(x) > 383 || z < -558 || z > 138 || Math.abs(W.marche(x + 1.5, z) - h) > 1.7 || Math.abs(W.marche(x, z + 1.5) - h) > 1.7) return false; return !W.pousse({ x, z }, 1); };
+const RP = repere({ THREE, scene, camera, k: 1, sol: W.marche, libre: marchable, pas: 2, metre: 0.5, touches: [], perso: { agir: { nom: 'commencer' }, sauter: { nom: 'sauter' }, gd: { ...GD, nom: 'tourner' }, hb: { ...HB, nom: 'avancer, freiner' }, action: { ...ES, nom: '' }, piste: { c: '<kbd>R</kbd>', m: '', d: '', nom: 'revenir sur la piste' } },
+  gps: { vue: 130, lieux: () => LIEUX.map((l) => ({ x: l.x, z: l.z, ic: l.ic, nom: l.nom, fait: !!sauve.med[l.id] })), fond: () => { const p = U.uFogP.value.w; try { return photoCiel(THREE, R.r, scene, [-200, -190, 200, 150], { haut: 420, taille: 1200, gain: 0.95, avant: (c) => { U.uFogP.value.w = 0; U.uHero.value.y = -999; G.grass.group.visible = false; for (const l of LIEUX) l.s.visible = false; RP.voir(false); updateFlora(c); }, apres: () => { U.uFogP.value.w = p; G.grass.group.visible = true; RP.voir(true); updateFlora(camera); } }); } finally { U.uFogP.value.w = p; } } },
+  aide: { titre: () => (jeu ? A[jeu].nom : 'La Base de Vacances'), montre: () => etat === 'marche' || etat === 'jeu', retour: '../', plus: () => (jeu ? [['💡', GESTES[jeu][3]]] : []) } });
+// chaque activité : ce que font les côtés, haut et bas, et l’action
+const GESTES = {
+  ski: ['tourner', 'se mettre en boule, freiner', '', 'Tourne pour passer entre les portes.'], luge: ['se pencher', 'freiner', 'sauter', 'Saute par-dessus les troncs.'], parapente: ['tourner', 'descendre vite, planer', '', 'Vole à travers les anneaux.'], boules: ['bouger', 'bouger', 'lancer', 'Lance quand la cible est devant toi.'],
+  auto: ['tourner', 'accélérer, freiner', 'déraper', 'Garde la touche dans un virage : tu dérapes et tu gagnes un turbo.'], bateau: ['tourner', 'accélérer, freiner', 'turbo', 'Le turbo se recharge tout seul.'], train: ['se pencher', '', 'lever les bras', 'Lève les bras dans les descentes !'], tampon: ['tourner', 'avancer, reculer', 'turbo', 'Fonce sur les autres autos !'], roue: ['regarder', 'regarder', 'prendre la photo', 'Prends la photo quand le modèle est au milieu.'],
+  acro: ['se balancer', 'avancer, reculer', 'sauter, lâcher', 'Saute, ou lâche la corde quand elle est tout devant.'], singes: ['aller sur les côtés', 'avancer, reculer', 'sauter, changer de liane', 'Appuie quand la liane va vers l’avant.'], grotte: ['aller sur les côtés', 'avancer, reculer', 'sauter', 'Appuie deux fois pour sauter plus loin.'], iles: ['aller sur les côtés', 'avancer, reculer', 'sauter', 'Appuie deux fois pour sauter plus loin.'],
+};
+let barreAv = '', appris = '', apprisT = 0;
+function barreDe(force) { const c = jeu || 'marche'; if (c === barreAv && !force) return; barreAv = c; if (!jeu) { RP.barre(['avancer', 'tourner', 'sauter', 'agir', 'regarder', 'carte', 'plein', 'aide']); return; } const [gd, hb, a] = GESTES[jeu]; RP.barre(['gd', ...(hb ? ['hb'] : []), ...(a ? ['action'] : []), ...(jeu === 'auto' ? ['piste'] : []), 'plein', 'aide'], { gd: { ...GD, nom: gd }, hb: { ...HB, nom: hb }, action: { ...ES, nom: a } }); }
+const maj1 = (s) => s[0].toUpperCase() + s.slice(1);
+function reperes(dt) {
+  const joue = etat === 'marche' || etat === 'jeu', m = etat === 'marche', n = m ? suivant() : null, c = J.cible; barreDe(); document.body.classList.toggle('course', etat === 'jeu'); if (RP.ouvert && !m) RP.carte(false);
+  const but = n ? { x: n.x, z: n.z, y: n.y, ic: n.ic, nom: n.nom, r: 4.6 } : etat === 'jeu' && c.y > -50 ? { x: c.x, z: c.z, y: c.y, ic: '🎯', nom: 'Par ici !', r: 3 } : null;
+  RP.maj(dt, { de: B.root.position, cap: m ? cam.yaw : B.root.rotation.y, but, via: m ? null : [], joue, yeux: !m });
+  const u = m ? (pres ? '' : 'sauter') : etat === 'jeu' && GESTES[jeu][2] ? 'action' : '', cle = u && (jeu || u); if (cle !== appris) { appris = cle; apprisT = u ? 10 : 0; } if (apprisT > 0 && joue) { apprisT -= dt; if (I.a && jeu) apprisT = Math.min(apprisT, 0.6); }
+  RP.action(!joue ? null : m && pres ? { touche: 'agir', txt: `${pres.ic} ${pres.nom}`, fait: () => pres && choix(pres.id) } : u && apprisT > 0 ? { touche: u, txt: maj1(jeu ? GESTES[jeu][2] : 'sauter') } : null);
+}
 function decor(dt) {
   LIEUX.forEach((l, i) => { const m = etat === 'marche', d = Math.hypot(l.x - camera.position.x, l.z - camera.position.z), on = m && d > 9; l.s.visible = on; anneaux[i].visible = m; if (on) { const k = clamp(0.115 - d * 0.0003, 0.062, 0.1) * (camera.aspect < 1 ? 0.8 : 1); l.s.position.set(l.x, l.y + 7.4 + Math.sin(t * 2 + i) * 0.3, l.z); l.s.scale.set(k, k, 1); l.s.material.opacity = sauve.med[l.id] ? 0.72 : 1; } anneaux[i].scale.setScalar(1 + Math.sin(t * 3) * 0.06);
     const n = l.n, dc = n.position.distanceTo(camera.position); n.visible = dc < 190; if (n.visible) { const a = Math.atan2(B.root.position.x - n.position.x, B.root.position.z - n.position.z); n.rotation.y += ecart(a - n.rotation.y) * doux(4, dt); n.userData.tick(dt, t, false, { duck: B.root.position, cam: dc, solved: false }); } });
@@ -184,20 +212,20 @@ function decor(dt) {
 let hudT = 0; function affiche(dt) {
   if (msgT > 0 && (msgT -= dt) <= 0) $('msg').classList.remove('on'); if (J.chrono && etat === 'jeu') J.temps += dt;
   if (etat === 'jeu' && !IS_TOUCH && (hudT += dt) > 0.12) { hudT = 0; $('hud').innerHTML = `<span>⭐ ${J.score}</span><span>⏱ ${J.temps.toFixed(1).replace('.', ',')}</span>${J.tour ? `<span>${{ bateau: '🛟', auto: 'Tour', luge: 'Piste', parapente: '⭕', boules: '⏳', train: '🎢', tampon: '⏳', roue: '📷' }[jeu] || '🚩'} ${J.tour}</span>` : ''}${J.place ? `<span>${J.place === 1 ? '1<sup>er</sup>' : '2<sup>e</sup>'}</span>` : ''}`; }
-  const j = $('jauge'), on = jeu === 'acro' && etat === 'jeu' && J.jauge !== 0; j.classList.toggle('on', on); if (on) j.firstChild.style.left = 50 - J.jauge * 46 + '%';
+  reperes(dt); const j = $('jauge'), on = jeu === 'acro' && etat === 'jeu' && J.jauge !== 0; j.classList.toggle('on', on); if (on) j.firstChild.style.left = 50 - J.jauge * 46 + '%';
 }
 function image(dt) {
-  pas = dt; t += dt; commandes(dt); if ((noteT += dt) > 2) { noteT = 0; if (etat === 'marche' || etat === 'jeu') note(); }
+  if (RP.pause(dt)) { son(); return; } pas = dt; t += dt; commandes(dt); if ((noteT += dt) > 2) { noteT = 0; if (etat === 'marche' || etat === 'jeu') note(); }
   if (etat === 'titre') { const a = Math.sin(t * 0.2) * 1.6; camera.position.set(-3 + a, 7.6, 62); camera.lookAt(-4 + a * 0.4, 8.2, 20); C.root.rotation.y = 0.1; posture(B, { hanche: 0.15, genou: 0.3 }, t); B.root.position.set(B.pos.x, W.marche(B.pos.x, B.pos.z), B.pos.z); C.root.position.set(C.pos.x, W.marche(C.pos.x, C.pos.z), C.pos.z); }
   else if (etat === 'marche') marche(dt); else if (etat === 'jeu' && jeu) A[jeu].maj(dt, t, I); else if (jeu && etat === 'fin') { /* image arrêtée derrière la carte */ }
   decor(dt); affiche(dt); J.P.maj(dt, R.r.domElement.height * R.scale); G.image(etat === 'menu' ? 0 : dt, t, etat === 'titre' ? V.set(0, 2.7, 20) : B.root.position, etat === 'marche' || !!(jeu && A[jeu].voir));
 }
 R.fusion.prepare(); poseCachees(); image(0.016); R.render();
-carte('<h1>La Base de Vacances</h1><p>Treize activités, trois niveaux chacune : ski, luge, fête foraine, grotte, îles du ciel… En route avec Bleuet et Citron !</p><div class="b">' + (sauve.encours && A[sauve.encours.id] ? `<button class="p" data-f="reprendre">Reprendre : ${A[sauve.encours.id].nom} ${NIV[sauve.encours.niv][0]}</button><button data-f="jouer">Le village</button>` : `<button class="p" data-f="jouer">${sauve.ici ? 'Continuer' : 'Jouer'}</button>`) + '<button data-f="aide0">Commandes</button><button data-f="accueil">Tous les jeux</button></div>', 'titre'); FAIS.aide0 = aide;
+carte('<h1>La Base de Vacances</h1><p>Treize activités, trois niveaux chacune : ski, luge, fête foraine, grotte, îles du ciel… En route avec Bleuet et Citron !</p><div class="b">' + (sauve.encours && A[sauve.encours.id] ? `<button class="p" data-f="reprendre">Reprendre : ${A[sauve.encours.id].nom} ${NIV[sauve.encours.niv][0]}</button><button data-f="jouer">Le village</button>` : `<button class="p" data-f="jouer">${sauve.ici ? 'Continuer' : 'Jouer'}</button>`) + '<button data-f="aide0">Commandes</button><button data-f="accueil">Carrefour des jeux</button></div>', 'titre'); FAIS.aide0 = aide;
 // arrivée directe dans une activité (?jeu=ski), par exemple depuis le GPS du Jeu du 95 : au premier niveau sans médaille
 { const id = new URLSearchParams(location.search).get('jeu'), l = LIEUX.find((q) => q.id === id); if (l) { history.replaceState(null, '', location.pathname); const m = sauve.niv[id] || [], q = sauve.encours; ferme(); place(...l.arr); if (q && q.id === id) lance(id, q.niv, q); else lance(id, m.length ? Math.max(0, [0, 1, 2].findIndex((n) => !m[n])) : 0); } }
 $('voile').querySelector('u').style.width = '100%'; setTimeout(() => $('voile').classList.add('non'), 250);
 const h = new THREE.Timer(); let arret = false;
-window.__vac = { J, A, G, cam, image, B, C, I, lance, get etat() { return etat; }, set arret(v) { arret = v; }, get jeu() { return jeu; }, FAIS, souris, place, menu, get cible() { return cible; } };
+window.__vac = { J, A, G, cam, image, B, C, I, lance, get etat() { return etat; }, set arret(v) { arret = v; }, get jeu() { return jeu; }, FAIS, RP, marchable, suivant, souris, place, menu, get cible() { return cible; } };
 (function boucle() { requestAnimationFrame(boucle); if (arret) return; h.update(); const d = h.getDelta(); R.rythme(d); image(Math.min(0.05, d)); R.render(); })();
 void VILLAGE;
