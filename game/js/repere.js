@@ -11,7 +11,7 @@ import { stopSay } from './audio.js';
 
 const CSS = `
 .rp{font-family:"Nunito","Segoe UI",system-ui,sans-serif}
-#rpBou{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:12;display:none;align-items:center;gap:10px;padding:5px 16px 5px 5px;border:0;border-radius:999px;background:#14243de0;color:#fff;font-weight:900;font-size:18px;line-height:1.15;text-align:left;max-width:min(460px,46vw);cursor:pointer}
+#rpBou{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:12;display:none;align-items:center;gap:10px;padding:5px 16px 5px 5px;border:0;border-radius:999px;background:#14243de0;color:#fff;font-weight:900;font-size:18px;line-height:1.15;text-align:left;width:max-content;max-width:clamp(250px,calc(100vw - 620px),460px);cursor:pointer}
 #rpBou.on{display:flex}#rpBou i{flex:none;width:46px;height:46px;border-radius:50%;background:#ffd23f;display:grid;place-items:center}#rpBou svg{width:32px;height:32px;display:block}
 #rpBou span{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}#rpBou em{flex:none;font-style:normal;color:#ffd23f;font-variant-numeric:tabular-nums}
 #rpBou.la i{background:#5fd38a}
@@ -31,9 +31,10 @@ const CSS = `
 #rpGps .co{flex:0 0 270px;display:flex;flex-direction:column;gap:10px;min-height:0}#rpGps h2{margin:0;font-size:26px;font-weight:900}#rpGps .li{overflow:auto;display:grid;gap:7px;align-content:start;flex:1}
 #rpGps button{font:inherit;font-weight:800;font-size:16px;border:0;border-radius:13px;padding:9px 12px;text-align:left;background:#ffffff24;color:#fff;cursor:pointer}#rpGps button.vu{background:#ffd23f;color:#14243d}#rpGps button.f{background:#ffd23f;color:#14243d;text-align:center;font-size:18px}#rpGps button:focus-visible{outline:4px solid #7ab8ff}
 @media (orientation:portrait) and (max-width:820px){#rpGps{flex-direction:column}#rpGps .co{flex:1 1 0}}
-@media (max-height:520px){#rpBou{font-size:15px;padding:3px 12px 3px 3px}#rpBou i{width:36px;height:36px}#rpBou svg{width:25px;height:25px}#rpAct{bottom:16px;font-size:17px;padding:8px 14px}#rpGps .co{flex-basis:210px}#rpGps h2{font-size:19px}}
+@media (max-height:520px){#rpBou{font-size:15px;padding:3px 12px 3px 3px}#rpBou i{width:36px;height:36px}#rpBou svg{width:25px;height:25px}#rpAct{bottom:84px;font-size:17px;padding:8px 14px}#rpGps .co{flex-basis:210px}#rpGps h2{font-size:19px}}
 .rpt #rpBou span{display:none}.rpt #rpBou.dit span{display:-webkit-box}.rpt #rpBou{max-width:62vw}.rpt #rpAct{font-size:18px;bottom:max(24px,env(safe-area-inset-bottom))}.rpt #rpCoin{display:none}
 .rpt.rpp #rpAct{bottom:210px}
+@media (max-height:520px){.rpt #rpAct{bottom:16px}}
 #rpAide{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:44;width:48px;height:48px;border:3px solid #fff;border-radius:50%;background:#1f78d6;color:#fff;font-size:26px;line-height:1;font-weight:900;padding:0;cursor:pointer;box-shadow:0 4px 14px #0004;display:none}#rpAide.on{display:block}#rpAide:hover{background:#ffd23f;color:#14243d}
 #rpPause{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:#0b1a30b8;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));color:#14243d}#rpPause.on{display:flex}
 #rpPause .c{background:#fffdf7;border-radius:26px;padding:20px 26px;width:min(660px,100%);max-height:100%;overflow:auto;box-shadow:0 26px 70px #0007;touch-action:pan-y;max-width:none}#rpPause h2{margin:0 0 4px;font-size:28px;line-height:1.1;font-weight:900}#rpPause p{margin:0 0 12px;font-size:18px;font-weight:700;line-height:1.35}
@@ -42,6 +43,8 @@ const CSS = `
 #rpPause .b{position:sticky;bottom:-20px;background:#fffdf7;padding:8px 0 4px}@media (min-width:860px){#rpPause .c{width:min(900px,100%)}#rpPause dl{grid-template-columns:auto 1fr auto 1fr}}
 @media (max-height:520px){#rpPause .c{padding:12px 18px;width:min(820px,100%)}#rpPause h2{font-size:21px}#rpPause p{font-size:15px;margin-bottom:8px}#rpPause dl{grid-template-columns:auto 1fr auto 1fr;gap:6px 12px;font-size:14px;margin-bottom:10px}#rpPause .b>*{font-size:16px;padding:8px 14px}}
 body.rpq #hud{right:76px}body.rpq #coin{right:calc(max(14px,env(safe-area-inset-right)) + 58px)}body.rpq #mnuBtn{right:calc(max(14px,env(safe-area-inset-right)) + 56px)}body.rpq #panel .ph{padding-right:58px}
+@media (max-width:1400px){#rpBar{left:14px;transform:none;max-width:calc(100vw - 350px);justify-content:flex-start}}
+.rpt.rpp #rpBou{top:calc(max(12px,env(safe-area-inset-top)) + 56px);max-width:86vw}
 body.rpx #rpBou,body.rpx #rpAct,body.rpx #rpBar,body.rpx #rpCoin{display:none!important}`;
 const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 
@@ -119,7 +122,7 @@ export function photoCiel(THREE, r, scene, [x0, z0, x1, z1], { haut = 200, taill
   try {
     avant?.(cam); r.autoClear = true; r.setRenderTarget(rt); r.render(scene, cam); const d = new Uint16Array(W * H * 4); r.readRenderTargetPixels(rt, 0, 0, W, H, d);
     const T = new Uint8ClampedArray(65536), F = THREE.DataUtils.fromHalfFloat; for (let i = 0; i < 31744; i++) { const v = F(i) * gain, m = v * (2.51 * v + 0.03) / (v * (2.43 * v + 0.59) + 0.14); T[i] = 255 * Math.pow(Math.min(1, Math.max(0, m)), 1 / 2.2); }
-    const g = c.getContext('2d'), I = g.createImageData(W, H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const a = ((H - 1 - y) * W + x) * 4, b = (y * W + x) * 4; I.data[b] = T[d[a]]; I.data[b + 1] = T[d[a + 1]]; I.data[b + 2] = T[d[a + 2]]; I.data[b + 3] = 255; } g.putImageData(I, 0, 0);
+    const g = c.getContext('2d'), I = g.createImageData(W, H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const a = ((H - 1 - y) * W + x) * 4, b = (y * W + x) * 4; I.data[b] = T[d[a]]; I.data[b + 1] = T[d[a + 1]]; I.data[b + 2] = T[d[a + 2]]; I.data[b + 3] = 255; if (!I.data[b] && !I.data[b + 1] && !I.data[b + 2]) { I.data[b] = 196; I.data[b + 1] = 200; I.data[b + 2] = 192; } } g.putImageData(I, 0, 0);
   } finally { r.setRenderTarget(av); r.autoClear = ac; apres?.(); rt.dispose(); }
   return { img: c, x0, z0, x1, z1 };
 }

@@ -83,10 +83,10 @@ const RP = repere({
   aide: { titre: 'Le Campus de l’énergie', montre: () => etat === 'jeu', perso: {}, lignes: IS_TOUCH ? [['☝️☝️', 'écarter deux doigts : zoomer']] : [['🖱️', 'molette : zoomer'], [`<kbd>${keyLabel('KeyV')}</kbd>`, 'remettre la vue droit derrière']] },
   sol: (x, z) => (B.p.n === 0 ? S.pente(x, z) : B.p.n === 1 ? S.bas : B.p.y), libre: (x, z) => S.libre(B.p.n === 1 || (B.p.n === 2 && B.p.y < S.bas / 2) ? 1 : 0, x, z),
   gps: {
-    vue: 60, lieux: () => [...PORTES.map((d) => ({ x: d.x, z: d.z, n: 0, ic: d.id === 'porte' ? '🚪' : '🚁', nom: d.id === 'porte' ? 'La porte du campus' : d.s })), ...ETO.map((e, i) => ({ x: e.x, z: e.z, n: e.n, ic: '⭐', nom: `Étoile ${i + 1}`, fait: !e.m.visible }))].filter((l) => l.n === (B.p.n === 2 ? 0 : B.p.n)),
+    vue: 60, lieux: () => [...PORTES.map((d) => ({ x: d.x, z: d.z, n: 0, ic: d.id === 'porte' ? '🚪' : '🚁', nom: d.id === 'porte' ? 'La porte du campus' : d.s })), ...ETO.map((e, i) => ({ x: e.x, z: e.z, n: e.n, ic: '⭐', nom: `Étoile ${i + 1}`, fait: !e.m.visible, muet: !e.m.visible }))].filter((l) => l.n === (B.p.n === 2 ? 0 : B.p.n)),
     fond: () => {
       const g = M.marche, m = 6, b = [g.x0 - m, -(g.y0 + g.h * g.cs) - m, g.x0 + g.w * g.cs + m, -g.y0 + m], L = [B.root, C.root, ...ombres, ...ETO.map((e) => e.m)], av = L.map((o) => o.visible);
-      return photoCiel(THREE, R, scene, b, { haut: 90, gain: 1.6, avant: () => { L.forEach((o) => { o.visible = false; }); RP.voir(false); W.U.uMur.value.y = 1e6; }, apres: () => { L.forEach((o, i) => { o.visible = av[i]; }); RP.voir(true); W.U.uMur.value.y = sols[0]; } });
+      return photoCiel(THREE, R, scene, b, { haut: 160, gain: 1.6, avant: () => { L.forEach((o) => { o.visible = false; }); RP.voir(false); W.U.uMur.value.y = 1e6; }, apres: () => { L.forEach((o, i) => { o.visible = av[i]; }); RP.voir(true); W.U.uMur.value.y = sols[0]; } });
     },
   },
 });
