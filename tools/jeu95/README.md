@@ -16,12 +16,15 @@ Le crédit est affiché dans « Commandes ». Les noms des écoles ne sont écri
 | Relief des maisons proches | calculé dans le jeu par `maisons.js`, posé sur la façade peinte de `facades.py` |
 | Façades | `python tools/jeu95/facades.py game/assets/monde game/assets/jeu95/facades.webp` |
 | Route du ciel (drone) | `python tools/jeu95/vol_dl.py /tmp/vol` puis `python tools/jeu95/vol_prep.py /tmp/vol game/jeu95/vol` (IGN : BD ORTHO, relief et BD TOPO) |
+| Cartes du GPS | `python tools/jeu95/gps_dl.py /tmp/gps` puis `python tools/jeu95/gps_carte.py /tmp/gps` (IGN : Plan IGN sans ses petits noms, photos du ciel), à copier dans `game/jeu95/gps/` |
 | Carrefour des jeux | `python tools/jeu95/carrefour.py game/assets/jeu95/carrefour.glb` (`bpy`) |
 | Fêtes foraines | `python tools/jeu95/foire.py game/assets/jeu95/foire.glb` (`bpy`) |
 
 Fêtes foraines : `foire_modeles.js` (places sur les parkings OpenStreetMap, câbles, décor), `foire.js` (les 5 sortes d’attractions, jouées pendant la balade ; `__95.FO` pour les essais).
 
 Carrefour des jeux : `carrefour.js` (un véhicule par jeu de la page d’accueil, liste `DEPARTS`), `vol.js` (survol de 11 km, chargé quand on monte dans le drone). Les positions sont dans `data/carrefour.enc`, chiffré comme le décor : sa source n’est pas dans ce dépôt et ses coordonnées ne doivent être écrites nulle part. Pour ajouter un jeu : une ligne dans `DEPARTS` et une place dans la source chiffrée.
+
+GPS : `gps.js` s’ouvre avant chaque départ. `DESTINATIONS` donne, pour chaque décor, le véhicule, le vrai endroit de France et l’adresse (`../vacances/?jeu=ski` entre directement dans une activité). Le point de départ et les routes en voiture sont dans le fichier chiffré.
 
 Code : `sol.js` (relief et sol), `ville.js` (maisons), `semis.js` (arbres, voitures, lampadaires), `monde.js` (tout assembler, obstacles, train), `conduite.js` (karts et patins), `jeux.js` (les 6 activités), `main.js` (balade, menus, plan).
 

@@ -92,3 +92,14 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 9px;border-radius:8px;backg
 .departs u{display:block;white-space:nowrap;text-decoration:none;color:#ffd97a;font-size:16px}
 @media (max-height:520px){.departs{grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px}.departs button{min-height:98px}.departs i{width:38px;height:38px;font-size:23px;line-height:38px}.departs b{font-size:17px;padding:14px 8px 6px}.departs u{font-size:15px}}
 @media (max-width:520px){.departs{width:calc(96vw - 74px);grid-template-columns:1fr 1fr;gap:9px}.departs button{min-height:134px}.departs b{font-size:17px}.departs u{font-size:15px}}
+/* GPS avant le départ */
+.carteg .c{padding:16px;max-width:min(1240px,97vw)}
+.gps{display:grid;grid-template-columns:1fr 330px;gap:16px;width:min(1200px,93vw);height:min(690px,84vh)}
+.gps canvas{position:static;inset:auto;display:block;min-width:0;width:100%;height:100%;min-height:0;border-radius:20px;border:7px solid #14243d;box-sizing:border-box;cursor:pointer;touch-action:manipulation}
+.gps .cote{display:flex;flex-direction:column;min-height:0;gap:12px}
+#gpsinfo b{display:block;font-size:26px;line-height:1.15}#gpsinfo span{display:block;font-size:20px;margin:4px 0}#gpsinfo em{display:block;font-style:normal;font-weight:800;font-size:18px;color:#1f62b8}
+.gps .ou{flex:1 1 0;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:3px}
+.gps .ou button{display:flex;align-items:center;gap:10px;padding:9px 13px;font-size:18px;text-align:left}.gps .ou i{font-style:normal;font-size:25px}.gps .ou .vu{background:#ffe79a}
+.gps .b{margin-top:auto;flex-wrap:nowrap}.gps .b button.p{flex:1 1 auto;text-align:center}
+@media (max-height:520px){.carteg .c{padding:10px}.gps{grid-template-columns:1fr 270px;gap:10px;height:calc(100vh - 48px)}.gps canvas{border-width:4px}#gpsinfo b{font-size:20px}#gpsinfo span{font-size:16px;margin:1px 0}#gpsinfo em{font-size:16px}.gps .cote{gap:7px}.gps .ou button{padding:7px 10px;font-size:16px}.gps .ou i{font-size:20px}}
+@media (max-width:620px){.gps{width:calc(96vw - 46px);grid-template-columns:minmax(0,1fr);grid-template-rows:1fr minmax(0,1.05fr);height:82vh}.gps.seul{grid-template-rows:1fr auto}.gps canvas{border-width:5px}.c .gps .b button{flex:0 1 auto}.c .gps .b button.p{flex:1 1 auto}#gpsinfo b{font-size:22px}}
