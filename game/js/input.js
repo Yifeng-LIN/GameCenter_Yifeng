@@ -10,7 +10,7 @@ const pressedKeys = new Set();
 addEventListener('keydown', (e) => {
   if (!keys.has(e.code)) pressedKeys.add(e.code);
   keys.add(e.code);
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Backspace'].includes(e.code)) e.preventDefault();
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Backspace'].includes(e.code) && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName || '')) e.preventDefault();
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());

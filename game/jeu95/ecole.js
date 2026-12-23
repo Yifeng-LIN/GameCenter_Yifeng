@@ -14,10 +14,10 @@ async function dechiffre(mot, nom = 'decor') {
 }
 
 // Demande le mot de passe (une seule fois par navigateur), puis rend le décor déchiffré.
-export async function ouvre() {
+export async function ouvre(titre = 'Le Jeu du 95') {
   let m = ''; try { m = localStorage.getItem(CLE) || ''; } catch (e) { /* navigation privée */ }
   let res; if (m) try { res = await dechiffre(m); } catch (e) { /* on redemandera */ } if (res) return res;
-  const d = document.createElement('form'); d.id = 'porte'; d.innerHTML = '<b>Le Jeu du 95</b><label for="mdp">Mot de passe</label><input id="mdp" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"><small>Indice : dxmingzi</small><button>Entrer</button><p role="alert"></p><a href="../">← Tous les jeux</a>'; document.body.append(d);
+  const d = document.createElement('form'); d.id = 'porte'; d.innerHTML = `<b>${titre}</b><label for="mdp">Mot de passe</label><input id="mdp" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"><small>Indice : dxmingzi</small><button>Entrer</button><p role="alert"></p>`; document.body.append(d);
   const i = d.querySelector('input'), p = d.querySelector('p'), b = d.querySelector('button'); i.focus();
   return new Promise((ok) => { d.onsubmit = async (e) => {
     e.preventDefault(); const v = i.value.trim(); if (!v || b.disabled) return; b.disabled = true; p.textContent = 'Un instant…'; let r = null, err = 'Ce n’est pas le bon mot de passe.';

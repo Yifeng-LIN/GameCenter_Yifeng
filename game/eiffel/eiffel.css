@@ -5,14 +5,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#12365f;color:#fff;fon
 button,a{font:inherit;color:inherit;border:0;cursor:pointer;text-decoration:none}
 button:focus-visible,a:focus-visible,input:focus-visible,.foc{outline:4px solid var(--yel)!important;outline-offset:2px}
 #haut{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));display:flex;gap:10px;align-items:center}
-#retour,#bPan{width:50px;height:50px;border-radius:16px;background:#0e1d33cc;display:grid;place-items:center;font-size:24px}
+#retour,#bPlein,#bPan{width:50px;height:50px;border-radius:16px;background:#0e1d33cc;display:grid;place-items:center;font-size:24px}
 #etapes{display:flex;gap:4px;background:#0e1d33cc;border-radius:18px;padding:5px}
 #etapes button{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 6px;border-radius:13px;background:none;font-weight:800;white-space:nowrap}
 #etapes i{font-style:normal;width:28px;height:28px;border-radius:50%;background:#ffffff26;display:grid;place-items:center;font-weight:900}
 #etapes .on{background:#fffdf7;color:var(--ink)}#etapes .on i{background:var(--yel)}
 #pan{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:370px;max-height:calc(100vh - 28px);overflow:auto;background:#0e1d33e6;border-radius:20px;padding:18px;scrollbar-width:thin;scrollbar-color:#fff4 transparent}
 #pan h2{margin:0 0 4px;font-size:21px;font-weight:900;line-height:1.2}#pan p{margin:6px 0 10px;color:#d3deec;text-wrap:pretty}
-#bPan{display:none;position:fixed;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:5}
+#bPan{display:none;position:fixed;right:calc(max(14px,env(safe-area-inset-right)) + 58px);top:max(12px,env(safe-area-inset-top));z-index:5}
 .gros{display:block;width:100%;min-height:48px;border-radius:14px;background:var(--yel);color:var(--ink);font-weight:900;font-size:18px;margin-top:10px;padding:8px 14px}
 .gros.doux{background:#ffffff1f;color:#fff}
 .essai{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;width:100%;text-align:left;background:none;border-radius:12px;padding:7px 8px;font-weight:700}

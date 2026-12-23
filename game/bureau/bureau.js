@@ -301,15 +301,11 @@ G.mur = (p, r) => {
     const [d, cx, cz] = distSeg(p.x, p.z, s.ax, s.az, s.bx, s.bz); if (d < r && d > 1e-5) { p.x = cx + (p.x - cx) / d * r; p.z = cz + (p.z - cz) / d * r; }
   }
 };
-G.toujours = [];
-G.vueLibre = (a, b) => { // la caméra ne traverse ni les murs ni le plafond
-  if (G.dedans) b.y = Math.min(b.y, GF - 0.45); let r = 1; const dx = b.x - a.x, dz = b.z - a.z, x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), z0 = Math.min(a.z, b.z), z1 = Math.max(a.z, b.z), L = Math.hypot(dx, dz) || 1;
-  for (const s of segs) {
-    if (Math.max(s.ax, s.bx) < x0 || Math.min(s.ax, s.bx) > x1 || Math.max(s.az, s.bz) < z0 || Math.min(s.az, s.bz) > z1) continue; const ex = s.bx - s.ax, ez = s.bz - s.az, q = dx * ez - dz * ex; if (Math.abs(q) < 1e-7) continue;
-    const t = ((s.ax - a.x) * ez - (s.az - a.z) * ex) / q, u = ((s.ax - a.x) * dz - (s.az - a.z) * dx) / q; if (t < 0 || t > r || u < 0 || u > 1) continue; if (!s.on && !G.dedans) continue; if (a.y + (b.y - a.y) * t < (s.h || 9)) r = Math.min(r, Math.max(0.12, t - 0.3 / L));
-  }
-  return r;
+G.toujours = []; G.plafond = GF - 0.3; { const X = OP.map((p) => p[0]), Z = OP.map((p) => p[1]); G.cadre = [Math.min(...X) - 1, Math.min(...Z) - 1, Math.max(...X) + 1, Math.max(...Z) + 1]; }
+G.cacheVue = (a, x, z) => { // un mur passe-t-il entre le caneton et ce point ?
+  const dx = x - a.x, dz = z - a.z; for (const s of segs) { if (!s.on) continue; const ex = s.bx - s.ax, ez = s.bz - s.az, q = dx * ez - dz * ex; if (Math.abs(q) < 1e-7) continue; const t = ((s.ax - a.x) * ez - (s.az - a.z) * ex) / q, u = ((s.ax - a.x) * dz - (s.az - a.z) * dx) / q; if (t > 0 && t < 1.1 && u > 0 && u < 1) return true; } return false;
 };
+G.vueHaut = () => (G.dedans ? GF - 0.45 : 1e9); // la caméra reste sous le plafond
 
 // ---------------- L’heure qui passe : du petit matin à la nuit ----------------
 const HEURES = { matin: [24, 1, 0xffdcae, 3.3, 1], midi: [52, 1, 0xfff0d8, 3.7, 1], aprem: [36, 1, 0xffe4b8, 3.5, 0.96], soir: [9, 0.62, 0xff9d5c, 2.4, 0.62], nuit: [30, 0.07, 0x8fa8ff, 0.35, 0.16] }; let ferme = 0; const az0 = THREE.MathUtils.radToDeg(Math.atan2(-inward.x, -inward.z));

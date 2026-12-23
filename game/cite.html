@@ -16,21 +16,15 @@
 
 <div id="hud">
   <div class="chip" id="prog"><div id="stars">⭐ 0 / 15</div><div class="pb"><div id="pbar"></div></div></div>
-  <div class="chip" id="quest"></div>
   <div class="spacer"></div>
-  <a class="hb" id="btnHome" href="./" title="Choisir un autre jeu" style="text-decoration:none;color:inherit">🏠 Accueil</a>
-  <button class="hb" id="btnPad" title="Connecter / tester une manette Bluetooth">🎮 Manette</button>
-  <button class="hb" id="btnBook" title="Carnet (N / manette Y)">📒 Carnet</button>
-  <button class="hb" id="btnQ" title="Qualité de l’image">✨ Haute</button>
-  <button class="hb" id="btnVoice" title="Lecture à voix haute">🗣 Voix ✓</button>
+  <a class="hb" id="btnHome" href="./" title="Carrefour des jeux : choisir un autre jeu" style="text-decoration:none;color:inherit">🧭<span> Carrefour des jeux</span></a>
+  <button class="hb" id="btnPad" title="Connecter / tester une manette Bluetooth">🎮<span> Manette</span></button>
+  <button class="hb" id="btnBook" title="Carnet (N / manette Y)">📒<span> Carnet</span></button>
+  <button class="hb" id="btnQ" title="Qualité de l’image">✨<span> Haute</span></button>
+  <button class="hb" id="btnVoice" title="Lecture à voix haute">🗣<span> Voix ✓</span></button>
   <button class="hb" id="btnSound">🔊</button>
-  <button class="hb" id="btnHelp" title="Commandes (H / manette Select)">❓ Commandes</button>
-  <button class="hb" id="btnFull" title="Plein écran">⛶</button>
 </div>
-<canvas id="minimap" width="380" height="380"></canvas>
-<div class="chip" id="padinfo"></div>
 <div class="tag" id="tag1" style="display:none">Bleuet</div><div class="tag" id="tag2" style="display:none">Citron</div>
-<div id="prompt"></div>
 <div id="toast"></div>
 <div id="fade"><div class="ft"></div></div>
 <div id="leash">Les deux canetons ne doivent pas trop s’éloigner !</div>
@@ -41,7 +35,7 @@
     <p>Avec Bleuet et Citron, aide la ville grâce à l’intelligence artificielle et aux biotechnologies !</p>
     <div id="menuList"></div>
     <div id="menuPad"></div>
-    <div class="keys">Bleuet : <kbd data-k="KeyW">W</kbd><kbd data-k="KeyA">A</kbd><kbd data-k="KeyS">S</kbd><kbd data-k="KeyD">D</kbd> marcher · Espace sauter · E agir · <kbd data-k="KeyQ">Q</kbd>/<kbd data-k="KeyR">R</kbd> tourner la caméra (ou flèches + Entrée) · Citron te suit tout seul<br>Manette : stick gauche marcher · stick droit caméra · A agir · X sauter · B retour · Y carnet · Select commandes</div>
+    <div class="keys">Bleuet : <kbd data-k="KeyW">W</kbd><kbd data-k="KeyA">A</kbd><kbd data-k="KeyS">S</kbd><kbd data-k="KeyD">D</kbd> avancer et tourner · Espace sauter · E agir · <kbd data-k="KeyQ">Q</kbd>/<kbd data-k="KeyR">R</kbd> tourner la caméra (ou flèches + Entrée) · Citron te suit tout seul<br>Manette : stick gauche marcher · stick droit caméra · A agir · X sauter · B retour · Y carnet · Select commandes</div>
   </div>
 </div>
 
@@ -55,58 +49,6 @@
 
 <div class="ov" id="book"><div class="card"><h2>📒 Le carnet des canetons</h2><div id="bookList"></div><button class="go" id="bookClose">Fermer le carnet <span class="kh">(B)</span></button></div></div>
 
-<button id="helpTab" title="Commandes (H)">❓ Commandes</button>
-<aside id="helpDrawer" aria-label="Commandes">
-  <div class="hdh">❓ Commandes<span class="sp"></span><button class="close-x" id="helpClose" title="Replier (H / Échap)">Replier ▶</button></div>
-  <div class="hdb">
-    <details open class="touchonly"><summary>📱 Sur téléphone ou tablette</summary>
-      <ul><li>Rond en bas à gauche : glisse ton doigt pour <b>marcher</b>.</li><li>💬 : <b>parler</b> à un habitant ou partir en voyage (tu peux aussi toucher sa bulle).</li><li>⤴️ : <b>sauter</b> · 📒 : ouvrir le <b>carnet</b> · ✕ : <b>retour</b>.</li><li>Glisse un doigt sur le paysage pour <b>tourner la caméra</b>, pince avec deux doigts pour <b>zoomer</b>.</li><li>Dans une énigme, touche directement les boutons et les curseurs.</li></ul>
-    </details>
-    <details open class="mouseonly"><summary>🖱 Jouer seulement à la souris</summary>
-      <ul><li><b>Clique sur le sol</b> : ton canard marche jusque-là.</li><li><b>Clique sur un habitant</b> (ou sur sa bulle) : ton canard va le voir et lui parle. Pareil pour le train et le sous-marin.</li><li>Ou bien utilise les boutons ronds en bas : le rond de gauche pour <b>marcher</b> (tire-le avec la souris), 💬 <b>parler</b>, ⤴️ <b>sauter</b>, 📒 <b>carnet</b>, ✕ <b>retour</b>.</li><li>Fais glisser le paysage pour <b>tourner la caméra</b>, la molette pour <b>zoomer</b>.</li><li>Dans une énigme, clique sur les boutons et fais glisser les curseurs.</li></ul>
-    </details>
-    <details open><summary>🚶 Marcher · sauter · agir</summary>
-      <table>
-        <tr><td></td><td>Clavier (Bleuet)</td><td>Autres touches</td><td>Manette</td></tr>
-        <tr><td>Marcher</td><td><kbd data-k="KeyW">W</kbd><kbd data-k="KeyA">A</kbd><kbd data-k="KeyS">S</kbd><kbd data-k="KeyD">D</kbd></td><td><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></td><td><kbd class="pad">stick gauche</kbd> ou <kbd class="pad">croix</kbd></td></tr>
-        <tr><td>Sauter</td><td><kbd>Espace</kbd></td><td><kbd>Maj droite</kbd></td><td><kbd class="pad">X</kbd></td></tr>
-        <tr><td>Agir / valider</td><td><kbd>E</kbd> <kbd>Espace</kbd></td><td><kbd>Entrée</kbd></td><td><kbd class="pad">A</kbd></td></tr>
-        <tr><td>Retour</td><td><kbd>Échap</kbd></td><td><kbd>Retour arrière</kbd></td><td><kbd class="pad">B</kbd></td></tr>
-        <tr><td>Carnet</td><td><kbd data-k="KeyN">N</kbd> <kbd>Tab</kbd></td><td><kbd data-k="Slash">/</kbd></td><td><kbd class="pad">Y</kbd></td></tr>
-      </table>
-      Approche-toi d’un habitant avec un <b>!</b> au-dessus de la tête et appuie sur « agir » pour l’aider. Suis la <b>flèche jaune</b> au sol pour ne pas te perdre.
-    </details>
-    <details open><summary>🎥 Tourner et zoomer la caméra</summary>
-      <table>
-        <tr><td>Tourner gauche/droite</td><td><kbd data-k="KeyQ">Q</kbd> <kbd data-k="KeyR">R</kbd></td></tr>
-        <tr><td>À la manette</td><td><kbd class="pad">stick droit ←→</kbd> ou <kbd class="pad">LB</kbd> <kbd class="pad">RB</kbd></td></tr>
-        <tr><td>Plein écran</td><td><kbd>F</kbd> ou le bouton ⛶ en haut à droite</td></tr>
-        <tr><td>Zoomer / dézoomer</td><td><kbd data-k="KeyZ">Z</kbd> <kbd data-k="KeyX">X</kbd></td></tr>
-        <tr><td>Zoom manette</td><td><kbd class="pad">stick droit ↑↓</kbd> ou <kbd class="pad">LT</kbd> <kbd class="pad">RT</kbd></td></tr>
-        <tr><td>Souris</td><td>clic gauche maintenu et <b>glisser</b> pour tourner, <b>molette</b> pour zoomer</td></tr>
-      </table>
-      Même après avoir tourné la caméra, « avancer » va toujours vers le fond de l’écran : impossible de se tromper de sens.
-    </details>
-    <details><summary>🧩 Dans un défi</summary>
-      <table>
-        <tr><td>Choisir</td><td><kbd data-k="KeyW">W</kbd><kbd data-k="KeyS">S</kbd> / <kbd>↑</kbd><kbd>↓</kbd> / <kbd class="pad">stick haut/bas</kbd></td></tr>
-        <tr><td>Régler</td><td><kbd data-k="KeyA">A</kbd><kbd data-k="KeyD">D</kbd> / <kbd>←</kbd><kbd>→</kbd> / <kbd class="pad">stick gauche/droite</kbd></td></tr>
-        <tr><td>Appuyer</td><td><kbd>E</kbd> <kbd>Espace</kbd> / <kbd>Entrée</kbd> / <kbd class="pad">A</kbd></td></tr>
-        <tr><td>Partir</td><td><kbd>Échap</kbd> / <kbd>Retour arrière</kbd> / <kbd class="pad">B</kbd></td></tr>
-      </table>
-      Un seul curseur (cadre bleu). On peut aussi cliquer avec la souris.
-    </details>
-    <details><summary>🎮 Manette et Citron</summary>
-      Le jeu se joue <b>en solo</b> : tu diriges <b>Bleuet</b> (manette, <kbd data-k="KeyW">W</kbd><kbd data-k="KeyA">A</kbd><kbd data-k="KeyS">S</kbd><kbd data-k="KeyD">D</kbd> ou flèches) et <b>Citron</b> te suit tout seul.<br>
-      La manette ne répond pas ? Clique sur <b>🎮 Manette</b> en haut à droite pour l’assistant de connexion et le test.
-    </details>
-    <details><summary>⚙️ Boutons en haut à droite</summary>
-      <b>📒 Carnet</b> revoir ce qu’on a appris · <b>✨ Qualité</b> à baisser si le jeu rame · <b>🗣 Voix</b> lecture à voix haute · <b>🔊</b> son · <b>⛶</b> plein écran
-    </details>
-    <p style="text-align:center;color:#888;margin-top:12px">Appuie sur <kbd>H</kbd> ou <kbd class="pad">Select</kbd> à tout moment pour ouvrir / replier cette fenêtre</p>
-    <p class="kbnote" id="kbNote" style="text-align:center;color:#777;font-size:14px"></p>
-  </div>
-</aside>
 
 <div class="ov" id="padguide"><div class="card">
   <h2>🎮 Connecter une manette Bluetooth · Test</h2>

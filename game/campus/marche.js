@@ -23,9 +23,14 @@ export function marche(M, buf) {
     const l = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(l / 0.12)); let bouge = 0;
     for (let i = 0; i < n; i++) {
       const X = p.x + dx / n, Z = p.z + dz / n, x0 = p.x, z0 = p.z;
+      if (p.tour && (p.n === 2 || Math.cos(Math.atan2(dz, dx) - p.tour[3]) < 0.8)) p.tour = null;
+      if (p.tour) { const [c, q, r] = p.tour, s = Math.min(l / n * 0.8, r), x = p.x + c * s, z = p.z + q * s; if (libre(p.n, x, z)) { p.x = x; p.z = z; bouge += s; if (p.n === 0) p.y = pente(x, z); } p.tour[2] -= l / n * 0.8; if (p.tour[2] <= 0.001) p.tour = null; continue; }
       if (p.n === 2) surEsc(p, X, Z); else if (!escalier(p, X, Z)) {
         if (libre(p.n, X, Z)) { p.x = X; p.z = Z; } else { // glisse le long du mur : on essaie des directions de plus en plus écartées
           const a = Math.atan2(dz, dx), s = l / n; for (const d of [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.35, -1.35]) { const c = Math.cos(d), x = p.x + Math.cos(a + d) * s * c, z = p.z + Math.sin(a + d) * s * c; if (libre(p.n, x, z)) { p.x = x; p.z = z; break; } }
+          if (p.x === x0 && p.z === z0) coin: for (const e of [1.57, 1.95, 2.35]) for (const d of [e, -e]) { // un poteau en plein devant : on cherche par où le contourner, et on s’y tient
+            const c = Math.cos(a + d), q = Math.sin(a + d); for (let r = 0.05; r <= 0.9; r += 0.05) { if (!libre(p.n, x0 + c * r, z0 + q * r)) break; if (libre(p.n, x0 + c * r + dx / l * 0.15, z0 + q * r + dz / l * 0.15) && libre(p.n, x0 + c * r + dx / l * 0.3, z0 + q * r + dz / l * 0.3)) { p.tour = [c, q, r, a]; break coin; } }
+          }
         }
         if (p.n < 2) p.y = p.n ? bas : pente(p.x, p.z);
       } bouge += Math.hypot(p.x - x0, p.z - z0);
