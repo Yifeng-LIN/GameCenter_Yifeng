@@ -30,12 +30,15 @@ let piste = [];
 function pose(x, z, n = 0, a = null) { const p = S.place(x, z, n); if (!p) return; Object.assign(B.p, p); B.vel.set(0, 0, 0); if (a !== null) { B.facing = a; K.yaw = a; } const q = S.place(p.x - Math.sin(B.facing) * 0.9 + 0.6, p.z - Math.cos(B.facing) * 0.9, n) || p; Object.assign(C.p, q); C.facing = B.facing; piste = [{ ...q }, { ...p }]; K.saute = true; sols = [B.p.y, C.p.y]; }
 
 // ---------- caméra ----------
-const K = { yaw: 2.6, pitch: 0.2, dist: 4.6, d: 4.6, main: 9, saute: true }, vise = new THREE.Vector3();
+const K = { yaw: 2.6, pitch: 0.2, dist: 4.6, d: 4.6, main: 9, saute: true, cote: 0, dev: 0 }, vise = new THREE.Vector3();
 function camera(dt, bouge) {
   K.main += dt; if (bouge && K.main > 1.6) K.yaw += ecart(B.facing - K.yaw) * doux(1.1 * clamp(1.25 - Math.abs(ecart(B.facing - K.yaw)) / 2.6, 0, 1), dt);
   const p = B.p, y = sols[0] + 1.05; if (K.saute) { vise.set(p.x, y, p.z); K.saute = false; K.d = K.dist; } else { const k = doux(14, dt); vise.x += (p.x - vise.x) * k; vise.z += (p.z - vise.z) * k; vise.y += (y - vise.y) * doux(9, dt); }
-  const c = Math.cos(K.pitch), dx = -Math.sin(K.yaw) * c, dy = Math.sin(K.pitch), dz = -Math.cos(K.yaw) * c; let l = K.dist; for (let s = 0.5; s <= K.dist + 0.35; s += 0.18) if (!S.vide(vise.x + dx * s, vise.y + dy * s, vise.z + dz * s)) { l = Math.max(0.7, s - 0.45); break; }
-  K.d += (l - K.d) * (l < K.d ? doux(22, dt) : doux(3, dt)); cam.position.set(vise.x + dx * K.d, vise.y + dy * K.d, vise.z + dz * K.d); cam.lookAt(vise.x, vise.y + 0.25, vise.z); const pres = K.d < 1.25; B.root.visible = !pres;
+  const c = Math.cos(K.pitch), dy = Math.sin(K.pitch), libre = (a) => { const dx = -Math.sin(a) * c, dz = -Math.cos(a) * c; for (let s = 0.5; s <= K.dist + 0.35; s += 0.18) if (!S.vide(vise.x + dx * s, vise.y + dy * s, vise.z + dz * s)) return Math.max(0.7, s - 0.45); return K.dist; };
+  // coincée contre un mur ou une marche, la caméra fait un pas de côté pour garder les canetons à l’image, puis revient
+  if (libre(K.yaw) > 2.2) K.cote = 0; else if (libre(K.yaw + K.cote) < 1.8) { let m = 0; K.cote = 0; for (const o of [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35, 1.8, -1.8, 2.4, -2.4, 3.1]) { const q = Math.min(2.6, libre(K.yaw + o)) - Math.abs(o) * 0.05; if (q > m + 0.15) { m = q; K.cote = o; } } }
+  K.dev += (K.cote - K.dev) * doux(K.cote ? 6 : 2.5, dt); const a = K.yaw + K.dev, l = libre(a), dx = -Math.sin(a) * c, dz = -Math.cos(a) * c;
+  K.d += (l - K.d) * (l < K.d ? doux(22, dt) : doux(3, dt)); cam.position.set(vise.x + dx * K.d, vise.y + dy * K.d, vise.z + dz * K.d); cam.lookAt(vise.x, vise.y + 0.25, vise.z); const pres = K.d < 1; B.root.visible = !pres; C.root.visible = Math.hypot(cam.position.x - C.p.x, cam.position.z - C.p.z) > 1.15 || Math.abs(cam.position.y - sols[1] - 0.6) > 1.3;
 }
 const V = $('view'), doigts = new Map(); let pince = 0; const tourneCam = (x, y) => { K.yaw -= x; K.pitch = clamp(K.pitch + y, -0.42, 1.25); K.main = 0; };
 V.addEventListener('pointerdown', (e) => { doigts.set(e.pointerId, [e.clientX, e.clientY]); try { V.setPointerCapture(e.pointerId); } catch (x) { /* rien */ } });
@@ -91,7 +94,7 @@ function image(dt) {
     let x = a.x + T.x, y = a.y + T.y; const flech = !b.usingPad; if (flech) { x += b.x; y += b.y; } let I = { x, y, saut: a.pressed.jump || (a.usingPad && a.pressed.confirm) || T.a, agir: touches.has('KeyE') && a.pressed.confirm || (a.usingPad && a.pressed.confirm) || T.a || (flech && b.pressed.confirm) }; T.a = false; if (robot) I = { ...I, ...robot(B.p, S) }; const l = Math.hypot(I.x, I.y); if (l > 1) { I.x /= l; I.y /= l; }
     if (a.rot) tourneCam(a.rot * dt * 2.4, 0); const gp = padSnapshot()[0]; if (gp?.mapping === 'standard') { const ry = gp.axes[3] || 0; if (Math.abs(ry) > 0.25) tourneCam(0, ry * dt * 1.6); } else if (a.zoom) K.dist = clamp(K.dist * (1 + a.zoom * dt), 1.6, 11);
     if (a.pressed.back || a.pressed.start) menu(); else if (a.pressed.help) { menu(); aide(); } else if (proche && I.agir) entre(); else if (I.saut) { if (B.jump()) sfx.jump(); }
-    const s = Math.sin(K.yaw), c = Math.cos(K.yaw), monde2 = (X, Y) => (robot && I.monde ? [X, Y] : [-c * X - s * Y, s * X - c * Y]), v = touches.has('ShiftLeft') || touches.has('ShiftRight') || I.vite ? 1.5 : 1, [mx, mz] = monde2(I.x, I.y); bouge = l > 0.1;
+    const s = Math.sin(K.yaw + K.dev), c = Math.cos(K.yaw + K.dev), monde2 = (X, Y) => (robot && I.monde ? [X, Y] : [-c * X - s * Y, s * X - c * Y]), v = touches.has('ShiftLeft') || touches.has('ShiftRight') || I.vite ? 1.5 : 1, [mx, mz] = monde2(I.x, I.y); bouge = l > 0.1;
     const pas = (d, k) => (_, dx, dz) => { const L = Math.hypot(dx, dz) * k, f = d.p.n === 2 ? 0.62 : 1, r = S.avance(d.p, dx * k * f, dz * k * f); if (r < L * f * 0.3) d.vel.multiplyScalar(0.8); };
     B.update(dt, mx, mz, t, pas(B, VIT * v));
     // Citron suit la trace de Bleuet, ou obéit à la deuxième manette
