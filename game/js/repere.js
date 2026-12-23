@@ -1,0 +1,157 @@
+// Les repères communs à tous les jeux où l’on marche : où aller, quelle touche, plein écran, GPS.
+//   const RP = repere({ THREE, scene, camera, k, sol, libre, pas, ... });
+//   RP.maj(dt, { de, but, via, joue })   à chaque image
+//   RP.action({ touche: 'agir', txt: 'Parler à M. Koko', fait })   ou RP.action(null)
+// de : { x, y, z } le caneton. but : { x, y, z, nom, ic, r } ou null. via : point de passage donné par le jeu (sinon le chemin est cherché ici).
+import { IS_TOUCH } from './touch.js';
+import { players, padSnapshot, keyLabel } from './input.js';
+
+const CSS = `
+.rp{font-family:"Nunito","Segoe UI",system-ui,sans-serif}
+#rpBou{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:12;display:none;align-items:center;gap:10px;padding:5px 16px 5px 5px;border:0;border-radius:999px;background:#14243de0;color:#fff;font-weight:900;font-size:18px;line-height:1.15;text-align:left;max-width:min(460px,46vw);cursor:pointer}
+#rpBou.on{display:flex}#rpBou i{flex:none;width:46px;height:46px;border-radius:50%;background:#ffd23f;display:grid;place-items:center}#rpBou svg{width:32px;height:32px;display:block}
+#rpBou span{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}#rpBou em{flex:none;font-style:normal;color:#ffd23f;font-variant-numeric:tabular-nums}
+#rpBou.la i{background:#5fd38a}
+#rpAct{position:fixed;left:50%;bottom:max(96px,13vh);transform:translate(-50%,12px);z-index:14;display:flex;align-items:center;gap:10px;border:0;border-radius:20px;padding:11px 20px;background:#fffdf7;color:#14243d;font-weight:900;font-size:21px;box-shadow:0 10px 28px #0005;opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;max-width:92vw;cursor:pointer}
+#rpAct.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}#rpAct:hover{background:#ffd23f}
+.rp kbd,#rpBar kbd{display:inline-block;min-width:1.7em;padding:1px 8px;border-radius:8px;background:#e9eef6;border:2px solid #c6d1df;border-bottom-width:4px;color:#14243d;font:inherit;font-weight:900;text-align:center}
+.rp kbd.a{background:#3ecf6a;border-color:#2a9c4d;color:#fff;border-radius:50%}.rp kbd.x{background:#4aa3ff;border-color:#2b78c8;color:#fff;border-radius:50%}
+#rpAct kbd{animation:rpb 1s infinite}@keyframes rpb{50%{transform:translateY(3px);border-bottom-width:2px}}
+#rpBar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:10;display:none;flex-wrap:wrap;justify-content:center;gap:5px 16px;max-width:min(1000px,calc(100vw - 440px));padding:7px 14px;border-radius:16px;background:#14243dc7;color:#fff;font-size:15px;font-weight:800;pointer-events:none}
+#rpBar.on{display:flex}#rpBar span{display:flex;align-items:center;gap:4px;white-space:nowrap}#rpBar span.fait{opacity:.4}
+#rpBar kbd{font-size:14px;padding:0 6px;border-width:1px;border-bottom-width:3px}
+#rpCoin{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:13;display:flex;gap:8px;align-items:flex-end}
+#rpCoin button{width:48px;height:48px;border:0;border-radius:15px;background:#14243dc7;color:#fff;font-size:23px;font-weight:900;cursor:pointer}#rpCoin button:hover,#rpCoin button.on{background:#1f78d6}
+#rpMini{width:176px;height:176px;border-radius:50%;border:4px solid #fff;box-shadow:0 6px 20px #0004;cursor:pointer;background:#cfe3c4}
+#rpGps{position:fixed;inset:0;z-index:45;display:none;background:#0b1a30d9;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));gap:14px;align-items:stretch;justify-content:center;color:#fff}
+#rpGps.on{display:flex}#rpGps canvas{flex:0 1 auto;min-width:0;border-radius:20px;background:#cfe3c4;cursor:pointer;touch-action:none}
+#rpGps .co{flex:0 0 270px;display:flex;flex-direction:column;gap:10px;min-height:0}#rpGps h2{margin:0;font-size:26px;font-weight:900}#rpGps .li{overflow:auto;display:grid;gap:7px;align-content:start;flex:1}
+#rpGps button{font:inherit;font-weight:800;font-size:16px;border:0;border-radius:13px;padding:9px 12px;text-align:left;background:#ffffff24;color:#fff;cursor:pointer}#rpGps button.vu{background:#ffd23f;color:#14243d}#rpGps button.f{background:#ffd23f;color:#14243d;text-align:center;font-size:18px}#rpGps button:focus-visible{outline:4px solid #7ab8ff}
+@media (orientation:portrait) and (max-width:820px){#rpGps{flex-direction:column}#rpGps .co{flex:1 1 0}}
+@media (max-height:520px){#rpBou{font-size:15px;padding:3px 12px 3px 3px}#rpBou i{width:36px;height:36px}#rpBou svg{width:25px;height:25px}#rpAct{bottom:16px;font-size:17px;padding:8px 14px}#rpGps .co{flex-basis:210px}#rpGps h2{font-size:19px}}
+.rpt #rpBou span{display:none}.rpt #rpBou.dit span{display:-webkit-box}.rpt #rpBou{max-width:62vw}.rpt #rpAct{font-size:18px;bottom:max(24px,env(safe-area-inset-bottom))}.rpt #rpCoin{display:none}
+.rpt.rpp #rpAct{bottom:210px}
+body.rpx #rpBou,body.rpx #rpAct,body.rpx #rpBar,body.rpx #rpCoin{display:none!important}`;
+const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
+
+// ---------- les touches, nommées selon ce que le joueur tient en main ----------
+const clav = (...c) => c.map((q) => `<kbd>${q}</kbd>`).join('');
+const TOUCHES = {
+  agir: { c: () => clav('E'), m: '<kbd class="a">A</kbd>', d: '💬' }, sauter: { c: () => clav('Espace'), m: '<kbd class="x">X</kbd>', d: '⤴' },
+  avancer: { c: () => clav(keyLabel('KeyW'), keyLabel('KeyS')), m: '<kbd>stick gauche</kbd>', d: '🕹️' }, tourner: { c: () => clav(keyLabel('KeyA'), keyLabel('KeyD')), m: '<kbd>stick gauche</kbd>', d: '🕹️' },
+  regarder: { c: () => '🖱️', m: '<kbd>stick droit</kbd>', d: '☝️' }, courir: { c: () => clav('Maj'), m: '<kbd>LB</kbd>', d: '' }, plein: { c: () => clav('F'), m: '⛶', d: '⛶' }, carte: { c: () => clav('G'), m: '🧭', d: '🧭' }, aide: { c: () => clav('H'), m: '<kbd>Select</kbd>', d: '☰' },
+};
+const NOMS = { avancer: 'avancer, reculer', tourner: 'tourner', regarder: 'regarder', sauter: 'sauter', agir: 'agir', courir: 'courir', carte: 'GPS', plein: 'plein écran', aide: 'aide' };
+let manette = false; const main = () => { if (players.some((p) => p.usingPad)) manette = true; return manette && padSnapshot().length ? 'm' : IS_TOUCH ? 'd' : 'c'; };
+addEventListener('keydown', () => { manette = false; });
+export const touche = (id, perso) => { const t = { ...TOUCHES[id], ...perso }, v = t[main()]; return typeof v === 'function' ? v() : v; };
+
+// ---------- plein écran : au premier geste, dans tous les jeux, et il revient quand on change de jeu ----------
+const racine = document.documentElement, peutPlein = !!racine.requestFullscreen, veut = (v) => { try { if (v === undefined) return localStorage.getItem('plein') !== '0'; localStorage.setItem('plein', v ? '1' : '0'); } catch (e) { /* rien */ } return true; };
+const demande = () => { try { racine.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (e) { /* rien */ } };
+export function pleinEcran() { if (!peutPlein) return; if (document.fullscreenElement) { veut(false); document.exitFullscreen(); } else { veut(true); demande(); } }
+let ferme = false, prepare = false;
+export function preparePlein() { // une seule fois par page
+  if (prepare || !peutPlein) return; prepare = true; addEventListener('pagehide', () => { ferme = true; }); addEventListener('pageshow', () => { ferme = false; });
+  const geste = (e) => { if (e.type === 'keydown' && (e.repeat || ['Escape', 'KeyF', 'Tab'].includes(e.code))) return; if (veut() && !document.fullscreenElement && !essaye) { essaye = true; demande(); } }; let essaye = false;
+  for (const n of ['pointerup', 'keydown']) addEventListener(n, geste, true);
+  // sortir avec Échap : le joueur ne veut plus du plein écran ; changer de page ne compte pas
+  document.addEventListener('fullscreenchange', () => { document.body.classList.toggle('enplein', !!document.fullscreenElement); if (!document.fullscreenElement) setTimeout(() => { if (!ferme && !document.hidden && !document.fullscreenElement) veut(false); }, 500); });
+}
+
+// ---------- le chemin : on contourne les murs au lieu de les montrer du doigt ----------
+export function chemins(libre, pas, max = 40000) {
+  const cache = new Map(), cle = (i, j) => (i + 4096) * 8192 + j + 4096, ok = (i, j) => { const c = cle(i, j); let v = cache.get(c); if (v === undefined) { v = !!libre(i * pas, j * pas); cache.set(c, v); } return v; };
+  const pres = (x, z) => { const a = Math.round(x / pas), b = Math.round(z / pas); for (let r = 0; r < 14; r++) { let m = null, d = 1e9; for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (Math.max(Math.abs(i), Math.abs(j)) === r && ok(a + i, b + j)) { const e = Math.hypot((a + i) * pas - x, (b + j) * pas - z); if (e < d) { d = e; m = [a + i, b + j]; } } if (m) return m; } return null; };
+  const droit = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / (pas * 0.5)); for (let i = 1; i < n; i++) if (!ok(Math.round((a[0] + (b[0] - a[0]) * i / n) / pas), Math.round((a[1] + (b[1] - a[1]) * i / n) / pas))) return false; return true; };
+  return { oublie() { cache.clear(); }, droit, cherche(x0, z0, x1, z1) {
+    const A = pres(x0, z0), B = pres(x1, z1); if (!A || !B) return null; const h = (i, j) => { const a = Math.abs(i - B[0]), b = Math.abs(j - B[1]); return Math.max(a, b) + 0.414 * Math.min(a, b); };
+    const T = [[h(...A), A[0], A[1]]], G = new Map([[cle(...A), 0]]), P = new Map(), vus = new Set(); let n = 0;
+    const met = (e) => { let i = T.push(e) - 1; while (i) { const p = (i - 1) >> 1; if (T[p][0] <= T[i][0]) break; [T[p], T[i]] = [T[i], T[p]]; i = p; } }, ote = () => { const r = T[0], e = T.pop(); if (T.length) { T[0] = e; let i = 0; for (;;) { let k = 2 * i + 1; if (k >= T.length) break; if (k + 1 < T.length && T[k + 1][0] < T[k][0]) k++; if (T[i][0] <= T[k][0]) break; [T[k], T[i]] = [T[i], T[k]]; i = k; } } return r; };
+    while (T.length && n++ < max) {
+      const [, i, j] = ote(), c = cle(i, j); if (vus.has(c)) continue; vus.add(c);
+      if (i === B[0] && j === B[1]) { const L = [[x1, z1]]; let q = c; while (q !== undefined) { L.unshift([(Math.floor(q / 8192) - 4096) * pas, (q % 8192 - 4096) * pas]); q = P.get(q); } L[0] = [x0, z0]; const O = [L[0]]; let a = 0; while (a < L.length - 1) { let b = Math.min(L.length - 1, a + 60); while (b > a + 1 && !droit(L[a], L[b])) b--; O.push(L[b]); a = b; } return O; }
+      const g = G.get(c); for (let u = -1; u <= 1; u++) for (let w = -1; w <= 1; w++) { if (!u && !w || !ok(i + u, j + w) || (u && w && (!ok(i + u, j) || !ok(i, j + w)))) continue; const d = cle(i + u, j + w), e = g + (u && w ? 1.414 : 1); if (e < (G.get(d) ?? 1e9)) { G.set(d, e); P.set(d, c); met([e + h(i + u, j + w), i + u, j + w]); } }
+    } return null;
+  } };
+}
+
+// Une photo du dessus, prise une seule fois : le fond du GPS. r : WebGLRenderer ; haut : hauteur de la caméra (sous le plafond, à l’intérieur).
+export function photoCiel(THREE, r, scene, [x0, z0, x1, z1], { haut = 200, taille = 1024, gain = 1, avant, apres } = {}) {
+  const w = x1 - x0, h = z1 - z0, W = Math.round(w >= h ? taille : taille * w / h), H = Math.round(w >= h ? taille * h / w : taille), cam = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0.05, haut + 80); cam.position.set((x0 + x1) / 2, haut, (z0 + z1) / 2); cam.up.set(0, 0, -1); cam.lookAt((x0 + x1) / 2, 0, (z0 + z1) / 2); cam.updateMatrixWorld();
+  const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType }), av = r.getRenderTarget(), ac = r.autoClear, c = document.createElement('canvas'); c.width = W; c.height = H;
+  try {
+    avant?.(cam); r.autoClear = true; r.setRenderTarget(rt); r.render(scene, cam); const d = new Uint16Array(W * H * 4); r.readRenderTargetPixels(rt, 0, 0, W, H, d);
+    const T = new Uint8ClampedArray(65536), F = THREE.DataUtils.fromHalfFloat; for (let i = 0; i < 31744; i++) { const v = F(i) * gain, m = v * (2.51 * v + 0.03) / (v * (2.43 * v + 0.59) + 0.14); T[i] = 255 * Math.pow(Math.min(1, Math.max(0, m)), 1 / 2.2); }
+    const g = c.getContext('2d'), I = g.createImageData(W, H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const a = ((H - 1 - y) * W + x) * 4, b = (y * W + x) * 4; I.data[b] = T[d[a]]; I.data[b + 1] = T[d[a + 1]]; I.data[b + 2] = T[d[a + 2]]; I.data[b + 3] = 255; } g.putImageData(I, 0, 0);
+  } finally { r.setRenderTarget(av); r.autoClear = ac; apres?.(); rt.dispose(); }
+  return { img: c, x0, z0, x1, z1 };
+}
+
+// k : taille du caneton (1 dans la ville). sol(x, z) : hauteur du sol. libre(x, z) : peut-on y marcher ? pas : finesse du chemin.
+// touches : ce que montre la barre du bas. gps : { fond: () => ({ img, x0, z0, x1, z1 }), lieux: () => [{ x, z, ic, nom, fait }], vue: mètres visibles sur le petit plan }.
+export function repere({ THREE, scene, camera, k = 1, sol = () => 0, libre = null, pas = 2 * k, touches = ['avancer', 'tourner', 'sauter', 'agir', 'carte', 'plein'], perso = {}, gps = null, metre = 1, surGps = null }) {
+  if (!document.getElementById('rpCss')) { const c = document.createElement('style'); c.id = 'rpCss'; c.textContent = CSS; document.head.append(c); }
+  const body = document.body; body.classList.toggle('rpt', IS_TOUCH); preparePlein();
+  const bou = el('<button id="rpBou" class="rp" title="Ouvrir le GPS (G)"><i><svg viewBox="0 0 32 32"><path d="M16 2 28 28 16 21.5 4 28Z" fill="#14243d"/></svg></i><span></span><em></em></button>'), act = el('<button id="rpAct" class="rp"></button>'), bar = el('<div id="rpBar" class="rp"></div>'), coin = el('<div id="rpCoin" class="rp"><button id="rpT" title="Afficher ou cacher les touches">⌨</button><button id="rpF" title="Plein écran (F)">⛶</button></div>');
+  body.append(bou, act, bar, coin); const fl = bou.querySelector('svg'), nom = bou.querySelector('span'), met = bou.querySelector('em');
+  const lache = (b) => b.blur(), clic = (b, f) => { b.addEventListener('pointerdown', (e) => e.stopPropagation()); b.addEventListener('click', (e) => { e.stopPropagation(); lache(b); f(); }); };
+  // ---------- flèches au sol, le long du chemin, et balise sur le but ----------
+  const N = 16, mat = new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), S = new THREE.Shape([[0, 1.15], [1.15, 0], [1.15, -0.75], [0, 0.4], [-1.15, -0.75], [-1.15, 0]].map((p) => new THREE.Vector2(...p)));
+  const geo = new THREE.ShapeGeometry(S).rotateX(Math.PI / 2), trace = new THREE.InstancedMesh(geo, mat, N); trace.frustumCulled = false; trace.renderOrder = 6; trace.count = 0; // la pointe regarde +z : rotation.y = atan2(dx, dz)
+  const balise = new THREE.Group(), cone = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.1, 4).rotateX(Math.PI), mat), rond = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.8, 40).rotateX(-Math.PI / 2), mat); balise.add(cone, rond); balise.scale.setScalar(k); balise.visible = false; for (const o of [trace, cone, rond]) o.castShadow = false; scene.add(trace, balise);
+  const O = new THREE.Object3D(), av = new THREE.Vector3(), CH = libre ? chemins(libre, pas) : null;
+  let t = 0, route = null, but = null, tR = 0, choisi = null, dit = 0, cle = '', de = { x: 0, y: 0, z: 0 }, quoi = null, cleA = '', ouvert = false, joue = false, fond = null, cap = 0;
+  const dist2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  function suis(dt, b) { // garde le chemin à jour sans le recalculer à chaque image
+    tR -= dt; const P = [de.x, de.z], fin = [b.x, b.z];
+    if (CH && (!route || (tR < 0 && (dist2(route[route.length - 1], fin) > pas * 1.5 || route.loin)))) { route = CH.cherche(...P, ...fin) || [P, fin]; route.loin = false; tR = 0.8; } if (!CH) route = [P, fin];
+    while (route.length > 2 && (dist2(P, route[1]) < pas * 1.3 || CH.droit(P, route[2]))) route.splice(1, 1); route[0] = P; route[route.length - 1] = fin; if (CH && route.length > 1 && !CH.droit(P, route[1]) && dist2(P, route[1]) > pas * 2) route.loin = true; return route;
+  }
+  const long = (R) => { let s = 0; for (let i = 1; i < R.length; i++) s += dist2(R[i - 1], R[i]); return s; };
+  // ---------- le GPS ----------
+  let mini = null, grand = null, tG = 0, Lc = []; const vueM = gps?.vue || 60 * k;
+  const pose = (g, R, ox, oz, e, w, h, grandP) => { // dessine le plan centré sur (ox, oz), e pixels par unité, le nord en haut
+    const X = (x) => (x - ox) * e + w / 2, Y = (z) => (z - oz) * e + h / 2, u = grandP ? Math.max(0.8, Math.min(w, h) / 620) : w / 352; g.fillStyle = '#b9cfae'; g.fillRect(0, 0, w, h);
+    if (fond) g.drawImage(fond.img, X(fond.x0), Y(fond.z0), (fond.x1 - fond.x0) * e, (fond.z1 - fond.z0) * e); g.lineJoin = g.lineCap = 'round';
+    if (R) for (const [l, c] of [[15, '#fff'], [9, '#1f78ff']]) { g.beginPath(); R.forEach((p, i) => (i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1])))); g.lineWidth = l * u; g.strokeStyle = c; g.stroke(); }
+    const pt = (x, z, r, ic, f, b) => { g.beginPath(); g.arc(X(x), Y(z), r * u, 0, 7); g.fillStyle = f; g.fill(); g.lineWidth = 3 * u; g.strokeStyle = b; g.stroke(); if (ic) { g.fillStyle = '#14243d'; g.font = `${r * 1.15 * u}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ic, X(x), Y(z) + r * 0.08 * u); } };
+    for (const l of Lc) pt(l.x, l.z, 15, l.fait ? '✓' : l.ic, l.fait ? '#bfeccd' : '#fffdf7', l.fait ? '#36b37e' : '#8b97a8');
+    if (but) pt(but.x, but.z, 19 + Math.sin(t * 5) * 2, but.ic || '⭐', '#ffd23f', '#e0364c');
+    g.save(); g.translate(X(de.x), Y(de.z)); g.rotate(Math.atan2(Math.sin(cap), -Math.cos(cap))); g.beginPath(); for (const [i, p] of [[0, -19], [13, 14], [0, 7], [-13, 14]].entries()) (i ? g.lineTo(p[0] * u, p[1] * u) : g.moveTo(p[0] * u, p[1] * u)); g.closePath(); g.fillStyle = '#1f78ff'; g.fill(); g.lineWidth = 4 * u; g.strokeStyle = '#fff'; g.stroke(); g.restore(); return { X, Y };
+  };
+  let cadre = null; const dessineGrand = () => { const c = grand.querySelector('canvas'), b = fond || { x0: de.x - vueM, x1: de.x + vueM, z0: de.z - vueM, z1: de.z + vueM }, e = Math.min(c.width / (b.x1 - b.x0), c.height / (b.z1 - b.z0)); cadre = pose(c.getContext('2d'), route, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, e, c.width, c.height, true); };
+  const liste = () => { const L = grand.querySelector('.li'); L.innerHTML = ''; const bt = (t2, f, vu) => { const b = document.createElement('button'); b.textContent = t2; if (vu) b.className = 'vu'; b.onclick = f; L.append(b); }; if (choisi) bt('🎯 Revenir à la mission', () => { choisi = null; route = null; liste(); }); for (const l of Lc) bt(`${l.fait ? '✓' : l.ic} ${l.nom}`, () => va(l), but && dist2([l.x, l.z], [but.x, but.z]) < k * 3); };
+  const va = (l) => { choisi = { x: l.x, y: sol(l.x, l.z), z: l.z, nom: l.nom, ic: l.ic }; but = choisi; route = null; suis(0, but); liste(); dessineGrand(); };
+  function carte(v = !ouvert) {
+    if (!gps && !surGps || v === ouvert || (v && !joue)) return; if (surGps) { surGps(); return; } ouvert = v; if (!grand) { grand = el('<div id="rpGps" class="rp" role="dialog" aria-label="GPS"><canvas></canvas><div class="co"><h2>🧭 GPS</h2><div class="li"></div><button class="f">Y aller !</button></div></div>'); body.append(grand); clic(grand.querySelector('.f'), () => carte(false)); grand.querySelector('canvas').addEventListener('click', (ev) => { const c = ev.target, b = c.getBoundingClientRect(), x = (ev.clientX - b.left) / b.width * c.width, y = (ev.clientY - b.top) / b.height * c.height; let m = null, d = 46 * c.width / b.width; for (const l of Lc) { const e = Math.hypot(cadre.X(l.x) - x, cadre.Y(l.z) - y); if (e < d) { d = e; m = l; } } if (m) va(m); }); }
+    grand.classList.toggle('on', v); if (!v) return; prend(); Lc = gps.lieux?.() || []; const p = innerHeight > innerWidth && innerWidth <= 820, W = p ? innerWidth - 24 : innerWidth - 24 - (innerHeight <= 520 ? 224 : 284), H = p ? innerHeight * 0.55 : innerHeight - 24, b = fond || { x0: 0, x1: 1, z0: 0, z1: 1 }, r = (b.x1 - b.x0) / (b.z1 - b.z0), w = Math.min(W, H * r), h = w / r, c = grand.querySelector('canvas'), q = Math.min(2, devicePixelRatio || 1); c.width = w * q; c.height = h * q; c.style.width = w + 'px'; c.style.height = h + 'px'; liste(); dessineGrand(); grand.querySelector('.f').focus({ preventScroll: true });
+  }
+  const prend = () => { if (gps && !fond) { try { fond = gps.fond(); } catch (e) { console.warn('GPS', e); } } };
+  if (gps && !IS_TOUCH) { mini = el('<canvas id="rpMini" width="352" height="352" title="GPS (G)"></canvas>'); coin.append(mini); mini.addEventListener('pointerdown', (e) => e.stopPropagation()); mini.addEventListener('click', () => carte(true)); }
+  // ---------- boutons et barre des touches ----------
+  let barre = true; try { barre = localStorage.getItem('keybar_off') !== '1'; } catch (e) { /* rien */ } let mainAv = ''; const ditBarre = () => { const m = main(); if (m === mainAv) return; mainAv = m; bar.innerHTML = touches.map((id) => (touche(id, perso[id]) ? `<span data-t="${id}">${touche(id, perso[id])} ${perso[id]?.nom || NOMS[id]}</span>` : '')).join(''); cleA = ''; };
+  const montreBarre = (v) => { barre = v; coin.querySelector('#rpT').classList.toggle('on', v); try { localStorage.setItem('keybar_off', v ? '0' : '1'); } catch (e) { /* rien */ } };
+  clic(coin.querySelector('#rpT'), () => montreBarre(!barre)); clic(coin.querySelector('#rpF'), pleinEcran); clic(bou, () => { if (gps || surGps) carte(true); else dit = 4; }); clic(act, () => quoi?.fait?.()); if (!peutPlein) coin.querySelector('#rpF').remove(); coin.querySelector('#rpT').classList.toggle('on', barre);
+  addEventListener('keydown', (e) => { if (e.repeat || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) return; if (e.code === 'KeyF') pleinEcran(); else if (e.code === 'KeyG') carte(); else if (e.code === 'Escape' && ouvert) { carte(false); e.stopPropagation(); } }, true);
+
+  return {
+    carte, get ouvert() { return ouvert; }, get route() { return route; }, get but() { return but; }, get cap() { return fl.style.transform; }, trace, balise, oublie() { CH?.oublie(); route = null; }, refait() { fond = null; }, chemin: CH,
+    action(a) { quoi = a; const c = a ? (a.touche || 'agir') + a.txt : ''; if (c === cleA) return; cleA = c; act.classList.toggle('on', !!a); if (a) act.innerHTML = `${a.touche === null ? '' : touche(a.touche || 'agir', perso[a.touche || 'agir'])}<span>${a.txt}</span>`; },
+    // faire : ce qu’il faut apprendre s’efface de la barre une fois essayé
+    sait(id) { bar.querySelector(`[data-t="${id}"]`)?.classList.add('fait'); },
+    maj(dt, o) {
+      t += dt; joue = o.joue !== false; de = o.de; cap = o.cap ?? cap; body.classList.toggle('rpx', !joue); body.classList.toggle('rpp', innerHeight > innerWidth); ditBarre(); bar.classList.toggle('on', barre && !IS_TOUCH);
+      if (choisi && dist2([de.x, de.z], [choisi.x, choisi.z]) < 5 * k) choisi = null; const av0 = but; but = choisi || o.but || null; if (but && av0 !== but && (!av0 || dist2([av0.x, av0.z], [but.x, but.z]) > pas)) tR = -1; if (!but || !joue) { trace.count = 0; balise.visible = false; bou.classList.remove('on'); route = null; if (mini && joue && (tG -= dt) < 0) { tG = 0.2; prend(); Lc = gps.lieux?.() || []; pose(mini.getContext('2d'), null, de.x, de.z, 352 / vueM, 352, 352); } return; }
+      const R = o.via && !choisi ? (route = [[de.x, de.z], ...(Array.isArray(o.via) ? o.via : [o.via]).map((p) => (Array.isArray(p) ? p : [p.x, p.z])), [but.x, but.z]]) : suis(dt, but), L = long(R), la = dist2([de.x, de.z], [but.x, but.z]) < (but.r || 4.6) * k;
+      let q = 0; if (!la && !o.yeux) { // des chevrons qui avancent vers le but
+        const e = 3.1 * k; let s = e * (0.9 + (t * 1.6) % 1), i = 1, fait = 0; while (q < N && i < R.length) { const a = R[i - 1], b = R[i], l = dist2(a, b); if (fait + l < s) { fait += l; i++; continue; } const f = (s - fait) / l, x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f; if (s > L - 2 * k) break; O.position.set(x, Math.max(sol(x, z), i === 1 && s < e * 2 ? de.y : -1e9) + 0.12 * k, z); O.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); O.scale.setScalar(k * 0.8 * Math.min(1, q + 0.4 + (t * 1.6) % 1)); O.updateMatrix(); trace.setMatrixAt(q++, O.matrix); s += e; }
+      } trace.count = q; trace.instanceMatrix.needsUpdate = true;
+      balise.visible = !o.yeux; const by = but.y ?? sol(but.x, but.z); balise.position.set(but.x, by, but.z); cone.position.y = 7.4 + Math.sin(t * 3) * 0.4; cone.rotation.y = t * 1.5; rond.position.y = 0.2; rond.scale.setScalar(1 + Math.sin(t * 4) * 0.06);
+      // la boussole : pointe en haut = droit devant
+      let g = 1; while (g < R.length - 1 && dist2(R[0], R[g]) < 1.5 * k) g++; camera.getWorldDirection(av); const ang = Math.atan2(av.x, av.z) - Math.atan2(R[g][0] - de.x, R[g][1] - de.z); fl.style.transform = `rotate(${ang}rad)`; bou.classList.add('on'); bou.classList.toggle('la', la);
+      const c = `${but.ic || ''} ${but.nom}`; if (c !== cle) { cle = c; nom.innerHTML = c; dit = 5; } dit -= dt; bou.classList.toggle('dit', dit > 0); const m = la ? 'ici !' : Math.max(1, Math.round(L * metre)) + ' m'; if (met.textContent !== m) met.textContent = m;
+      if ((tG -= dt) < 0) { tG = ouvert ? 0.05 : 0.12; if (ouvert) dessineGrand(); else if (mini) { prend(); Lc = gps.lieux?.() || []; pose(mini.getContext('2d'), R, de.x, de.z, 352 / vueM, 352, 352); } }
+    },
+  };
+}
