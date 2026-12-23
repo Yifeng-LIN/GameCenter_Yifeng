@@ -60,8 +60,8 @@ export class Duck {
     const sp = Math.hypot(this.vel.x, this.vel.z);
     this.speed = sp;
     if (sp > 0.05) tryMove(this, this.vel.x * dt, this.vel.z * dt);
-    if (Math.hypot(mx, mz) > 0.1) {
-      const target = Math.atan2(mx, mz);
+    if (this.cap != null || Math.hypot(mx, mz) > 0.1) { // cap : donné par le joueur, il ne change pas quand on glisse le long d’un mur
+      const target = this.cap ?? Math.atan2(mx, mz);
       let d = target - this.facing; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
       this.facing += d * Math.min(1, dt * 10);
       this.turn = d;
@@ -75,7 +75,7 @@ export class Duck {
     // 两足走路：抬腿、弯膝盖、脚掌保持水平
     const moving = sp > 0.6;
     const amp = moving ? Math.min(1, sp / 7) : 0;
-    this.walk += dt * (moving ? 5 + sp * 0.9 : 0);
+    this.walk += dt * (moving ? 5 + sp * 0.9 : 0) * (this.cap != null && this.vel.x * Math.sin(this.cap) + this.vel.z * Math.cos(this.cap) < 0 ? -1 : 1);
     const w = this.walk;
     this.legs.forEach((L, i) => {
       const ph = w + (i ? Math.PI : 0);
