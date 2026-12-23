@@ -28,13 +28,13 @@ const { W, R, camera, bleuet: B, citron: C, scene } = G;
 
 // ---------- caméra : suit le caneton ; la souris ou le doigt la tourne ----------
 const cam = { yaw: Math.PI, pitch: 0.3, zoom: 1, dy: 0, dp: 0, pos: new V3(0, 30, 90), but: new V3(), saute: true, frein: 0, ro: 0,
-  suit(p, yaw, { dist = 12, haut = 5, regard = 2.4, avant = 0, fov = 50, vite = 6, roulis = 0 } = {}, dt = pas) {
+  suit(p, yaw, { dist = 12, haut = 5, regard = 2.4, avant = 0, fov = 50, vite = 6, roulis = 0, colle = 14, sol: solDe = W.y } = {}, dt = pas) {
     // la vue reste derrière le caneton ; seul le joueur la tourne (souris, doigt, manette), et son réglage reste
     if (this.saute) this.cy = yaw; this.frein = Math.max(0, (this.frein || 0) - dt); this.cy += ecart(yaw - this.cy) * doux(this.frein > 0 ? 1.1 : vite, dt);
     const a = this.cy + this.dy, d = dist * this.zoom, h = clamp(haut * this.zoom + this.dp * d, 0.6, d * 1.6), f = 1 - Math.min(1, Math.abs(this.dy));
-    this.ya = a; this.hc = this.saute ? h : mix(this.hc, h, doux(12, dt)); this.dc = this.saute ? d : mix(this.dc, d, doux(8, dt)); this.py = this.saute ? p.y : mix(this.py, p.y, doux(14, dt));
-    const S = Math.sin(a), K = Math.cos(a); this.pos.set(p.x - S * this.dc, this.py + this.hc, p.z - K * this.dc); const sol = W.y(this.pos.x, this.pos.z) + 0.8; if (this.pos.y < sol) this.pos.y = sol;
-    const b = new V3(p.x + S * avant * f, this.py + regard, p.z + K * avant * f); if (this.saute) this.but.copy(b); this.but.lerp(b, doux(18, dt)); if (this.dy) this.but.copy(b); this.saute = false;
+    this.ya = a; this.hc = this.saute ? h : mix(this.hc, h, doux(12, dt)); this.dc = this.saute ? d : mix(this.dc, d, doux(8, dt)); this.py = this.saute ? p.y : mix(this.py, p.y, doux(colle, dt));
+    const S = Math.sin(a), K = Math.cos(a); this.pos.set(p.x - S * this.dc, this.py + this.hc, p.z - K * this.dc); const sol = solDe(this.pos.x, this.pos.z) + 0.8; if (this.pos.y < sol) this.pos.y = sol;
+    const b = new V3(p.x + S * avant * f, this.py + regard, p.z + K * avant * f); if (this.saute) this.but.copy(b); this.but.lerp(b, doux(Math.max(18, colle), dt)); if (this.dy) this.but.copy(b); this.saute = false;
     camera.position.copy(this.pos); camera.lookAt(this.but); this.ro = mix(this.ro, roulis, doux(5, dt)); camera.rotateZ(this.ro); G.cadre.fov = mix(G.cadre.fov, fov, doux(4, dt)); const F = G.cadre.fov + (camera.aspect < 1 ? 16 : 0); if (Math.abs(F - camera.fov) > 0.05) { camera.fov = F; camera.updateProjectionMatrix(); }
   } };
 let pas = 0.016;
