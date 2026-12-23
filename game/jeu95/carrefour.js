@@ -12,8 +12,8 @@ const V3 = THREE.Vector3, v = new V3(), w = new V3(), PI = Math.PI, monteT = (k)
 const BRUME = { vie: 0.6, taille: 0.5, croit: 1.6, g: -0.5, c: [1, 1, 1], a: 0.4 }, FEU = { vie: 0.5, taille: 1.3, croit: 1.4, g: 2, c: [1, 0.55, 0.12], a: 0.9 }, BULLE = { vie: 1.4, taille: 0.35, croit: 0.5, g: -7, c: [0.85, 0.97, 1], a: 0.75 };
 // jeu où l’on arrive, image de l’affiche
 export const DEPARTS = {
-  drone: { ic: '🚁', nom: 'Le Drone : le campus et le bureau', jeu: 'Le campus', url: '../campus/', img: 'bureau', choix: 'campus' },
-  dirigeable: { ic: '🗼', nom: 'Le Dirigeable : la tour Eiffel', jeu: 'Construis la tour Eiffel', url: '../eiffel/', attend: true },
+  drone: { ic: '🚁', nom: 'Le Drone : le campus et le bureau', jeu: 'Le campus', url: '../campus/', img: 'campus', choix: 'campus' },
+  dirigeable: { ic: '🗼', nom: 'Le Dirigeable : la tour Eiffel', jeu: 'Construis la tour Eiffel', url: '../eiffel/', img: 'eiffel', attend: true },
   ballon: { ic: '🎈', nom: 'La Montgolfière : La Base de Vacances', jeu: 'La Base de Vacances', url: '../vacances/', img: 'vacances' },
   fusee: { ic: '🚀', nom: 'La Fusée : La Cité des Canetons', jeu: 'La Cité des Canetons', url: '../cite.html?world=city&go', img: 'ville' },
   sousmarin: { ic: '🐠', nom: 'Le Sous-marin : Le Monde sous-marin', jeu: 'Le Monde sous-marin', url: '../cite.html?world=ocean&go', img: 'mer' },
@@ -177,7 +177,11 @@ export function carrefour(J, { sauve, garde, pose, monture, part, carte }, P) {
       const corps = new THREE.SphereGeometry(1, 10, 7).scale(0.35, 0.7, 1.2), queue = new THREE.ConeGeometry(0.6, 0.9, 4).rotateX(PI / 2).scale(0.25, 1, 1).translate(0, 0, -1.5); tunnel.p = []; for (let i = 0; i < 34; i++) { const g = new THREE.Group(), mt = new THREE.MeshStandardMaterial({ color: K2[i % 4], roughness: 0.5, emissive: K2[i % 4], emissiveIntensity: 0.25 }); g.add(new THREE.Mesh(corps, mt), new THREE.Mesh(queue, mt)); g.userData = { s: 60 + i * 19, a: i * 2.4, r: 8 + (i * 5 % 5), v: 4 + (i % 4) * 3 }; tunnel.add(g); tunnel.p.push(g); }
     } tunnel.visible = true; const S = []; for (let s = 50, i = 0; s < e.c.l - 80; s += i % 6 === 5 ? 24 : 9, i++) { e.c.at(s, pt); const an = i * 0.33, [x, z] = lat(pt, Math.cos(an) * 6); S.push({ x, z, y: TY + ondule(s) + Math.sin(an) * 5.5, h: 3, t: 1.1 }); } E.pose(S); e.s = 12; e.v = 20; e.o = e.h = 0; e.dir = e.dz = 0; va('tunnel'); J.camera.saute = true; J.camera.dy = J.camera.dp = 0; G.grass.group.visible = false; U.uFogCol.value.set(0x0b567f); J.msg(J.tactile ? 'Attrape les étoiles !' : 'Flèches : nager. Espace : plus vite !', 3); }
 
+  // les choix de la carte d’arrivée : comment on part, et vers quoi
+  const PAR = { drone: 'En drone', dirigeable: 'En dirigeable', ballon: 'En ballon', fusee: 'En fusée', sousmarin: 'En sous‑marin', jeep: 'En 4x4', tracteur: 'En tracteur' }, VEH = { drone: '🚁', dirigeable: '🗼', ballon: '🎈', fusee: '🚀', sousmarin: '🐠', jeep: '🚙', tracteur: '🚜' };
+  const choix = [{ id: 'zipGH', ic: '🧗', par: 'Le Grand Mur', jeu: 'Le château et ses karts', img: 'jeu95' }, ...Object.entries(DEPARTS).map(([k, d]) => ({ id: 'va_' + k, ic: VEH[k], par: PAR[k], jeu: d.jeu, img: d.img })), { id: 'classe', ic: '📚', par: 'La classe', jeu: 'Les jeux d’étude' }];
   return {
+    choix,
     A, N, lieux: [], monte, arrete: range, get actif() { return !!a; }, get cur() { return a; }, get etat() { return { ph, T, e, pts, vol }; },
     // retour d’un autre jeu par le bouton « précédent »
     revient() { if (a) descend(); },
