@@ -64,6 +64,7 @@ export const touche = (id, perso) => { const t = { ...TOUCHES[id], ...perso }, v
 const LONG = { avancer: 'avancer, reculer', tourner: 'tourner (la vue tourne avec toi)', regarder: 'glisser pour regarder autour', sauter: 'sauter, pour monter ou passer un obstacle', agir: 'agir : parler, entrer, ramasser', courir: 'courir', carte: 'ouvrir le GPS et choisir où aller', plein: 'plein écran', aide: 'ouvrir ou fermer cette aide' };
 const DEFI = () => (main() === 'd' ? [['☝️', 'glisse ou touche directement dans l’image'], ['🗣', 'écouter la consigne'], ['✕', 'partir du défi']] : main() === 'm' ? [['<kbd>stick</kbd>', 'choisir, déplacer, régler'], ['<kbd class="a">A</kbd>', 'agir, valider'], ['<kbd>B</kbd>', 'partir du défi']] : [['🖱️', 'viser, glisser, cliquer dans l’image'], [clav('↑', '↓', '←', '→'), 'choisir, déplacer, régler'], [clav('E', 'Espace'), 'agir, valider'], [clav('Échap'), 'partir du défi']]);
 // aide : { titre, but: () => texte, touches: [ids], lignes: [[touches en HTML, texte]] ou fonction, montre: () => bool, pause(v), retour }
+// titre peut être une fonction ; plus : () => lignes ajoutées à la fin, selon le moment.
 // Dans la boucle du jeu, avant tout le reste : if (A.pause(dt)) return;
 export function pointAide(o = {}) {
   if (!document.getElementById('rpCss')) { const c = document.createElement('style'); c.id = 'rpCss'; c.textContent = CSS; document.head.append(c); }
@@ -72,8 +73,8 @@ export function pointAide(o = {}) {
   function aide(v = !en) {
     if (v === en || (v && !montre())) return; en = v; P.classList.toggle('on', v); o.pause?.(v); if (!v) return; stopSay();
     const defi = document.querySelector('#panel.show'); // pendant un défi : sa consigne et ses commandes
-    const ids = (o.touches || []).filter((i) => touche(i, o.perso?.[i])), L = defi ? DEFI() : typeof o.lignes === 'function' ? o.lignes(ids) : [...ids.map((i) => [touche(i, o.perso?.[i]), o.perso?.[i]?.long || LONG[i]]), ...(o.lignes || [])], but = defi ? defi.querySelector('#pgoal')?.innerHTML : o.but?.();
-    P.firstChild.innerHTML = `<h2>⏸ Pause${o.titre ? ` · ${o.titre}` : ''}</h2>${but ? `<p>${but}</p>` : ''}<dl>${L.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><div class="b"><button class="p">▶ Continuer</button><a href="${o.retour || '../'}">🧭 Carrefour des jeux</a></div>`;
+    const titre = typeof o.titre === 'function' ? o.titre() : o.titre, ids = (o.touches || []).filter((i) => touche(i, o.perso?.[i])), L = defi ? DEFI() : typeof o.lignes === 'function' ? o.lignes(ids) : [...ids.map((i) => [touche(i, o.perso?.[i]), o.perso?.[i]?.long || o.perso?.[i]?.nom || LONG[i]]), ...(o.lignes || []), ...(o.plus?.() || [])], but = defi ? defi.querySelector('#pgoal')?.innerHTML : o.but?.();
+    P.firstChild.innerHTML = `<h2>⏸ Pause${titre ? ` · ${titre}` : ''}</h2>${but ? `<p>${but}</p>` : ''}<dl>${L.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><div class="b"><button class="p">▶ Continuer</button><a href="${o.retour || '../'}">🧭 Carrefour des jeux</a></div>`;
     P.querySelector('.p').onclick = () => aide(false); P.querySelector('.p').focus({ preventScroll: true });
   }
   for (const n of ['pointerdown', 'pointerup', 'click']) { bt.addEventListener(n, (e) => e.stopPropagation()); P.addEventListener(n, (e) => e.stopPropagation()); } bt.addEventListener('click', () => { bt.blur(); aide(); }); P.addEventListener('click', (e) => { if (e.target === P) aide(false); });
