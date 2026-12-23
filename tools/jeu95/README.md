@@ -41,3 +41,8 @@ Retouche du relief : devant la fontaine du village, 16 points de `relief.png` on
 - Flèches, boussole, GPS, touches, plein écran et « ? » : `game/js/repere.js`, branché par `reperes()` dans `main.js`.
 - Itinéraires : `guide.js` ne traverse jamais un mur (`W.mur.passe`).
 - Vue : elle suit le cap du joueur (`o.yaw`), qu’un mur ne change pas (`main: true` dans `conduis`). Devant un mur, `game/js/coupe.js` coupe net ce qui cache le caneton.
+
+## Plein écran et trajets
+
+- `game/index.html` reste toujours ouverte et montre les jeux dans un cadre : le plein écran porte sur elle, donc il ne s’arrête pas quand on change de jeu. `js/frais.js` y ramène une page de jeu ouverte seule (sauf iPhone et robots de test). En plein écran, Échap ouvre le menu du jeu ; F, ou Échap gardé appuyé, quitte le plein écran.
+- Chaque véhicule fait 5 s de départ, 10 s de route, 5 s d’arrivée (`allure`, `fin`, `moments` dans `carrefour.js`) et finit posé : `degage` cherche un endroit sans mur ni arbre sur l’approche, `posePiste` y met la piste et l’affiche du jeu.

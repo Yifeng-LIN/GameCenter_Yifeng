@@ -86,17 +86,20 @@ export function pointAide(o = {}) {
   } };
 }
 
-// ---------- plein écran : au premier geste, dans tous les jeux, et il revient quand on change de jeu ----------
-const racine = document.documentElement, peutPlein = !!racine.requestFullscreen, veut = (v) => { try { if (v === undefined) return localStorage.getItem('plein') !== '0'; localStorage.setItem('plein', v ? '1' : '0'); } catch (e) { /* rien */ } return true; };
+// ---------- plein écran : au premier geste, puis il reste, même quand on change de jeu ----------
+// c’est la page d’entrée (index.html), autour du jeu, qui passe en plein écran : elle ne change jamais
+const DOC = (() => { try { if (parent !== self && parent.document.getElementById('cadre')) return parent.document; } catch (e) { /* rien */ } return document; })();
+const racine = DOC.documentElement, peutPlein = !!racine.requestFullscreen, veut = (v) => { try { if (v === undefined) return localStorage.getItem('plein') !== '0'; localStorage.setItem('plein', v ? '1' : '0'); } catch (e) { /* rien */ } return true; };
 const demande = () => { try { racine.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (e) { /* rien */ } };
-export function pleinEcran() { if (!peutPlein) return; if (document.fullscreenElement) { veut(false); document.exitFullscreen(); } else { veut(true); demande(); } }
+export function pleinEcran() { if (!peutPlein) return; if (DOC.fullscreenElement) { veut(false); DOC.exitFullscreen(); } else { veut(true); demande(); } }
 let ferme = false, prepare = false;
 export function preparePlein() { // une seule fois par page
   if (prepare || !peutPlein) return; prepare = true; addEventListener('pagehide', () => { ferme = true; }); addEventListener('pageshow', () => { ferme = false; });
-  const geste = (e) => { if (e.type === 'keydown' && (e.repeat || ['Escape', 'KeyF', 'Tab'].includes(e.code))) return; if (veut() && !document.fullscreenElement && !essaye) { essaye = true; demande(); } }; let essaye = false;
+  const geste = (e) => { if (e.type === 'keydown' && (e.repeat || ['Escape', 'KeyF', 'Tab'].includes(e.code))) return; if (veut() && !DOC.fullscreenElement && !essaye) { essaye = true; demande(); } }; let essaye = false;
   for (const n of ['pointerup', 'keydown']) addEventListener(n, geste, true);
   // sortir avec Échap : le joueur ne veut plus du plein écran ; changer de page ne compte pas
-  document.addEventListener('fullscreenchange', () => { document.body.classList.toggle('enplein', !!document.fullscreenElement); if (!document.fullscreenElement) setTimeout(() => { if (!ferme && !document.hidden && !document.fullscreenElement) veut(false); }, 500); });
+  const change = () => { if (ferme) return; document.body.classList.toggle('enplein', !!DOC.fullscreenElement); if (!DOC.fullscreenElement) setTimeout(() => { if (!ferme && !document.hidden && !DOC.fullscreenElement) veut(false); }, 500); };
+  document.body.classList.toggle('enplein', !!DOC.fullscreenElement); DOC.addEventListener('fullscreenchange', change); addEventListener('pagehide', () => DOC.removeEventListener('fullscreenchange', change));
 }
 
 // ---------- le chemin : on contourne les murs au lieu de les montrer du doigt ----------
