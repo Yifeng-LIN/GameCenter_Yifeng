@@ -194,6 +194,8 @@ function image(dt) {
 }
 R.fusion.prepare(); poseCachees(); image(0.016); R.render();
 carte('<h1>La Base de Vacances</h1><p>Treize activités, trois niveaux chacune : ski, luge, fête foraine, grotte, îles du ciel… En route avec Bleuet et Citron !</p><div class="b">' + (sauve.encours && A[sauve.encours.id] ? `<button class="p" data-f="reprendre">Reprendre : ${A[sauve.encours.id].nom} ${NIV[sauve.encours.niv][0]}</button><button data-f="jouer">Le village</button>` : `<button class="p" data-f="jouer">${sauve.ici ? 'Continuer' : 'Jouer'}</button>`) + '<button data-f="aide0">Commandes</button><button data-f="accueil">Tous les jeux</button></div>', 'titre'); FAIS.aide0 = aide;
+// arrivée directe dans une activité (?jeu=ski), par exemple depuis le GPS du Jeu du 95 : au premier niveau sans médaille
+{ const id = new URLSearchParams(location.search).get('jeu'), l = LIEUX.find((q) => q.id === id); if (l) { history.replaceState(null, '', location.pathname); const m = sauve.niv[id] || [], q = sauve.encours; ferme(); place(...l.arr); if (q && q.id === id) lance(id, q.niv, q); else lance(id, m.length ? Math.max(0, [0, 1, 2].findIndex((n) => !m[n])) : 0); } }
 $('voile').querySelector('u').style.width = '100%'; setTimeout(() => $('voile').classList.add('non'), 250);
 const h = new THREE.Timer(); let arret = false;
 window.__vac = { J, A, G, cam, image, B, C, I, lance, get etat() { return etat; }, set arret(v) { arret = v; }, get jeu() { return jeu; }, FAIS, souris, place, menu, get cible() { return cible; } };

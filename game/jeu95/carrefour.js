@@ -12,7 +12,7 @@ const V3 = THREE.Vector3, v = new V3(), w = new V3(), PI = Math.PI, monteT = (k)
 const BRUME = { vie: 0.6, taille: 0.5, croit: 1.6, g: -0.5, c: [1, 1, 1], a: 0.4 }, FEU = { vie: 0.5, taille: 1.3, croit: 1.4, g: 2, c: [1, 0.55, 0.12], a: 0.9 }, BULLE = { vie: 1.4, taille: 0.35, croit: 0.5, g: -7, c: [0.85, 0.97, 1], a: 0.75 };
 // jeu où l’on arrive, image de l’affiche
 export const DEPARTS = {
-  drone: { ic: '🚁', nom: 'Le Drone : le campus et le bureau', jeu: 'Le campus', url: '../campus/', img: 'campus', choix: 'campus' },
+  drone: { ic: '🚁', nom: 'Le Drone : Le Campus de l’énergie', jeu: 'Le Campus de l’énergie', url: '../campus/', img: 'campus' },
   dirigeable: { ic: '🗼', nom: 'Le Dirigeable : la tour Eiffel', jeu: 'Construis la tour Eiffel', url: '../eiffel/', img: 'eiffel', attend: true },
   ballon: { ic: '🎈', nom: 'La Montgolfière : La Base de Vacances', jeu: 'La Base de Vacances', url: '../vacances/', img: 'vacances' },
   fusee: { ic: '🚀', nom: 'La Fusée : La Cité des Canetons', jeu: 'La Cité des Canetons', url: '../cite.html?world=city&go', img: 'ville' },
@@ -73,14 +73,16 @@ export function carrefour(J, { sauve, garde, pose, monture, part, carte }, P) {
   const sonde = (q) => { q.g.position.set(q.x, q.haut, q.z); q.g.rotation.set(0, q.ry, 0); q.g.visible = true; q.roues?.forEach((r) => { r.rotation.set(0, 0, 0); }); };
   const existe = async (d) => { if (!d.attend || d.ok) return true; try { const r = await fetch(new URL(d.url, location.href), { method: 'HEAD', cache: 'no-store' }); d.ok = r.ok; } catch (x) { d.ok = false; } return d.ok; };
 
-  function monte(q) {
-    a = q; T = 0; pts = 0; ph = 'monte'; moi = { x: q.x, z: q.z, a: q.a + PI }; monture(null); D.forEach((d) => { d.root.visible = true; }); J.camera.saute = true; J.camera.dy = J.camera.dp = 0; E.pose([]); J.vus = []; J.cible.y = -99; sfx.open(); e = { x: q.x, y: q.y, z: q.z, yaw: q.a, v: 0, o: 0, h: 0, s: 0, dir: 0 }; if (DEPARTS[q.type]) { const n = N[q.type]; e.ok = null; existe(n.d).then((r) => { if (e) e.ok = r; }); TOURS[q.type].debut(n); } else TOURS.classe.debut();
+  let vise = null; // la destination choisie sur le GPS
+  function monte(q, d2 = null) {
+    vise = d2 || (DEPARTS[q.type] ? DEPARTS[q.type] : null);
+    a = q; T = 0; pts = 0; ph = 'monte'; moi = { x: q.x, z: q.z, a: q.a + PI }; monture(null); D.forEach((d) => { d.root.visible = true; }); J.camera.saute = true; J.camera.dy = J.camera.dp = 0; E.pose([]); J.vus = []; J.cible.y = -99; sfx.open(); e = { x: q.x, y: q.y, z: q.z, yaw: q.a, v: 0, o: 0, h: 0, s: 0, dir: 0 }; if (DEPARTS[q.type]) { const n = N[q.type]; e.ok = null; existe(vise).then((r) => { if (e) e.ok = r; }); TOURS[q.type].debut(n); } else TOURS.classe.debut();
   }
   function range() { if (!a) return; const q = N[a.type]; a = null; if (q) sonde(q); E.pose([]); fin3(); if (salle) salle.visible = false; if (tunnel) tunnel.visible = false; G.cadre.fov = 54; son(); }
   function fin3() { vol?.montre(false); G.grass.group.visible = true; if (G.camera.far !== horsVol.far) { G.camera.far = horsVol.far; G.camera.updateProjectionMatrix(); } U.uFogP.value.copy(horsVol.brume); U.uFogCol.value.copy(horsVol.col); U.uCaust.value = 0; }
   function descend(mot) { const m = moi, p = pts, id = a.id; range(); sauve.carr ||= {}; if (p > (sauve.carr[id] || 0)) sauve.carr[id] = p; pose(m.x - Math.sin(m.a + PI) * 5, m.z - Math.cos(m.a + PI) * 5, m.a + PI); garde(); if (mot) J.msg(mot, 4); }
   // arrivée : on entre dans l’autre jeu, ou l’on revient si sa page n’est pas encore là
-  function arrive() { if (ph === 'parti') return; const d = N[a.type].d; if (e.ok === false) { J.fondu(() => descend('Le chantier n’est pas encore ouvert. Reviens bientôt !')); va('parti'); return; } sauve.carr ||= {}; if (pts > (sauve.carr[a.id] || 0)) sauve.carr[a.id] = pts; garde(); va('parti'); sfx.win(); J.gros(d.jeu); setTimeout(() => (d.choix ? carte(d.choix) : part(d.url)), 900); }
+  function arrive() { if (ph === 'parti') return; const d = vise; if (e.ok === false) { J.fondu(() => descend('Le chantier n’est pas encore ouvert. Reviens bientôt !')); va('parti'); return; } sauve.carr ||= {}; if (pts > (sauve.carr[a.id] || 0)) sauve.carr[a.id] = pts; garde(); va('parti'); sfx.win(); J.gros(d.jeu); setTimeout(() => part(d.url), 900); }
 
   // ---------- vol en couloir : dirigeable, montgolfière, drone ----------
   function envol(q, L, k) { const c = e.c = chemin(L, k.n || 260), S = []; for (let s = k.s0 || 60, i = 0; s < c.l - 50 && S.length < 110; s += k.pas * (i % 6 === 5 ? 2.2 : 1), i++) { c.at(s, pt); const [x, z] = lat(pt, Math.sin(i * 0.42) * k.large * 0.62); S.push({ x, z, y: q.y + k.alt(s, c.l) + Math.sin(i * 0.31 + 1) * k.bande * 0.6, h: k.prise || 5, t: k.gros || 1.7 }); } E.pose(S); e.sy = q.haut; e.yaw = c.at(0, pt).a; e.y0 = q.ry; va('decolle'); }
@@ -93,7 +95,7 @@ export function carrefour(J, { sauve, garde, pose, monture, part, carte }, P) {
         touche(dt, v.set(x, e.y + 4, z), 7, 9); J.camera.suit(v.set(x, e.y, z), e.yaw, { dist: 27, haut: 11, regard: 9, avant: 10, fov: 58, vite: 1.6 }, dt); son(0.15, chauffe ? 0.5 : 0, 0.1); if (e.s > e.c.l - 60) arrive();
       } },
     dirigeable: {
-      debut(q) { envol(q, [[q.x, q.z], [q.x + 6, q.z + 90], [q.x + 30, q.z + 320], [q.x + 60, q.z + 600], [q.x + 80, q.z + 830]], { pas: 17, large: 40, bande: 22, alt: (s) => 45 + Math.min(60, s * 0.3) }); J.msg(J.tactile ? 'Glisse le pouce pour piloter le dirigeable !' : 'Flèches : piloter. Garde le cap vers la tour Eiffel !', 5); },
+      debut(q) { envol(q, [[q.x, q.z], [q.x + 6, q.z + 90], [q.x + 30, q.z + 320], [q.x + 60, q.z + 600], [q.x + 80, q.z + 830]], { pas: 17, large: 40, bande: 22, alt: (s) => 45 + Math.min(60, s * 0.3) }); J.msg(J.tactile ? 'Glisse le pouce pour piloter le dirigeable !' : 'Flèches : piloter. Garde le cap !', 5); },
       maj(dt, t, I, q) { vaisseau(dt, t, I, q, { vmax: 30, base: (s) => Math.min(70, s * 0.5), haut: 78, large: 52, lent: 0.9, cam: { dist: 34, haut: 14, regard: 8, avant: 16 }, siege: SIEGE.dirigeable, bruit: 0.18 }); if (e.s > e.c.l - 90) arrive(); } },
     // la vraie route : la ville du jeu, puis 11 km de vraies villes, la Seine, et le bureau
     drone: {
@@ -160,7 +162,7 @@ export function carrefour(J, { sauve, garde, pose, monture, part, carte }, P) {
   function route(q, sens) {
     let i0 = 0, bd = 1e9; W.trav.forEach((p, i) => { const d = Math.hypot(p.x - q.x, p.z - q.z); if (d < bd) { bd = d; i0 = i; } }); const L = [[q.x, q.z]], p0 = W.trav[i0]; for (let i = i0 + sens * 6, l = 0, p = p0; l < 560 && W.trav[i]; i += sens) { const r = W.trav[i]; l += Math.hypot(r.x - p.x, r.z - p.z); p = r; if (L.length === 1 || Math.hypot(r.x - L[L.length - 1][0], r.z - L[L.length - 1][1]) > 12) L.push([r.x + Math.cos(r.a) * 0, r.z]); }
     const c = e.c = chemin(L, 400), S = []; for (let s = 34, i = 0; s < c.l - 60; s += i % 5 === 4 ? 24 : 8, i++) { c.at(s, pt); const saut = i % 15 === 7, [x, z] = lat(pt, Math.sin(i * 0.5) * 2.3); S.push({ x, z, y: W.y(x, z) + (saut ? 4.2 : 1.6), h: 2.4, t: 0.85 }); } E.pose(S); e.yaw = q.ry; e.y = q.haut; va('roule');
-    if (!porte) { porte = place('arche', scene, 0, -99, 0, { mats: { carros: peinture(0x3f9b4f) } }); porte.traverse((o) => { o.userData.seul = true; }); } if (porte.af) porte.remove(porte.af); porte.af = affiche(q.d); porte.af.position.set(0, 9.2, -1.35); porte.af.rotation.y = PI; porte.af.scale.setScalar(0.9); porte.add(porte.af); c.at(c.l - 26, pt); porte.position.set(pt.x, W.y(pt.x, pt.z), pt.z); porte.rotation.y = pt.a; porte.scale.setScalar(0.8); porte.visible = true;
+    if (!porte) { porte = place('arche', scene, 0, -99, 0, { mats: { carros: peinture(0x3f9b4f) } }); porte.traverse((o) => { o.userData.seul = true; }); } if (porte.af) porte.remove(porte.af); porte.af = affiche(vise); porte.af.position.set(0, 9.2, -1.35); porte.af.rotation.y = PI; porte.af.scale.setScalar(0.9); porte.add(porte.af); c.at(c.l - 26, pt); porte.position.set(pt.x, W.y(pt.x, pt.z), pt.z); porte.rotation.y = pt.a; porte.scale.setScalar(0.8); porte.visible = true;
   }
   function roule(dt, t, I, q, vmax, siege) {
     T += 0; const vb = (I.y > 0.4 ? 0.45 : I.y < -0.3 || I.tenu ? 1.25 : 1) * vmax; e.v = mix(e.v, vb * clamp(e.s / 14 + 0.25, 0, 1), doux(1.3, dt)); e.s += e.v * dt; e.dir = mix(e.dir, I.x, doux(6, dt)); e.o = clamp(e.o - e.dir * 6.5 * dt * clamp(e.v / 14, 0, 1), -3, 3); e.c.at(e.s, pt); const [x, z] = lat(pt, e.o), s = Math.sin(e.yaw), k = Math.cos(e.yaw), H = (a2, b2) => W.y(x + s * a2 + k * b2, z + k * a2 - s * b2), sol = (H(2.2, 0) + H(-2.2, 0)) / 2; e.yaw += ecart(pt.a - e.dir * 0.2 - e.yaw) * doux(6, dt);
