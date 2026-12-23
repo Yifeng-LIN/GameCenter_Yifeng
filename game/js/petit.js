@@ -48,7 +48,7 @@ export async function petitMonde({ id, nom, k = 1, dist = 14, vise = 3.7, vitess
   ];
   ducks.forEach((d) => { d.root.scale.setScalar(k); scene.add(d.root); });
 
-  const G = { id, nom, THREE, scene, camera, R, U, ducks, sun, hemi, k, etat: 'intro', t: 0, anim: [], solides: [], cibles: [], etapes: [], n: 0, sfx, say, bouge: null, sol: () => 0, mur: null, onEtape: null };
+  const G = { id, nom, THREE, scene, camera, R, U, ducks, sun, hemi, k, etat: 'intro', t: 0, anim: [], solides: [], cibles: [], toujours: [], etapes: [], n: 0, sfx, say, bouge: null, sol: () => 0, mur: null, onEtape: null };
   window.__petit = G;
   const panel = G.panel = new Panel();
   let apres = null; panel.onClose = (ok) => { G.etat = 'jeu'; panel.el.querySelector('#pwinbtn').blur(); if (ok && apres) { const f = apres; apres = null; f(); } };
@@ -75,7 +75,7 @@ export async function petitMonde({ id, nom, k = 1, dist = 14, vise = 3.7, vitess
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plan = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), v = new THREE.Vector3();
   let vers = null; function clic(x, y) {
     if (G.etat !== 'jeu') return; ndc.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(ndc, camera); plan.constant = -ducks[0].pos.y; if (!ray.ray.intersectPlane(plan, v)) return;
-    vers = { x: v.x, z: v.z, t: 0, d: 1e9 }; for (const c of G.cibles) if (Math.hypot(c.pos.x - v.x, c.pos.z - v.z) < 5 * k) { vers.x = c.pos.x; vers.z = c.pos.z; vers.c = c; } sfx.click();
+    vers = { x: v.x, z: v.z, t: 0, d: 1e9 }; for (const c of [...G.cibles, ...G.toujours]) if (Math.hypot(c.pos.x - v.x, c.pos.z - v.z) < 5 * k) { vers.x = c.pos.x; vers.z = c.pos.z; vers.c = c; } sfx.click();
   }
 
   // ---------- marche ----------
@@ -125,7 +125,7 @@ export async function petitMonde({ id, nom, k = 1, dist = 14, vise = 3.7, vitess
     if (joue) {
       mx = Math.max(-1, Math.min(1, P[0].x + P[1].x)); mz = Math.max(-1, Math.min(1, P[0].y + P[1].y));
       if (mx || mz) { vers = null; const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), x = mx * c + mz * s; mz = -mx * s + mz * c; mx = x; }
-      else if (vers) { const dx = vers.x - D.pos.x, dz = vers.z - D.pos.z, l = Math.hypot(dx, dz); vers.t += dt; if (vers.t > 0.7) { if (l > vers.d - 0.25 * k) vers = null; else { vers.t = 0; vers.d = l; } } if (vers && l < (vers.c ? 3 : 0.8) * k) { const c = vers.c; vers = null; if (c && G.cibles.includes(c)) { c.act(); return; } } if (vers) { mx = dx / l; mz = dz / l; } }
+      else if (vers) { const dx = vers.x - D.pos.x, dz = vers.z - D.pos.z, l = Math.hypot(dx, dz); vers.t += dt; if (vers.t > 0.7) { if (l > vers.d - 0.25 * k) vers = null; else { vers.t = 0; vers.d = l; } } if (vers && l < (vers.c ? 3 : 0.8) * k) { const c = vers.c; vers = null; if (c && (G.cibles.includes(c) || G.toujours.includes(c))) { c.act(); return; } } if (vers) { mx = dx / l; mz = dz / l; } }
       if ((P[0].pressed.jump || P[1].pressed.jump) && !prox && D.jump()) sfx.jump();
     }
     D.update(dt, mx, mz, t, pas);
@@ -133,7 +133,7 @@ export async function petitMonde({ id, nom, k = 1, dist = 14, vise = 3.7, vitess
     for (const d of ducks) { const h = G.sol(d.pos.x, d.pos.z); d.pos.y += (h - d.pos.y) * Math.min(1, dt * 14); }
     for (const f of G.anim) f(dt, t); U.uTime.value = t;
     // but le plus proche, bulle d’action, flèche
-    let bd = 4.6 * k; const vu = prox; prox = null; let but = null, md = 1e9; for (const c of G.cibles) { const d = Math.hypot(c.pos.x - D.pos.x, c.pos.z - D.pos.z), r = (c.r || 4.6) * k; if (d < r && d < bd + 9) { bd = d; prox = c; } if (d < md && !c.cache) { md = d; but = c; } }
+    let bd = 4.6 * k; const vu = prox; prox = null; let but = null, md = 1e9; for (const c of [...G.cibles, ...G.toujours]) { const d = Math.hypot(c.pos.x - D.pos.x, c.pos.z - D.pos.z), r = (c.r || 4.6) * k; if (d < r && d < bd + 9) { bd = d; prox = c; } if (d < md && !c.cache) { md = d; but = c; } }
     if (!joue) prox = null; const pe = $('prompt'); pe.classList.toggle('show', !!prox); if (prox && prox !== vu) { pe.innerHTML = `${fr(prox.label)} ${IS_TOUCH || prox.auto ? '' : '<kbd>E</kbd>'}`; if (!vu) D.quack(); }
     let g = but; if (g && G.passe) g = { ...g, pos: G.passe(D.pos, g.pos) || g.pos }; fleche.visible = balise.visible = joue && !!g && !cam.fp; guide.update(D.pos, joue ? g : null, dt, { fp: cam.fp, beaconH: 5.6 * k });
     if (g) { const an = Math.atan2(g.pos.x - D.pos.x, g.pos.z - D.pos.z), r = (3.4 + Math.sin(t * 5) * 0.3) * k, by = G.sol(g.pos.x, g.pos.z); fleche.visible = fleche.visible && Math.hypot(g.pos.x - D.pos.x, g.pos.z - D.pos.z) > 7 * k; fleche.position.set(D.pos.x + Math.sin(an) * r, D.pos.y + 0.22 * k, D.pos.z + Math.cos(an) * r); fleche.rotation.y = an; balise.position.set(g.pos.x, by, g.pos.z); cone.position.y = 7.4 + Math.sin(t * 3) * 0.4; cone.rotation.y = t * 1.5; rond.position.y = 0.2; rond.scale.setScalar(1 + Math.sin(t * 4) * 0.06); }

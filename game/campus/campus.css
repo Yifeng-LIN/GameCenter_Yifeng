@@ -46,3 +46,4 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 9px;border-radius:8px;backg
 @media (max-height:480px){.c{padding:16px 20px}.c p{font-size:16px;margin-bottom:10px}.c h1{font-size:30px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 body:has(#porte) #voile>*{visibility:hidden}
+.b.petit{margin-top:14px}.b.petit button{font-size:15px;padding:9px 14px}
