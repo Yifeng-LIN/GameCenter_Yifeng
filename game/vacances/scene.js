@@ -47,7 +47,7 @@ export async function charge(canvas, avance = () => {}) {
   const q = (v) => { grass.setQuality(v); for (const m of [grass.tuft, grass.flower]) m.geometry.instanceCount = Math.floor(m.geometry.instanceCount * 0.52); // la carte est grande : herbe un peu moins serrée, image plus fluide
     setFloraQuality(v); setHabitantsQuality(v); }; q(R.quality); R.onQuality = q;
   const bleuet = new Duck({ shell: 0x4fa9ea, beak: 0xffb21a, eye: 0xff7d1a, feet: 0xffb21a, sole: 0x2456c9, name: 'Bleuet' }), citron = new Duck({ shell: 0xffc92e, beak: 0xf2571d, eye: 0x7a5cff, feet: 0xf2571d, sole: 0x6a4be0, name: 'Citron' });
-  for (const d of [bleuet, citron]) { entier(d.root); scene.add(d.root); d.ring.visible = false; }
+  for (const d of [bleuet, citron]) { if (d === bleuet) entier(d.root); scene.add(d.root); d.ring.visible = false; }
   // l’ombre suit ce que l’on regarde, par petits pas pour ne pas trembler
   const f = new THREE.Vector3(), soleil = (p) => { f.set(Math.round(p.x / pas) * pas, Math.round(p.y / pas) * pas, Math.round(p.z / pas) * pas); sun.target.position.copy(f); sun.position.copy(f).add(off); };
   const image = (dt, t, focus, libre = true) => { U.uTime.value = t; if (libre) U.uHero.value.copy(focus); else U.uHero.value.copy(camera.position).setY(camera.position.y - 0.5); coupe(camera, U.uHero.value, (x, z, r) => libre && !!W.murs2(x, z, r), dt, 1, -0.35); for (const a of W.anim) a(dt, t); soleil(focus); loin(); grass.update(camera, [bleuet, citron], focus); updateFlora(camera); };

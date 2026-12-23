@@ -28,7 +28,7 @@ export async function charge(canvas, avance = () => {}, E = null) {
   const W = await construit(scene, R, D, pause, E); await pause();
   const grass = new Grass(scene); grass.use(W.sol);
   const q = (v) => { grass.setQuality(v); for (const m of [grass.tuft, grass.flower]) m.geometry.instanceCount = Math.floor(m.geometry.instanceCount * (v === 'high' ? 0.6 : 0.42)); grass.flower.geometry.instanceCount = Math.floor(grass.flower.geometry.instanceCount * 0.4); W.semis.k = { high: 1.05, medium: 0.7, low: 0.5 }[v]; setHabitantsQuality(v); R.demi = v !== 'high'; }; q(R.quality); R.onQuality = q;
-  const caneton = (shell, beak, eye, feet, sole, name) => { const d = new Duck({ shell, beak, eye, feet, sole, name }); d.ring.visible = false; d.root.scale.setScalar(ECH); entier(d.root); scene.add(d.root); return d; };
+  const caneton = (shell, beak, eye, feet, sole, name) => { const d = new Duck({ shell, beak, eye, feet, sole, name }); d.ring.visible = false; d.root.scale.setScalar(ECH); if (name === 'Bleuet') entier(d.root); scene.add(d.root); return d; };
   const ducks = [caneton(0x4fa9ea, 0xffb21a, 0xff7d1a, 0xffb21a, 0x2456c9, 'Bleuet'), caneton(0xffc92e, 0xf2571d, 0x7a5cff, 0xf2571d, 0x6a4be0, 'Citron'), caneton(0xef6f8e, 0xffc23d, 0x3fc7a0, 0xffc23d, 0xb23a63, 'Framboise'), caneton(0x57c08a, 0xff8a3d, 0xf04a5e, 0xff8a3d, 0x23734b, 'Menthe')];
   const f = new THREE.Vector3(), soleil = (p) => { f.set(Math.round(p.x / pas) * pas, Math.round(p.y / pas) * pas, Math.round(p.z / pas) * pas); sun.target.position.copy(f); sun.position.copy(f).add(off); };
   const fr = new THREE.Frustum(), pm = new THREE.Matrix4();

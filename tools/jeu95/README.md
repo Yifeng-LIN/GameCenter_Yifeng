@@ -33,3 +33,11 @@ Code : `sol.js` (relief et sol), `ville.js` (maisons), `semis.js` (arbres, voitu
 `game/jeu95/data/decor.enc` : décor détaillé chiffré (AES-GCM, clé tirée du mot de passe d’entrée par PBKDF2). Sa source n’est pas dans ce dépôt ; `game/jeu95/ecole.js` le lit et retire de la carte ce qu’il remplace.
 
 Retouche du relief : devant la fontaine du village, 16 points de `relief.png` ont été abaissés au niveau de la place (la maille de 2,5 m débordait sur le mur). Après un nouveau `prep.py`, refaire cette retouche avec le générateur du décor.
+
+## Entrée du site, trajets, repères (23 décembre 2026)
+
+- `game/index.html` ouvre `jeu95/?entree` : on est tout de suite au carrefour, sans page de titre. `jeu95/` garde la page de titre et la reprise.
+- Trajets des véhicules : `allure()` dans `carrefour.js`, 20 secondes au total (5 pour partir, 10 en route, 5 pour arriver).
+- Flèches, boussole, GPS, touches, plein écran et « ? » : `game/js/repere.js`, branché par `reperes()` dans `main.js`.
+- Itinéraires : `guide.js` ne traverse jamais un mur (`W.mur.passe`).
+- Vue : elle suit le cap du joueur (`o.yaw`), qu’un mur ne change pas (`main: true` dans `conduis`). Devant un mur, `game/js/coupe.js` coupe net ce qui cache le caneton.

@@ -86,4 +86,4 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 9px;border-radius:8px;backg
 .gps .b{margin-top:auto;flex-wrap:nowrap}.gps .b button.p{flex:1 1 auto;text-align:center}
 @media (max-height:520px){.carteg .c{padding:10px}.gps{grid-template-columns:1fr 270px;gap:10px;height:calc(100vh - 48px)}.gps canvas{border-width:4px}#gpsinfo b{font-size:20px}#gpsinfo span{font-size:16px;margin:1px 0}#gpsinfo em{font-size:16px}.gps .cote{gap:7px}.gps .ou button{padding:7px 10px;font-size:16px}.gps .ou i{font-size:20px}}
 @media (max-width:620px){.gps{width:calc(96vw - 46px);grid-template-columns:minmax(0,1fr);grid-template-rows:1fr minmax(0,1.05fr);height:82vh}.gps.seul{grid-template-rows:1fr auto}.gps canvas{border-width:5px}.c .gps .b button{flex:0 1 auto}.c .gps .b button.p{flex:1 1 auto}#gpsinfo b{font-size:22px}}
-.rpt.rpp #rpBou{left:max(10px,env(safe-area-inset-left));transform:none;max-width:calc(100vw - 204px)}
+

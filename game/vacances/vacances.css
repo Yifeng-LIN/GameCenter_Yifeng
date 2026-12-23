@@ -75,4 +75,4 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 9px;border-radius:8px;backg
 @media (max-height:520px){.c .x.x{width:44px;height:44px;margin:-8px -8px -38px 8px}.niv{gap:8px}.niv button{padding-block:6px}}
 
 .ecran #coin,.ecran #hud{display:none}.course #rpMini{display:none}#bPlein{display:none}.tactile #bPlein{display:block}
-.rpt.rpp #rpBou{left:max(10px,env(safe-area-inset-left));transform:none;max-width:calc(100vw - 204px)}
+
