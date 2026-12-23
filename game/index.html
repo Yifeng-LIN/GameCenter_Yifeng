@@ -3,87 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" content="Les Jeux des Canetons : choisis une aventure en 3D avec Bleuet et Citron, deux canetons robots.">
+<meta name="description" content="Les Jeux des Canetons : une ville en 3D où chaque véhicule mène à une aventure avec Bleuet et Citron, deux canetons robots.">
 <title>Les Jeux des Canetons</title>
 <script>
-// anciens liens vers la ville (?world=, ?stage=…) : ils ouvrent toujours le jeu
-if (/[?&](world|stage|touch|nopads|notouch|go)\b/.test(location.search)) location.replace('./cite.html' + location.search);
+// anciens liens vers la ville (?world=, ?stage=…) : ils ouvrent toujours ce jeu ; sinon on entre au carrefour, dans la ville en 3D
+location.replace(/[?&](world|stage|nopads|go)\b/.test(location.search) ? './cite.html' + location.search : './jeu95/?entree' + location.search.replace('?', '&'));
 </script>
-<style>
-:root{--ink:#14243d;--yel:#ffd23f}
-*{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:#0d1b30;color:#fff;font-family:"Nunito","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
-#fond{position:fixed;inset:-24px;background:#17345a center/cover no-repeat;transition:opacity .5s;filter:blur(14px) brightness(.62) saturate(1.1)}
-#fond+#fond2{position:fixed;inset:0;background:linear-gradient(#0d1b3033,#0d1b30cc)}
-main{position:relative;max-width:1280px;margin:0 auto;padding:max(26px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) 40px max(24px,env(safe-area-inset-left))}
-h1{margin:0 0 20px;font-size:clamp(30px,5vw,56px);font-weight:900;letter-spacing:-.5px;line-height:1.05;text-wrap:balance}
-.g{display:grid;grid-template-columns:repeat(6,1fr);gap:18px}
-a.c{position:relative;grid-column:span 2;display:block;aspect-ratio:4/3;border-radius:24px;overflow:hidden;color:#fff;text-decoration:none;background:#23456f center/cover no-repeat;box-shadow:0 14px 34px #0006;transition:transform .18s,box-shadow .18s;-webkit-tap-highlight-color:transparent}
-a.c.w{grid-column:span 3;aspect-ratio:16/8}
-a.c::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 42%,#081324d9)}
-a.c:hover,a.c:focus-visible,a.c.sel{transform:translateY(-4px);box-shadow:0 20px 44px #0009,0 0 0 5px var(--yel);outline:none}
-a.c:active{transform:scale(.985)}
-.t{position:absolute;left:20px;right:20px;bottom:16px;z-index:1}
-.t b{display:block;font-size:clamp(20px,2.2vw,28px);font-weight:900;line-height:1.15}
-.t span{display:block;margin-top:4px;font-size:16px;line-height:1.35;opacity:.92}
-.p{position:absolute;z-index:1;top:14px;left:14px;background:#fffdf7;color:var(--ink);font-weight:900;font-size:15px;border-radius:999px;padding:6px 13px}
-h2{margin:34px 0 14px;font-size:24px}
-@media (max-width:820px){.g{gap:14px}a.c,a.c.w{grid-column:span 3;aspect-ratio:4/3}.t{left:14px;right:14px;bottom:12px}}
-@media (max-width:520px){a.c,a.c.w{grid-column:span 6;aspect-ratio:16/9}}
-@media (max-height:480px) and (orientation:landscape){h1{font-size:26px;margin-bottom:12px}main{padding-top:14px}.t span{font-size:14px}.t b{font-size:19px}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
+<style>html,body{margin:0;height:100%;background:#2b78c2}a{color:#fff;font:700 20px "Segoe UI",sans-serif}</style>
 </head>
-<body>
-<div id="fond"></div><div id="fond2"></div>
-<main>
-  <h1>Choisis ton aventure</h1>
-  <div class="g" id="jeux"></div>
-</main>
-<script type="module">
-const $ = (id) => document.getElementById(id);
-let mondes = {}; try { mondes = JSON.parse(localStorage.getItem('duckcity.mondes') || '{}') || {}; } catch (e) { /* rien */ }
-const n = (k, t) => (mondes[k] ? `⭐ ${mondes[k]} / ${t}` : '');
-const petit = (k) => { try { const o = JSON.parse(localStorage.getItem('duckcity.' + k) || '{}') || {}; return o.max ? `⭐ ${o.max} / ${o.total}` : ''; } catch (e) { return ''; } };
-let vac = ''; try { const m = Object.values((JSON.parse(localStorage.getItem('vacances.save') || '{}') || {}).med || {}).length; if (m) vac = `🏅 ${m} / 13`; } catch (e) { /* rien */ }
-let eif = ''; try { const o = JSON.parse(localStorage.getItem('eiffel.save') || '{}') || {}, m = (o.notes || []).filter(Boolean).length; if (m) eif = `🔬 ${m} / 10 essais`; } catch (e) { /* rien */ }
-let j95 = ''; try { const m = Object.values((JSON.parse(localStorage.getItem('jeu95.save') || '{}') || {}).med || {}).length; if (m) j95 = `🏅 ${m} / 6`; } catch (e) { /* rien */ }
-let camp = ''; try { const o = JSON.parse(localStorage.getItem('campus.save') || '{}') || {}, m = Math.max(0, ...[0, 1, 2].map((i) => (JSON.parse(localStorage.getItem('duckcity.bureau-' + i) || '{}') || {}).max || 0)); camp = m ? `🧮 ${Math.min(8, m)} / 8` : o.max ? `⭐ ${o.max} / ${o.total}` : ''; } catch (e) { /* rien */ }
-const JEUX = [
-  { t: 'La Cité des Canetons', w: 1, d: '19 défis : dresser un chien-robot, réparer un gène, vaincre un virus', img: 'ville', url: 'cite.html?world=city&go', p: n('city', 19) },
-  { t: 'Le Campus de l’énergie', w: 1, d: 'Explore un vrai site, passe la porte et dis qui tu es : huit problèmes à résoudre pour éclairer la ville', img: 'bureau', url: 'campus/', p: camp },
-  { t: 'Le Jeu du 95', d: 'Une vraie ville du Val-d’Oise en 3D : fais la course en kart, chausse tes patins et roule d’une école à l’autre', img: 'jeu95', url: 'jeu95/', p: j95 },
-  { t: 'La Base de Vacances', d: 'Ski, luge, 4x4, fête foraine, parapente, tyroliennes, grotte, îles du ciel… treize activités, trois niveaux', img: 'vacances', url: 'vacances/', p: vac },
-  { t: 'Le Monde sous-marin', d: '20 défis au fond de la mer : tortues, coraux, baleines', img: 'mer', url: 'cite.html?world=ocean&go', p: n('ocean', 20) },
-  { t: 'Le Chantier de la tour Eiffel', d: 'Teste les plans, construis la Tour en une minute, puis secoue-la : vent, neige, foule, séisme', img: 'eiffel', url: 'eiffel/', p: eif },
-  { t: 'La Grande Forêt', d: '20 défis : feux, traces, abeilles', img: 'foret', url: 'cite.html?world=forest&go', p: n('forest', 20) },
-  { t: 'Le Potager de Bleuet', d: '6 missions : semer, arroser, chasser les pucerons, créer une citrouille géante', img: 'potager', url: 'demo/', p: petit('potager') },
-];
-function carte(j) {
-  const a = document.createElement('a'); a.className = 'c' + (j.w ? ' w' : ''); a.href = j.url; if (j.img) a.style.backgroundImage = `url(${j.img.includes(':') ? j.img : 'assets/accueil/' + j.img + '.jpg'})`;
-  const t = document.createElement('div'); t.className = 't'; const b = document.createElement('b'), s = document.createElement('span'); b.textContent = j.t; s.textContent = j.d; t.append(b, s); a.append(t);
-  if (j.p) { const p = document.createElement('div'); p.className = 'p'; p.textContent = j.p; a.append(p); }
-  a.addEventListener('pointerenter', () => fond(j.img)); a.addEventListener('focus', () => fond(j.img)); return a;
-}
-function fond(i) { if (i && !i.includes(':')) $('fond').style.backgroundImage = `url(assets/accueil/${i}.jpg)`; }
-JEUX.forEach((j) => $('jeux').append(carte(j))); fond('ville');
-
-// flèches et manette
-const C = () => [...document.querySelectorAll('a.c')].filter((e) => e.offsetParent);
-function va(dx, dy) {
-  const L = C(), f = L.indexOf(document.activeElement); if (f < 0) { L[0].focus(); return; }
-  const r = L[f].getBoundingClientRect(); let best = null, bd = 1e9;
-  for (const e of L) { if (e === L[f]) continue; const q = e.getBoundingClientRect(), x = q.x + q.width / 2 - r.x - r.width / 2, y = q.y + q.height / 2 - r.y - r.height / 2, a = x * dx + y * dy, b = Math.abs(x * dy) + Math.abs(y * dx); if (a > 20 && a + b * 2 < bd) { bd = a + b * 2; best = e; } }
-  best?.focus();
-}
-addEventListener('keydown', (e) => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (d) { e.preventDefault(); va(...d); } });
-let t0 = 0, ap = true;
-(function pad(t) {
-  const g = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find((x) => x && x.connected);
-  if (g) { const x = (g.axes[0] || 0) + (g.buttons[15]?.pressed ? 1 : 0) - (g.buttons[14]?.pressed ? 1 : 0), y = (g.axes[1] || 0) + (g.buttons[13]?.pressed ? 1 : 0) - (g.buttons[12]?.pressed ? 1 : 0); if (Math.hypot(x, y) > 0.6 && t - t0 > 260) { t0 = t; Math.abs(x) > Math.abs(y) ? va(Math.sign(x), 0) : va(0, Math.sign(y)); } const a = g.buttons[0]?.pressed; if (a && !ap && document.activeElement.matches('a.c')) document.activeElement.click(); ap = a; }
-  requestAnimationFrame(pad);
-})(0);
-</script>
-</body>
+<body><noscript><a href="jeu95/?entree">Entrer</a></noscript></body>
 </html>
