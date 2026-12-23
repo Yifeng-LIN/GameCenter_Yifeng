@@ -47,6 +47,7 @@ let mondes = {}; try { mondes = JSON.parse(localStorage.getItem('duckcity.mondes
 const n = (k, t) => (mondes[k] ? `⭐ ${mondes[k]} / ${t}` : '');
 const petit = (k) => { try { const o = JSON.parse(localStorage.getItem('duckcity.' + k) || '{}') || {}; return o.max ? `⭐ ${o.max} / ${o.total}` : ''; } catch (e) { return ''; } };
 let vac = ''; try { const m = Object.values((JSON.parse(localStorage.getItem('vacances.save') || '{}') || {}).med || {}).length; if (m) vac = `🏅 ${m} / 13`; } catch (e) { /* rien */ }
+let eif = ''; try { const o = JSON.parse(localStorage.getItem('eiffel.save') || '{}') || {}, m = (o.notes || []).filter(Boolean).length; if (m) eif = `🔬 ${m} / 10 essais`; } catch (e) { /* rien */ }
 let j95 = ''; try { const m = Object.values((JSON.parse(localStorage.getItem('jeu95.save') || '{}') || {}).med || {}).length; if (m) j95 = `🏅 ${m} / 6`; } catch (e) { /* rien */ }
 const JEUX = [
   { t: 'La Cité des Canetons', w: 1, d: '19 défis : dresser un chien-robot, réparer un gène, vaincre un virus', img: 'ville', url: 'cite.html?world=city&go', p: n('city', 19) },
@@ -54,8 +55,9 @@ const JEUX = [
   { t: 'Le Jeu du 95', d: 'Une vraie ville du Val-d’Oise en 3D : fais la course en kart, chausse tes patins et roule d’une école à l’autre', img: 'jeu95', url: 'jeu95/', p: j95 },
   { t: 'La Base de Vacances', d: 'Ski, luge, 4x4, fête foraine, parapente, tyroliennes, grotte, îles du ciel… treize activités, trois niveaux', img: 'vacances', url: 'vacances/', p: vac },
   { t: 'Le Monde sous-marin', d: '20 défis au fond de la mer : tortues, coraux, baleines', img: 'mer', url: 'cite.html?world=ocean&go', p: n('ocean', 20) },
-  { t: 'La Grande Forêt', w: 1, d: '20 défis : feux, traces, abeilles', img: 'foret', url: 'cite.html?world=forest&go', p: n('forest', 20) },
-  { t: 'Le Potager de Bleuet', w: 1, d: '6 missions : semer, arroser, chasser les pucerons, créer une citrouille géante', img: 'potager', url: 'demo/', p: petit('potager') },
+  { t: 'Le Chantier de la tour Eiffel', d: 'Teste les plans, construis la Tour en une minute, puis secoue-la : vent, neige, foule, séisme', img: 'eiffel', url: 'eiffel/', p: eif },
+  { t: 'La Grande Forêt', d: '20 défis : feux, traces, abeilles', img: 'foret', url: 'cite.html?world=forest&go', p: n('forest', 20) },
+  { t: 'Le Potager de Bleuet', d: '6 missions : semer, arroser, chasser les pucerons, créer une citrouille géante', img: 'potager', url: 'demo/', p: petit('potager') },
 ];
 function carte(j) {
   const a = document.createElement('a'); a.className = 'c' + (j.w ? ' w' : ''); a.href = j.url; if (j.img) a.style.backgroundImage = `url(${j.img.includes(':') ? j.img : 'assets/accueil/' + j.img + '.jpg'})`;
