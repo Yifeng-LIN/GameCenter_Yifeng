@@ -3,13 +3,13 @@ import * as THREE from 'three';
 import { share } from '../js/gfx/shared.js';
 
 const ITER = 150000, N = 256, NL = 24, CLE = 'lyf_pw';
-let fichier; const lis = () => (fichier ||= fetch(new URL('./data/decor.enc', import.meta.url)).then((r) => { if (!r.ok) throw new Error('réseau'); return r.arrayBuffer(); }).catch((e) => { fichier = null; throw e; }));
+const F = {}, lis = (nom) => (F[nom] ||= fetch(new URL(`./data/${nom}.enc`, import.meta.url)).then((r) => { if (!r.ok) throw new Error('réseau'); return r.arrayBuffer(); }).catch((e) => { F[nom] = null; throw e; })); let MOT = '';
 
 // 'PRV1' + sel (16) + iv (12) + données compressées et chiffrées
-async function dechiffre(mot) {
-  const b = new Uint8Array(await lis()), k0 = await crypto.subtle.importKey('raw', new TextEncoder().encode(mot), 'PBKDF2', false, ['deriveKey']);
+async function dechiffre(mot, nom = 'decor') {
+  const b = new Uint8Array(await lis(nom)), k0 = await crypto.subtle.importKey('raw', new TextEncoder().encode(mot), 'PBKDF2', false, ['deriveKey']);
   const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b.slice(4, 20), iterations: ITER }, k0, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-  let z; try { z = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(20, 32) }, k, b.slice(32)); } catch (e) { return null; }
+  let z; try { z = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(20, 32) }, k, b.slice(32)); } catch (e) { return null; } MOT = mot;
   return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
 }
 
@@ -28,6 +28,9 @@ export async function ouvre() {
 }
 
 const dans = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+
+// Autre fichier fermé par le même mot de passe (après « ouvre »)
+export async function prive(nom) { try { const r = await dechiffre(MOT, nom); return r && JSON.parse(new TextDecoder().decode(r)); } catch (e) { return null; } }
 
 // En-tête du décor : ce qu’il remplace sur la carte
 export function entete(b) {

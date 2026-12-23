@@ -15,15 +15,18 @@ export const SITES = [
 ];
 // câbles : départ tout en haut d’une tour, arrivée sur le palier d’une autre
 const LIENS = [['A', 'B'], ['B', 'A'], ['B', 'C'], ['C', 'B'], ['C', 'D'], ['D', 'E'], ['E', 'F'], ['F', 'C']];
+// tours dont la place est privée (fichier chiffré) : on les ajoute avant de construire la carte
+let ZP = [];
+export function ajoutePrive(P) { for (const { tour: t, ...s } of [P.G, P.H]) SITES.push({ ...s, o: [['tour', ...t, 0, s.face === undefined ? 5 : 6.4]] }); LIENS.push(['G', 'H', 0.03], ['H', 'G', 0.03]); ZP = P.zones; }
 const tour = (id) => SITES.find((s) => s.id === id).o.find((o) => o[0] === 'tour');
 let L = null;
 export function lignes(sol) {
-  if (L) return L; L = LIENS.map(([a, b]) => { const A = tour(a), B = tour(b), l = Math.hypot(B[1] - A[1], B[2] - A[2]), ux = (B[1] - A[1]) / l, uz = (B[2] - A[2]) / l, p0 = new V3(A[1] + ux * 4.6, sol.at(A[1], A[2]) + HT + 3.6, A[2] + uz * 4.6), p1 = new V3(B[1] - ux * 4.4, sol.at(B[1], B[2]) + BT + 3.6, B[2] - uz * 4.4), d = l - 9;
-    const y = (f) => p0.y + (p1.y - p0.y) * f - 0.052 * d * f * (1 - f), q = { a, b, l: d, ux, uz, yaw: Math.atan2(ux, uz), p0, p1, y, at: (s, o) => { const f = Math.min(1, Math.max(0, s / d)); return o.set(p0.x + ux * d * f, y(f), p0.z + uz * d * f); } }; return q; }); return L;
+  if (L) return L; L = LIENS.map(([a, b, mou = 0.052]) => { const A = tour(a), B = tour(b), l = Math.hypot(B[1] - A[1], B[2] - A[2]), ux = (B[1] - A[1]) / l, uz = (B[2] - A[2]) / l, p0 = new V3(A[1] + ux * 4.6, sol.at(A[1], A[2]) + HT + 3.6, A[2] + uz * 4.6), p1 = new V3(B[1] - ux * 4.4, sol.at(B[1], B[2]) + BT + 3.6, B[2] - uz * 4.4), d = l - 9;
+    const y = (f) => p0.y + (p1.y - p0.y) * f - mou * d * f * (1 - f), q = { a, b, l: d, ux, uz, yaw: Math.atan2(ux, uz), p0, p1, y, at: (s, o) => { const f = Math.min(1, Math.max(0, s / d)); return o.set(p0.x + ux * d * f, y(f), p0.z + uz * d * f); } }; return q; }); return L;
 }
 // un arbre plus haut que le câble (moins la place du caneton) gênerait : on ne le plante pas
 export const gene = (x, z, haut) => L.some((q) => { const s = (x - q.p0.x) * q.ux + (z - q.p0.z) * q.uz; return s > -6 && s < q.l + 6 && Math.abs((x - q.p0.x) * q.uz - (z - q.p0.z) * q.ux) < 13 && haut > q.y(Math.min(1, Math.max(0, s / q.l))) - 9; });
-export const zones = () => SITES.flatMap((s) => s.o.map(([n, x, z, , r]) => [x, z, (r || { roue: 19, catap: 16 }[n]) + 3.6]).concat(s.id === 'A' ? [[s.x + 2, s.z + 2, 27]] : []));
+export const zones = () => SITES.flatMap((s) => s.o.map(([n, x, z, , r]) => [x, z, (r || { roue: 19, catap: 16 }[n]) + 3.6]).concat(s.id === 'A' ? [[s.x + 2, s.z + 2, 27]] : [])).concat(ZP);
 
 const uni = (c, r, o = {}) => () => new THREE.MeshStandardMaterial({ color: c, roughness: r, vertexColors: true, ...o });
 addMats({
@@ -37,12 +40,12 @@ const vernis = (c) => { const m = new THREE.MeshPhysicalMaterial({ color: c, rou
 function horizon(W, scene) {
   const { lx, lz } = W.sol, P = [], C = [], I = [], pas = 32, B = []; for (let x = -lx; x < lx; x += pas) B.push([x, -lz]); for (let z = -lz; z < lz; z += pas) B.push([lx, z]); for (let x = lx; x > -lx; x -= pas) B.push([x, lz]); for (let z = lz; z > -lz; z -= pas) B.push([-lx, z]);
   const D = [-3, 90, 260, 620, 1400, 3000], n = B.length, m = D.length, c = new THREE.Color(); B.forEach(([x, z], i) => { const h = W.sol.at(x, z), k = 1 / Math.hypot(x / lx, z / lz); D.forEach((d, j) => { const X = x + x / lx * k * d * 1.2, Z = z + z / lz * k * d * 1.2, f = Math.min(1, Math.max(0, d) / 900); P.push(X, h * (1 - f) + (58 + 16 * Math.sin(X * 0.0031) * Math.cos(Z * 0.0027)) * f - (j ? 0 : 0.6), Z); c.setHSL(0.24 + 0.03 * Math.sin(i * 0.7 + j * 2.1), 0.3, 0.2 + 0.05 * Math.sin(i * 0.37 + j * 4.3)); C.push(c.r, c.g, c.b); }); });
-  for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = ((i + 1) % n) * m + j; I.push(a, a + 1, b, b, a + 1, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); const o = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); o.material.defines = { NO_FADE: 1 }; o.userData.seul = true; o.frustumCulled = false; scene.add(o);
+  for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = ((i + 1) % n) * m + j; I.push(a, a + 1, b, b, a + 1, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); const o = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); o.material.defines = { NO_FADE: 1 }; o.userData.seul = true; o.frustumCulled = false; scene.add(o); return o;
 }
 
 export function construit(W, scene) {
-  horizon(W, scene);
-  const sol = W.sol, F = { sites: {}, anim: [] }, noir = new THREE.MeshStandardMaterial({ color: 0x23282d, roughness: 0.5, metalness: 0.5 }), T = [0xe5383b, 0xffb703, 0x2a9df4, 0x3fae5a, 0xf07a22, 0x8a5be0].map(vernis), v = new V3(), w = new V3();
+  const loin = horizon(W, scene);
+  const sol = W.sol, F = { sites: {}, anim: [], loin }, noir = new THREE.MeshStandardMaterial({ color: 0x23282d, roughness: 0.5, metalness: 0.5 }), T = [0xe5383b, 0xffb703, 0x2a9df4, 0x3fae5a, 0xf07a22, 0x8a5be0].map(vernis), v = new V3(), w = new V3();
   const mur = (x, z, r) => W.mur.ajoute(x, z, x, z, r);
   for (const s of SITES) {
     const S = F.sites[s.id] = { ...s, y: sol.at(s.x, s.z), g: new THREE.Group(), gros: new THREE.Group() }; scene.add(S.g, S.gros); const mats = [];
@@ -50,7 +53,8 @@ export function construit(W, scene) {
       // le parking penche un peu : le manège est posé au point le plus haut de son pied, son socle s’enfonce
       let y = -1e9; const R = r || 6; for (let i = 0; i < 9; i++) y = Math.max(y, sol.at(x + Math.sin(i) * (i ? R : 0), z + Math.cos(i) * (i ? R : 0))); y -= 0.12; if (r) mur(x, z, r); const si = Math.sin(ry), co = Math.cos(ry), loc = (a, b) => [x + co * a + si * b, z - si * a + co * b], q = { n, x, y, z, ry, r, loc };
       if (n === 'tour') {
-        place('socle', S.gros, x, y, z); const k = [[], []]; for (let i = 0; i < HT / 8; i++) k[i % 2].push({ x, y: y + i * 8, z }); batch('trongon', S.gros, k[0]); batch('trongonb', S.gros, k[1]); q.y = sol.at(x, z); place('plateauh', S.gros, x, q.y + HT, z); place('plateaub2', S.gros, x, q.y + BT, z); q.asc = place('ascens', S.gros, x, y + 0.4, z);
+        place('socle', S.gros, x, y, z); const k = [[], []]; for (let i = 0; i < HT / 8; i++) k[i % 2].push({ x, y: y + i * 8, z }); batch('trongon', S.gros, k[0]); batch('trongonb', S.gros, k[1]); q.y = sol.at(x, z); place('plateauh', S.gros, x, q.y + HT, z); place('plateaub2', S.gros, x, q.y + BT, z); q.asc = place('ascens', S.gros, x, y + 0.4, z); q.face = s.face;
+        if (s.face !== undefined) { const f = s.face, X = x + Math.sin(f) * 5.35, Z = z + Math.cos(f) * 5.35, m = [[], []]; for (let i = 0; i < HT / 8; i++) m[i % 2].push({ x: X, y: q.y + i * 8, z: Z, ry: f }); batch('grimpea', S.gros, m[0]); batch('grimpeb', S.gros, m[1]); place('clochemur', S.gros, x + Math.sin(f) * 3.4 + Math.cos(f) * 3.6, q.y + HT, z + Math.cos(f) * 3.4 - Math.sin(f) * 3.6, { ry: f }); }
       } else if (n === 'roue') {
         place('gpied', S.gros, x, y, z, { ry }); q.roue = place('groue', S.gros, x, y + ROUE.h, z, { ry }); q.roue.rotation.order = 'YXZ'; q.ang = 0; q.vit = 0.05; const par = 6, L2 = Array.from({ length: par }, () => []); q.cab = L2.map((_, c) => batch('gcabine', S.gros, Array.from({ length: ROUE.n / par }, () => ({ x, y, z })), { mats: { carros: T[c] } })); q.cab.forEach((b) => b.traverse((o) => { o.frustumCulled = false; }));
         q.pose = (i, o) => { const a = q.ang + i * TAU / ROUE.n; return o.set(x + co * Math.sin(a) * ROUE.R, y + ROUE.h + Math.cos(a) * ROUE.R, z - si * Math.sin(a) * ROUE.R); };
