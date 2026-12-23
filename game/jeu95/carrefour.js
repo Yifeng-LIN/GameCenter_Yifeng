@@ -21,6 +21,16 @@ export const DEPARTS = {
   tracteur: { ic: '🚜', nom: 'Le Tracteur : Le Potager de Bleuet', jeu: 'Le Potager de Bleuet', url: '../demo/', img: 'potager' },
 };
 
+// étoiles et médailles déjà gagnées dans chaque jeu : elles sont écrites sur son affiche
+const lis = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) { return {}; } };
+function progres(url) {
+  const m = lis('duckcity.mondes'), monde = (k, t) => (m[k] ? `⭐ ${m[k]} / ${t}` : ''), n = /world=(\w+)/.exec(url)?.[1]; if (n) return monde(n, { city: 19, ocean: 20, forest: 20 }[n]);
+  if (/vacances\/$/.test(url)) { const k = Object.values(lis('vacances.save').med || {}).length; return k ? `🏅 ${k} / 13` : ''; }
+  if (/eiffel/.test(url)) { const k = (lis('eiffel.save').notes || []).filter(Boolean).length; return k ? `🔬 ${k} / 10` : ''; }
+  if (/demo/.test(url)) { const o = lis('duckcity.potager'); return o.max ? `⭐ ${o.max} / ${o.total}` : ''; }
+  if (/campus/.test(url)) { const o = lis('campus.save'), k = Math.max(0, ...[0, 1, 2].map((i) => lis('duckcity.bureau-' + i).max || 0)); return k ? `🧮 ${Math.min(8, k)} / 8` : o.max ? `⭐ ${o.max} / ${o.total}` : ''; } return '';
+}
+
 export function carrefour(J, { sauve, garde, pose, monture, part, carte }, P) {
   const { G, W } = J, B = G.bleuet, C = G.citron, D = [B, C], E = J.E, scene = G.scene, A = [], N = {}; if (!P) return { A, lieux: [], monte() {}, arrete() {}, actif: false, maj() {}, decor() {} };
   let a = null, e = null, ph = '', T = 0, pts = 0, moi = null, vol = null; const horsVol = { far: G.camera.far, brume: U.uFogP.value.clone(), col: U.uFogCol.value.clone() };
@@ -28,7 +38,7 @@ export function carrefour(J, { sauve, garde, pose, monture, part, carte }, P) {
   // ---------- affiches : l’image du jeu et son nom ----------
   const affiche = (d) => {
     const c = document.createElement('canvas'); c.width = 768; c.height = 480; const g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-    const ecrit = () => { g.fillStyle = '#14243de0'; g.fillRect(0, 372, 768, 108); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; let p = 62; do { g.font = `900 ${p}px Nunito, "Segoe UI", sans-serif`; p -= 3; } while (g.measureText(d.jeu).width > 720); g.fillText(d.jeu, 384, 428); t.needsUpdate = true; };
+    const ecrit = () => { g.fillStyle = '#14243de0'; g.fillRect(0, 372, 768, 108); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; let p = 62; do { g.font = `900 ${p}px Nunito, "Segoe UI", sans-serif`; p -= 3; } while (g.measureText(d.jeu).width > 720); g.fillText(d.jeu, 384, 428); const fait = progres(d.url); if (fait) { g.font = '900 46px Nunito, "Segoe UI", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'; const w = g.measureText(fait).width + 44; g.fillStyle = '#fffdf7'; g.beginPath(); g.roundRect(22, 22, w, 74, 37); g.fill(); g.fillStyle = '#14243d'; g.fillText(fait, 22 + w / 2, 61); } t.needsUpdate = true; };
     const f = g.createLinearGradient(0, 0, 0, 480); f.addColorStop(0, '#8ec9f2'); f.addColorStop(1, '#ffe3b0'); g.fillStyle = f; g.fillRect(0, 0, 768, 480); if (d.img) { const i = new Image(); i.onload = () => { const k = Math.max(768 / i.width, 480 / i.height); g.drawImage(i, (768 - i.width * k) / 2, (480 - i.height * k) / 2, i.width * k, i.height * k); ecrit(); }; i.src = new URL(`../assets/accueil/${d.img}.jpg`, import.meta.url).href; } else { g.font = '250px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(d.ic, 384, 200); } ecrit();
     const m = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 4.5), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.22 })); m.userData.seul = true; return m;
   };
@@ -82,7 +92,7 @@ export function carrefour(J, { sauve, garde, pose, monture, part, carte }, P) {
   function fin3() { vol?.montre(false); G.grass.group.visible = true; if (G.camera.far !== horsVol.far) { G.camera.far = horsVol.far; G.camera.updateProjectionMatrix(); } U.uFogP.value.copy(horsVol.brume); U.uFogCol.value.copy(horsVol.col); U.uCaust.value = 0; }
   function descend(mot) { const m = moi, p = pts, id = a.id; range(); sauve.carr ||= {}; if (p > (sauve.carr[id] || 0)) sauve.carr[id] = p; pose(m.x - Math.sin(m.a + PI) * 5, m.z - Math.cos(m.a + PI) * 5, m.a + PI); garde(); if (mot) J.msg(mot, 4); }
   // arrivée : on entre dans l’autre jeu, ou l’on revient si sa page n’est pas encore là
-  function arrive() { if (ph === 'parti') return; const d = vise; if (e.ok === false) { J.fondu(() => descend('Le chantier n’est pas encore ouvert. Reviens bientôt !')); va('parti'); return; } sauve.carr ||= {}; if (pts > (sauve.carr[a.id] || 0)) sauve.carr[a.id] = pts; garde(); va('parti'); sfx.win(); J.gros(d.jeu); setTimeout(() => part(d.url), 900); }
+  function arrive() { if (ph === 'parti') return; const d = vise; if (e.ok === false) { J.fondu(() => descend('Le chantier n’est pas encore ouvert. Reviens bientôt !')); va('parti'); return; } sauve.carr ||= {}; if (pts > (sauve.carr[a.id] || 0)) sauve.carr[a.id] = pts; garde(); va('parti'); sfx.win(); J.gros(d.jeu); try { sessionStorage.setItem('jeu95.par', a.id); } catch (x) { /* rien */ } setTimeout(() => part(d.url), 900); }
 
   // ---------- vol en couloir : dirigeable, montgolfière, drone ----------
   function envol(q, L, k) { const c = e.c = chemin(L, k.n || 260), S = []; for (let s = k.s0 || 60, i = 0; s < c.l - 50 && S.length < 110; s += k.pas * (i % 6 === 5 ? 2.2 : 1), i++) { c.at(s, pt); const [x, z] = lat(pt, Math.sin(i * 0.42) * k.large * 0.62); S.push({ x, z, y: q.y + k.alt(s, c.l) + Math.sin(i * 0.31 + 1) * k.bande * 0.6, h: k.prise || 5, t: k.gros || 1.7 }); } E.pose(S); e.sy = q.haut; e.yaw = c.at(0, pt).a; e.y0 = q.ry; va('decolle'); }
@@ -179,11 +189,7 @@ export function carrefour(J, { sauve, garde, pose, monture, part, carte }, P) {
       const corps = new THREE.SphereGeometry(1, 10, 7).scale(0.35, 0.7, 1.2), queue = new THREE.ConeGeometry(0.6, 0.9, 4).rotateX(PI / 2).scale(0.25, 1, 1).translate(0, 0, -1.5); tunnel.p = []; for (let i = 0; i < 34; i++) { const g = new THREE.Group(), mt = new THREE.MeshStandardMaterial({ color: K2[i % 4], roughness: 0.5, emissive: K2[i % 4], emissiveIntensity: 0.25 }); g.add(new THREE.Mesh(corps, mt), new THREE.Mesh(queue, mt)); g.userData = { s: 60 + i * 19, a: i * 2.4, r: 8 + (i * 5 % 5), v: 4 + (i % 4) * 3 }; tunnel.add(g); tunnel.p.push(g); }
     } tunnel.visible = true; const S = []; for (let s = 50, i = 0; s < e.c.l - 80; s += i % 6 === 5 ? 24 : 9, i++) { e.c.at(s, pt); const an = i * 0.33, [x, z] = lat(pt, Math.cos(an) * 6); S.push({ x, z, y: TY + ondule(s) + Math.sin(an) * 5.5, h: 3, t: 1.1 }); } E.pose(S); e.s = 12; e.v = 20; e.o = e.h = 0; e.dir = e.dz = 0; va('tunnel'); J.camera.saute = true; J.camera.dy = J.camera.dp = 0; G.grass.group.visible = false; U.uFogCol.value.set(0x0b567f); J.msg(J.tactile ? 'Attrape les étoiles !' : 'Flèches : nager. Espace : plus vite !', 3); }
 
-  // les choix de la carte d’arrivée : comment on part, et vers quoi
-  const PAR = { drone: 'En drone', dirigeable: 'En dirigeable', ballon: 'En ballon', fusee: 'En fusée', sousmarin: 'En sous‑marin', jeep: 'En 4x4', tracteur: 'En tracteur' }, VEH = { drone: '🚁', dirigeable: '🗼', ballon: '🎈', fusee: '🚀', sousmarin: '🐠', jeep: '🚙', tracteur: '🚜' };
-  const choix = [{ id: 'zipGH', ic: '🧗', par: 'Le Grand Mur', jeu: 'Le château et ses karts', img: 'jeu95' }, ...Object.entries(DEPARTS).map(([k, d]) => ({ id: 'va_' + k, ic: VEH[k], par: PAR[k], jeu: d.jeu, img: d.img })), { id: 'classe', ic: '📚', par: 'La classe', jeu: 'Les jeux d’étude' }];
   return {
-    choix,
     A, N, lieux: [], monte, arrete: range, get actif() { return !!a; }, get cur() { return a; }, get etat() { return { ph, T, e, pts, vol }; },
     // retour d’un autre jeu par le bouton « précédent »
     revient() { if (a) descend(); },
