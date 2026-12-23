@@ -13,6 +13,7 @@ import { sfx, say, stopSay, settings, saveSettings, unlockAudio } from './audio.
 import { cameraControls, cleanScreen } from '../demo/camctl.js';
 import { repere, pleinEcran, photoCiel } from './repere.js';
 import { conduis, vaVers } from './derriere.js';
+import { coupe } from './coupe.js';
 
 const $ = (id) => document.getElementById(id);
 const fr = (t) => String(t).replace(/ ([!?:;»])/g, '\u202f$1').replace(/« /g, '«\u202f').replace(/(\d) \/ (\d)/g, '$1\u202f/\u202f$2');
@@ -22,7 +23,7 @@ const CSS = `#hud{align-items:center}#heure,#etoiles{flex:none}#goal{font-size:1
 #prompt{visibility:hidden;pointer-events:none!important}body:not(.touch) #hud{right:auto;max-width:calc(50vw - 200px);flex-wrap:wrap}
 #noir{position:fixed;inset:0;background:#0b1530;opacity:0;pointer-events:none;transition:opacity .5s;z-index:16}#noir.show{opacity:1}
 #retour{position:static;text-decoration:none;color:inherit}
-body.clean #bulle{bottom:auto;top:12px;font-size:16px;padding:9px 14px;max-width:70vw}@media(max-height:520px){#bulle{font-size:16px;padding:9px 14px}}
+body.clean #bulle{bottom:auto;top:72px;font-size:16px;padding:9px 14px;max-width:70vw}@media(max-height:520px){#bulle{font-size:16px;padding:9px 14px}}
 body:has(.ov.show) #toast,body:has(.ov.show) #bulle{display:none}#fin ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:4px}#fin li{font-size:18px;font-weight:700}`;
 
 export async function petitMonde({ id, nom, k = 1, dist = 14, vise = 3.7, vitesse = 9.5, ombre = 44, kits = ['nature'], bras = {}, fp = 3.4 }) {
@@ -82,7 +83,7 @@ export async function petitMonde({ id, nom, k = 1, dist = 14, vise = 3.7, vitess
   }
   const essai = { x: 0, z: 0 }, passe = (x, z) => { libre(essai, x, z); return Math.hypot(essai.x - x, essai.z - z) < 0.05 * k; };
   const lieux = () => { const L = G.cibles.map((c) => ({ x: c.pos.x, z: c.pos.z, ic: '⭐', nom: c.label })), v = G.toujours.map((c) => ({ x: c.pos.x, z: c.pos.z, ic: c.ic || '🔁', nom: c.nom || c.label })); return [...(G.lieux ? G.lieux() : []), ...L, ...v].map((l) => ({ ...l, ...ico(l.nom, l.ic) })); }, ico = (t, d = '⭐') => { const m = String(t).replace(/<[^>]+>/g, '').match(/^(\p{Extended_Pictographic}\uFE0F?)\s*(.*)$/u); return m ? { ic: m[1], nom: m[2] } : { ic: d, nom: String(t) }; };
-  const RP = G.RP = repere({ THREE, scene, camera, k, sol: (x, z) => G.sol(x, z), libre: passe, pas: 1.3 * k, metre: G.metre || (k < 0.5 ? 1 : 0.3), touches: ['avancer', 'tourner', 'regarder', 'sauter', 'agir', 'carte', 'plein', 'aide'], gps: { vue: 75 * k, lieux, fond: () => { const c = [...G.cibles, ...G.toujours, ...(G.lieux ? G.lieux() : [])], P = c.map((q) => q.pos || q).concat([ducks[0].pos]), m = 26 * k, b = G.cadre || [Math.min(...P.map((p) => p.x)) - m, Math.min(...P.map((p) => p.z)) - m, Math.max(...P.map((p) => p.x)) + m, Math.max(...P.map((p) => p.z)) + m]; return photoCiel(THREE, R.r, scene, b, { haut: G.plafond || 120, avant: () => { ducks.forEach((d) => { d.root.visible = false; }); RP.trace.visible = RP.balise.visible = false; U.uHero.value.y = -999; U.uMur.value.set(0, -999, k); const f = U.uFogP.value.w; U.uFogP.value.w = 0; RP.f = f; }, apres: () => { ducks.forEach((d) => { d.root.visible = true; }); RP.trace.visible = true; U.uFogP.value.w = RP.f; } }); } } });
+  const RP = G.RP = repere({ THREE, scene, camera, k, sol: (x, z) => G.sol(x, z), libre: passe, pas: 1.3 * k, metre: G.metre || (k < 0.5 ? 1 : 0.3), touches: ['avancer', 'tourner', 'regarder', 'sauter', 'agir', 'carte', 'plein', 'aide'], gps: { vue: 75 * k, lieux, fond: () => { const c = [...G.cibles, ...G.toujours, ...(G.lieux ? G.lieux() : [])], P = c.map((q) => q.pos || q).concat([ducks[0].pos]), m = 26 * k, b = G.cadre || [Math.min(...P.map((p) => p.x)) - m, Math.min(...P.map((p) => p.z)) - m, Math.max(...P.map((p) => p.x)) + m, Math.max(...P.map((p) => p.z)) + m]; return photoCiel(THREE, R.r, scene, b, { haut: G.plafond || 120, avant: () => { ducks.forEach((d) => { d.root.visible = false; }); RP.voir(false); U.uHero.value.y = -999; U.uCoupe.value = 0; const f = U.uFogP.value.w; U.uFogP.value.w = 0; RP.f = f; }, apres: () => { ducks.forEach((d) => { d.root.visible = true; }); RP.voir(true); U.uFogP.value.w = RP.f; } }); } } });
   const f0 = vitesse / 9.5; const pas = (d, dx, dz) => libre(d.pos, d.pos.x + dx * f0, d.pos.z + dz * f0);
   G.vaA = (x, z, face) => { ducks[0].pos.set(x, G.sol(x, z), z); ducks[1].pos.set(x + 3.4 * k * Math.cos(face || 0), G.sol(x, z), z - 3.4 * k * Math.sin(face || 0)); ducks.forEach((d) => { d.facing = face || 0; d.vel.set(0, 0, 0); }); cam.yaw = (face || 0) + Math.PI; vise0 = true; };
 
@@ -104,17 +105,18 @@ export async function petitMonde({ id, nom, k = 1, dist = 14, vise = 3.7, vitess
   G.noir = (f) => { G.etat = 'attend'; $('noir').classList.add('show'); setTimeout(() => { f(); setTimeout(() => { $('noir').classList.remove('show'); if (G.etat === 'attend') G.etat = 'jeu'; }, 350); }, 520); };
 
   // ---------- image ----------
-  const oeil = new THREE.Vector3(), vue = new THREE.Vector3(); let vise0 = true, bloc = 0, prox = null, fpan = 0;
+  const oeil = new THREE.Vector3(), vue = new THREE.Vector3(); let vise0 = true, prox = null, fpan = 0;
   const sx = new THREE.Vector3(), sy = new THREE.Vector3(), sc = new THREE.Vector3(), sd = new THREE.Vector3();
   function soleil() { // les ombres suivent le caneton, calées sur leurs pixels
     sx.crossVectors(sd.set(0, 1, 0), R.sunDir).normalize(); sy.crossVectors(R.sunDir, sx).normalize(); camera.getWorldDirection(sd); sd.y = 0; sd.normalize(); sc.copy(ducks[0].pos).addScaledVector(sd, ombre * 0.45);
     const p = ombre * 2 / 2048, a = sc.dot(sx), b = sc.dot(sy); sc.addScaledVector(sx, Math.round(a / p) * p - a).addScaledVector(sy, Math.round(b / p) * p - b); sun.target.position.copy(sc); sun.position.copy(sc).addScaledVector(R.sunDir, 140);
   }
+  const cache = (x, z) => (G.cacheVue ? G.cacheVue(ducks[0].pos, x, z) : false);
   function cadre(dt) {
     const a = ducks[0].pos, m = vise0 ? 1 : 1 - Math.exp(-dt * 7), dehors = G.dedans ? bras.dedans || 0.6 : 1; oeil.x += (a.x - oeil.x) * m; oeil.z += (a.z - oeil.z) * m; oeil.y += (a.y + vise * k + ducks[0].y * k * 0.35 - oeil.y) * (vise0 ? 1 : m * 0.8);
     cam.update(dt); const p = Math.max(0.05, 0.26 + cam.pitch), L = dist * k * cam.zoom * dehors, c = Math.cos(p), y = cam.yaw; vue.set(oeil.x + Math.sin(y) * c * L, oeil.y + Math.sin(p) * L, oeil.z + Math.cos(y) * c * L);
-const mur = G.vueLibre && G.vueLibre(oeil, vue) < 0.99 ? 1 : 0; bloc += (mur - bloc) * (vise0 ? 1 : 1 - Math.exp(-dt * 14)); camera.position.copy(vue); U.uHero.value.set(a.x, a.y + 2.4 * k, a.z); U.uMur.value.set(cam.fp ? 0 : bloc, a.y, k); // un mur ne déplace pas la caméra : il s’efface
-    camera.position.y = Math.max(camera.position.y, G.sol(camera.position.x, camera.position.z) + 0.8 * k); camera.lookAt(oeil); vise0 = false;
+camera.position.copy(vue); U.uHero.value.set(a.x, cam.fp ? -999 : a.y + 2.4 * k, a.z); coupe(camera, U.uHero.value, cache, dt, k, 2.25 * k); // un mur ne déplace pas la caméra : il s’efface
+    camera.position.y = Math.max(camera.position.y, G.sol(camera.position.x, camera.position.z) + 0.8 * k); if (G.vueHaut) camera.position.y = Math.min(camera.position.y, G.vueHaut()); camera.lookAt(oeil); vise0 = false;
     cam.applyFP(camera, ducks[0].root, fp * k);
   }
   const timer = new THREE.Timer();
@@ -146,7 +148,7 @@ const mur = G.vueLibre && G.vueLibre(oeil, vue) < 0.99 ? 1 : 0; bloc += (mur - b
     if (joue && prox && pr('confirm')) prox.act();
     cadre(dt); soleil();
   };
-  G.image = () => { if (cam.fp) U.uHero.value.y = -999; updateFlora(camera); R.render(); };
+  G.image = () => { updateFlora(camera); R.render(); };
   G.boucle = () => { requestAnimationFrame(G.boucle); timer.update(); const b = timer.getDelta(); G.pas(Math.min(0.05, b)); if (G.etat !== 'panel') { R.rythme(b); G.image(); fpan = 0; } else if (++fpan < 3 || !(fpan % 90)) G.image(); };
   // écran de départ
   G.debut = ({ titre, html, bouton = 'C’est parti !' }) => {
