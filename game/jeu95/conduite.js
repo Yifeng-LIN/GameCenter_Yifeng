@@ -36,6 +36,7 @@ export function conduis(W, o, c, dt) {
     let vx = Math.sin(o.cap) * o.v, vz = Math.cos(o.cap) * o.v; const f = -(vx * h.x + vz * h.z); if (f <= 0) continue; choc = Math.max(choc, f); o.mur = { x: h.x, z: h.z }; o.tm = 0.5;
     const face = f / Math.max(0.1, Math.abs(o.v)); vx += h.x * f * 1.25; vz += h.z * f * 1.25; const sg = o.v < 0 ? -1 : 1, nv = Math.hypot(vx, vz); if (nv > 0.4) o.cap = Math.atan2(vx * sg, vz * sg); o.v = sg * nv * (1 - face * 0.25);
     // l’avant se tourne le long du mur : on repart tout seul (d’où que l’on arrive)
+    if (c.main) { if (nv <= 0.4) o.cap = o.yaw; continue; } // le joueur, lui, garde son cap : la vue ne tourne que par sa main
     let tx = -h.z, tz = h.x; if (tx * Math.sin(o.yaw) + tz * Math.cos(o.yaw) < 0) { tx = -tx; tz = -tz; } o.yaw += ecart(Math.atan2(tx + h.x * 0.35, tz + h.z * 0.35) - o.yaw) * (o.v >= 0 ? doux(face > 0.75 ? 3.4 : 5.5, dt) : 0); if (nv <= 0.4) o.cap = o.yaw;
   }
   surLeSol(o, W.y(o.x, o.z), dt, T.g);

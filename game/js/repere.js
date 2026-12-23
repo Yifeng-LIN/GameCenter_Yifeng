@@ -2,6 +2,7 @@
 //   const RP = repere({ THREE, scene, camera, k, sol, libre, pas, ... });
 //   RP.maj(dt, { de, but, via, joue })   à chaque image
 //   RP.action({ touche: 'agir', txt: 'Parler à M. Koko', fait })   ou RP.action(null)
+// via peut aussi être une fonction (but) => points, appelée aussi pour un lieu choisi sur le GPS. RP.barre(ids, perso) change les touches montrées en bas.
 // de : { x, y, z } le caneton. but : { x, y, z, nom, ic, r } ou null. via : point de passage donné par le jeu (sinon le chemin est cherché ici).
 //   if (RP.pause(dt)) return;            au début de la boucle : le « ? » met le jeu en pause
 import { IS_TOUCH } from './touch.js';
@@ -131,7 +132,7 @@ export function repere({ THREE, scene, camera, k = 1, sol = () => 0, libre = nul
   const bou = el('<button id="rpBou" class="rp" title="Ouvrir le GPS (G)"><i><svg viewBox="0 0 32 32"><path d="M16 2 28 28 16 21.5 4 28Z" fill="#14243d"/></svg></i><span></span><em></em></button>'), act = el('<button id="rpAct" class="rp"></button>'), bar = el('<div id="rpBar" class="rp"></div>'), coin = el('<div id="rpCoin" class="rp"><button id="rpT" title="Afficher ou cacher les touches">⌨</button><button id="rpF" title="Plein écran (F)">⛶</button></div>');
   body.append(bou, act, bar, coin); const fl = bou.querySelector('svg'), nom = bou.querySelector('span'), met = bou.querySelector('em');
   const suivre = [['<b style="display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ffd23f"><svg viewBox="0 0 32 32" width="24"><path d="M16 2 28 28 16 21.5 4 28Z" fill="#14243d"/></svg></b>', 'la boussole, en haut : si la flèche pointe vers le haut, c’est tout droit'], ['<b style="color:#e0a800;font-size:22px;letter-spacing:-6px">❯❯❯</b>', 'les flèches au sol mènent au but']];
-  const A = pointAide({ touches: IS_TOUCH ? touches.filter((i) => i !== 'aide' && i !== 'plein') : touches, perso, but: () => (but ? `${but.ic || ''} ${but.nom}` : ''), ...aide, lignes: typeof aide.lignes === 'function' ? aide.lignes : [...(aide.lignes || []), ...suivre] });
+  const A = pointAide({ get touches() { return IS_TOUCH ? touches.filter((i) => i !== 'aide' && i !== 'plein') : touches; }, get perso() { return perso; }, but: () => (but ? `${but.ic || ''} ${but.nom}` : ''), ...aide, lignes: typeof aide.lignes === 'function' ? aide.lignes : [...(aide.lignes || []), ...suivre] });
   const lache = (b) => b.blur(), clic = (b, f) => { b.addEventListener('pointerdown', (e) => e.stopPropagation()); b.addEventListener('click', (e) => { e.stopPropagation(); lache(b); f(); }); };
   // ---------- flèches au sol, le long du chemin, et balise sur le but ----------
   const N = 16, mat = new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), S = new THREE.Shape([[0, 1.15], [1.15, 0], [1.15, -0.75], [0, 0.4], [-1.15, -0.75], [-1.15, 0]].map((p) => new THREE.Vector2(...p)));
@@ -167,13 +168,14 @@ export function repere({ THREE, scene, camera, k = 1, sol = () => 0, libre = nul
   const prend = () => { if (gps && !fond) { try { fond = gps.fond(); } catch (e) { console.warn('GPS', e); } } };
   if (gps && !IS_TOUCH) { mini = el('<canvas id="rpMini" width="352" height="352" title="GPS (G)"></canvas>'); coin.append(mini); mini.addEventListener('pointerdown', (e) => e.stopPropagation()); mini.addEventListener('click', () => carte(true)); }
   // ---------- boutons et barre des touches ----------
-  let barre = true; try { barre = localStorage.getItem('keybar_off') !== '1'; } catch (e) { /* rien */ } let mainAv = ''; const ditBarre = () => { const m = main(); if (m === mainAv) return; mainAv = m; bar.innerHTML = touches.map((id) => (touche(id, perso[id]) ? `<span data-t="${id}">${touche(id, perso[id])} ${perso[id]?.nom || NOMS[id]}</span>` : '')).join(''); cleA = ''; };
+  let barre = true; try { barre = localStorage.getItem('keybar_off') !== '1'; } catch (e) { /* rien */ } let mainAv = ''; const ditBarre = () => { const m = main(); if (m === mainAv) return; mainAv = m; cleA = null; bar.innerHTML = touches.map((id) => (touche(id, perso[id]) ? `<span data-t="${id}">${touche(id, perso[id])} ${perso[id]?.nom || NOMS[id]}</span>` : '')).join(''); };
   const montreBarre = (v) => { barre = v; coin.querySelector('#rpT').classList.toggle('on', v); try { localStorage.setItem('keybar_off', v ? '0' : '1'); } catch (e) { /* rien */ } };
   clic(coin.querySelector('#rpT'), () => montreBarre(!barre)); clic(coin.querySelector('#rpF'), pleinEcran); clic(bou, () => { if (gps || surGps) carte(true); else dit = 4; }); clic(act, () => quoi?.fait?.()); if (!peutPlein) coin.querySelector('#rpF').remove(); coin.querySelector('#rpT').classList.toggle('on', barre);
   addEventListener('keydown', (e) => { if (e.repeat || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) return; if (e.code === 'KeyF') pleinEcran(); else if (e.code === 'KeyG') carte(); else if (e.code === 'Escape' && ouvert) { carte(false); e.stopPropagation(); } }, true);
 
   return {
     aide: A.aide, pause: A.pause, get enPause() { return A.enPause; },
+    barre(ids, p) { touches = ids; perso = { ...perso, ...p }; mainAv = ''; ditBarre(); },
     carte, voir(v) { trace.visible = bord.visible = v; if (!v) balise.visible = false; }, get ouvert() { return ouvert; }, get route() { return route; }, get but() { return but; }, get cap() { return fl.style.transform; }, trace, balise, oublie() { CH?.oublie(); route = null; }, refait() { fond = null; }, chemin: CH,
     action(a) { quoi = a; const c = a ? (a.touche || 'agir') + a.txt : ''; if (c === cleA) return; cleA = c; act.classList.toggle('on', !!a); if (a) act.innerHTML = `${a.touche === null ? '' : touche(a.touche || 'agir', perso[a.touche || 'agir'])}<span>${a.txt}</span>`; },
     // faire : ce qu’il faut apprendre s’efface de la barre une fois essayé
@@ -181,7 +183,7 @@ export function repere({ THREE, scene, camera, k = 1, sol = () => 0, libre = nul
     maj(dt, o) {
       t += dt; joue = o.joue !== false; de = o.de; cap = o.cap ?? cap; body.classList.toggle('rpx', !joue); body.classList.toggle('rpp', innerHeight > innerWidth); ditBarre(); bar.classList.toggle('on', barre && !IS_TOUCH);
       if (choisi && dist2([de.x, de.z], [choisi.x, choisi.z]) < 5 * k) choisi = null; const av0 = but; but = choisi || o.but || null; if (but && av0 !== but && (!av0 || dist2([av0.x, av0.z], [but.x, but.z]) > pas)) tR = -1; if (!but || !joue) { trace.count = bord.count = 0; balise.visible = false; bou.classList.remove('on'); route = null; if (mini && joue && (tG -= dt) < 0) { tG = 0.2; prend(); Lc = gps.lieux?.() || []; pose(mini.getContext('2d'), null, de.x, de.z, 352 / vueM, 352, 352); } return; }
-      const R = o.via && !choisi ? (route = [[de.x, de.z], ...(Array.isArray(o.via) ? o.via : [o.via]).map((p) => (Array.isArray(p) ? p : [p.x, p.z])), [but.x, but.z]]) : suis(dt, but), L = long(R), la = dist2([de.x, de.z], [but.x, but.z]) < (but.r || 4.6) * k;
+      const via = typeof o.via === 'function' ? o.via(but) : choisi ? null : o.via, R = via ? (route = [[de.x, de.z], ...(Array.isArray(via) ? via : [via]).map((p) => (Array.isArray(p) ? p : [p.x, p.z])), [but.x, but.z]]) : suis(dt, but), L = long(R), la = dist2([de.x, de.z], [but.x, but.z]) < (but.r || 4.6) * k;
       let q = 0; if (!la && !o.yeux) { // des chevrons qui avancent vers le but
         const e = 3.1 * k; let s = e * (0.9 + (t * 1.6) % 1), i = 1, fait = 0; while (q < N && i < R.length) { const a = R[i - 1], b = R[i], l = dist2(a, b); if (fait + l < s) { fait += l; i++; continue; } const f = (s - fait) / l, x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f; if (s > L - 2 * k) break; O.position.set(x, Math.max(sol(x, z), i === 1 && s < e * 2 ? de.y : -1e9) + 0.4 * k, z); O.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); O.scale.setScalar(k * 0.8 * Math.min(1, q + 0.4 + (t * 1.6) % 1)); O.updateMatrix(); trace.setMatrixAt(q++, O.matrix); s += e; }
       } trace.count = bord.count = q; trace.instanceMatrix.needsUpdate = true;
