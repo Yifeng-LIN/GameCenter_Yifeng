@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Construis la tour Eiffel en une minute, puis teste-la : vent, neige, visiteurs, séisme.">
+<title>Le Chantier de la tour Eiffel</title>
+<script src="../js/frais.js"></script>
+<script type="importmap">{"imports":{"three":"../lib/three.module.js"}}</script>
+<link rel="stylesheet" href="eiffel.css">
+</head>
+<body>
+<canvas id="vue"></canvas>
+<div id="cotes"></div>
+<header id="haut">
+  <a id="retour" href="../" aria-label="Tous les jeux" title="Tous les jeux">🏠</a>
+  <nav id="etapes"><button data-e="plans"><i>1</i><span>Plans et essais</span></button><button data-e="chantier"><i>2</i><span>Chantier</span></button><button data-e="jumeau"><i>3</i><span>Jumeau numérique</span></button></nav>
+</header>
+<div id="modes" role="group" aria-label="Affichage"><button data-m="0">Vue réelle</button><button data-m="1">Déformation</button><button data-m="2">Contrainte principale</button></div>
+<button id="bPan" aria-label="Commandes" title="Commandes">🎛️</button>
+<aside id="pan"></aside>
+<div id="legende"></div>
+<div id="bulle"></div>
+<div id="alerte" role="status"></div>
+<div id="film"><button id="bJouer" aria-label="Lecture ou pause"></button><div id="piste"><div id="segs"></div><div id="plein"></div><div id="tete"></div></div><div id="date"></div><button id="bVit" title="Vitesse">×1</button></div>
+<div id="intro"><div><h1>Le Chantier de la tour Eiffel</h1><p>Le terrain est vide. À toi de vérifier les plans, de construire la Tour, puis de la mettre à l’épreuve.</p><button id="bGo">Voir les plans</button><button id="bSuite" hidden>Reprendre</button></div></div>
+<div id="voile"><b>Le Chantier de la tour Eiffel</b><i><u></u></i></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
