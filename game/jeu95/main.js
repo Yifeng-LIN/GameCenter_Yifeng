@@ -69,7 +69,9 @@ const LIEUX = [
 ];
 for (const l of LIEUX) { const q = W.place(l.p[0], l.p[1], 2.4); l.x = q.x; l.z = q.z; const m = W.place(q.x + Math.cos(l.p[2]) * 3.4, q.z - Math.sin(l.p[2]) * 3.4, 0.9); l.nx = m.x; l.nz = m.z; const r = W.place(q.x - Math.sin(l.p[2]) * 9, q.z - Math.cos(l.p[2]) * 9, 1.9); l.arr = [r.x, r.z, Math.atan2(q.x - r.x, q.z - r.z)]; }
 // jeu conseillé : le premier sans médaille, en partant de l’école de départ
-const suivant = () => LIEUX.find((l) => !sauve.med[l.id]);
+// au tout début, la flèche montre le Grand Mur : sa tyrolienne file jusqu’au premier jeu
+const suivant = () => { const l = LIEUX.find((q) => !sauve.med[q.id]); return l && MUR && l === LIEUX[0] && Math.hypot(moi.x - MUR.x, moi.z - MUR.z) < 260 ? MUR : l; };
+const fleche1 = () => { const l = suivant(); if (l && !Object.keys(sauve.med).length) J.msg(l === MUR ? 'Suis la flèche jaune : grimpe au Grand Mur, puis file en tyrolienne !' : `Suis la flèche jaune : ${l.nom} !`, 5); };
 const MED = ['', '🥉', '🥈', '🥇'];
 
 // panneaux ronds qui flottent au-dessus de chaque activité
@@ -102,8 +104,11 @@ const OPT = { sauve, garde, pose: (...a) => pose(...a), monture: (g) => { for (l
 const part = (u) => { note(); $('voile').classList.add('vide'); $('voile').classList.remove('non'); setTimeout(() => { location.href = u; }, 420); };
 const HUB = carrefour(J, { ...OPT, part, carte: (n) => FAIS[n]() }, HUBP); addEventListener('pageshow', (ev) => { if (ev.persisted) { auCampus = false; HUB.revient(); $('voile').classList.add('non'); if (etat === 'menu') FAIS.reprend(); } });
 const FO = { A: [...FOIRE.A, ...HUB.A], lieux: FOIRE.lieux, F: FOIRE.F, get q() { return HUB.actif ? HUB : FOIRE; }, get actif() { return FOIRE.actif || HUB.actif; }, get cur() { return this.q.cur; }, get etat() { return this.q.etat; }, monte(l) { (l.hub ? HUB : FOIRE).monte(l); }, arrete() { FOIRE.arrete(); HUB.arrete(); }, maj(...a) { this.q.maj(...a); }, decor(...a) { FOIRE.decor(...a); HUB.decor(...a); } };
+const pres1 = () => Math.hypot(moi.x - CARR.x, moi.z - CARR.z) < 90;
 const RONDS = FO.A.map((q) => { const m = cercle.clone(); m.position.set(q.x, q.y + 0.14, q.z); scene.add(m); q.s = rond(q.ic); return m; }), TOUS = [...LIEUX, ...FO.lieux], entre = (l) => (l.fo ? (pres = null, $('bulle').classList.remove('on'), $('tA').classList.remove('ici'), $('tA').textContent = '👆', FO.monte(l)) : lance(l.id));
 const maison = [W.trav[1].x, W.trav[1].z, W.trav[6].a]; { const q = Ci.chateau[Ci.chateau.length - 12]; maison.splice(0, 3, q.x, q.z, q.a); }
+// une nouvelle partie commence au carrefour des jeux, là où chaque véhicule mène à un autre jeu
+const CARR = TOUS.find((l) => l.id === 'feteG'), MUR = FO.A.find((q) => q.id === 'zipGH'); if (CARR) maison.splice(0, 3, ...CARR.arr);
 pose(...maison, 'kart');
 // la place du caneton est gardée toute seule ; un jeu quitté en route reprend devant son départ
 let parti = false, gardeT = 0; const note = () => { if (!parti) return; const l = jeu && etat !== 'fin' && LIEUX.find((q) => q.id === jeu), f = jeu && etat === 'fin' && A[jeu].fin, n = (v) => Math.round(v * 100) / 100; sauve.pos = (l ? [...l.arr, l.type || 'kart'] : f ? [f[0], f[1], f[2], genre] : [moi.x, moi.z, moi.yaw, genre]).map((v) => (typeof v === 'number' ? n(v) : v)); garde(); };
@@ -114,8 +119,11 @@ function carte(html, cls = '') { const c = $('carte'); c.className = 'on ' + cls
 const ferme = () => { $('carte').className = ''; $('carte').innerHTML = ''; document.activeElement?.blur?.(); };
 $('carte').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; sfx.click(); FAIS[b.dataset.f]?.(b.dataset.v); });
 const FAIS = {
-  jouer() { ferme(); parti = true; const p = retour(); pose(...(p || [...maison, 'kart'])); va('marche'); const l = suivant(); if (l && !Object.keys(sauve.med).length) J.msg(`Suis la flèche jaune : ${l.nom} !`, 5); note(); },
+  jouer() { ferme(); parti = true; const p = retour(); pose(...(p || [...maison, 'kart'])); va('marche'); note(); if (!p && CARR) { FAIS.carrefour(); return; } fleche1(); },
   depart() { sauve.pos = null; FAIS.jouer(); },
+  carrefour() { va('menu'); carte(`<h2>Où veux-tu aller ?</h2><div class="departs">${HUB.choix.map((d) => `<button data-f="vers" data-v="${d.id}"${d.img ? ` style="background-image:url(../assets/accueil/${d.img}.jpg)"` : ''}><i>${d.ic}</i><b><u>${d.par}</u>${d.jeu}</b></button>`).join('')}</div><div class="b"><button class="p" data-f="balade">${pres1() ? 'Me promener ici' : 'Aller au carrefour'}</button>${pres1() ? '' : '<button data-f="menu">Retour</button>'}</div>`, 'large'); },
+  vers(id) { ferme(); J.fondu(() => { quitte(); const q = FO.A.find((l) => l.id === id); msgT = Math.min(msgT, 0.01); pose(q.x - Math.sin(q.a) * 0.5, q.z - Math.cos(q.a) * 0.5, q.a, genre); va('marche'); note(); }); },
+  balade() { if (!pres1()) { FAIS.aller(CARR.id); return; } ferme(); va(jeu ? 'jeu' : 'marche'); fleche1(); },
   reprend() { if (!parti) { FAIS.jouer(); return; } if (auCampus) { FAIS.campusnon(); return; } ferme(); va(jeu ? 'jeu' : 'marche'); },
   aller(id) { ferme(); J.fondu(() => { quitte(); const l = TOUS.find((q) => q.id === id); pose(...l.arr, l.type || (l.fo ? genre : 'kart')); va('marche'); }); },
   encore(id) { ferme(); lance(id); },
@@ -123,7 +131,7 @@ const FAIS = {
   change() { ferme(); va('marche'); change(); },
   son() { settings.sound = !settings.sound; saveSettings(); menu(); }, qualite() { const o = ['high', 'medium', 'low'], q = o[(o.indexOf(R.quality) + 1) % 3]; R.setQuality(q); settings.quality = q; saveSettings(); menu(); }, aide, menu, accueil() { location.href = '../'; }, barre() { $('barre').classList.toggle('off'); try { localStorage.setItem('keybar_off', $('barre').classList.contains('off') ? '1' : '0'); } catch (e) { /* rien */ } },
 };
-function menu() { va('menu'); son(); carte(`<h2>${jeu ? A[jeu].nom : 'Où veux-tu aller ?'}</h2><div class="duo"><canvas class="grand" width="1160" height="710"></canvas><div class="lieux">${LIEUX.map((l) => `<button data-f="aller" data-v="${l.id}"><i>${l.ic}</i>${l.nom}<em>${MED[sauve.med[l.id] || 0]}</em></button>`).join('')}</div></div><div class="b"><button class="p" data-f="reprend">Continuer</button>${jeu ? '' : `<button data-f="change">${genre === 'kart' ? '🛼 Mettre les patins' : '🏎️ Prendre le kart'}</button>`}${jeu ? '' : '<button data-f="foires">🎡 Fêtes foraines</button>'}${jeu || !HUBP ? '' : '<button data-f="aller" data-v="feteG">🧭 Carrefour des jeux</button>'}<button data-f="aide">Commandes</button><button data-f="son">${settings.sound ? '🔊 Son' : '🔇 Son coupé'}</button><button data-f="qualite">Image : ${{ high: 'belle', medium: 'moyenne', low: 'rapide' }[R.quality]}</button><button data-f="accueil">Tous les jeux</button></div>`, 'large'); grandPlan(document.querySelector('.grand')); }
+function menu() { va('menu'); son(); carte(`<h2>${jeu ? A[jeu].nom : 'Où veux-tu aller ?'}</h2><div class="duo"><canvas class="grand" width="1160" height="710"></canvas><div class="lieux">${LIEUX.map((l) => `<button data-f="aller" data-v="${l.id}"><i>${l.ic}</i>${l.nom}<em>${MED[sauve.med[l.id] || 0]}</em></button>`).join('')}</div></div><div class="b"><button class="p" data-f="reprend">Continuer</button>${jeu ? '' : `<button data-f="change">${genre === 'kart' ? '🛼 Mettre les patins' : '🏎️ Prendre le kart'}</button>`}${jeu ? '' : '<button data-f="foires">🎡 Fêtes foraines</button>'}${jeu || !HUBP ? '' : '<button data-f="carrefour">🧭 Carrefour des jeux</button>'}<button data-f="aide">Commandes</button><button data-f="son">${settings.sound ? '🔊 Son' : '🔇 Son coupé'}</button><button data-f="qualite">Image : ${{ high: 'belle', medium: 'moyenne', low: 'rapide' }[R.quality]}</button><button data-f="accueil">Tous les jeux</button></div>`, 'large'); grandPlan(document.querySelector('.grand')); }
 FAIS.foires = () => { va('menu'); carte(`<h2>Fêtes foraines</h2><div class="lieux">${FO.lieux.filter((l) => !l.prive).map((l) => `<button data-f="aller" data-v="${l.id}"><i>${l.ic}</i>${l.nom}</button>`).join('')}</div><div class="b"><button class="p" data-f="menu">Retour</button></div>`); };
 FAIS.etude = () => { va('menu'); carte('<h2>Les jeux d’étude</h2><p>Cette porte ouvre un autre site, avec son propre mot de passe.</p><div class="b"><button class="p" data-f="etudeva">Entrer</button><button data-f="reprend">Rester ici</button></div>'); }; FAIS.etudeva = () => { ferme(); part(HUBP.etude); };
 // au bout du vol en drone : deux jeux au même endroit
