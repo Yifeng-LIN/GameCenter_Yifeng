@@ -12,7 +12,7 @@ const V3 = THREE.Vector3, v = new V3(), w = new V3(), PI = Math.PI, monteT = (k)
 const BRUME = { vie: 0.6, taille: 0.5, croit: 1.6, g: -0.5, c: [1, 1, 1], a: 0.4 }, FEU = { vie: 0.5, taille: 1.3, croit: 1.4, g: 2, c: [1, 0.55, 0.12], a: 0.9 }, BULLE = { vie: 1.4, taille: 0.35, croit: 0.5, g: -7, c: [0.85, 0.97, 1], a: 0.75 };
 // jeu où l’on arrive, image de l’affiche
 export const DEPARTS = {
-  drone: { ic: '🚁', nom: 'Le Drone : Une journée au bureau', jeu: 'Une journée au bureau', url: '../bureau/', img: 'bureau' },
+  drone: { ic: '🚁', nom: 'Le Drone : le campus et le bureau', jeu: 'Le campus', url: '../campus/', img: 'bureau', choix: 'campus' },
   dirigeable: { ic: '🗼', nom: 'Le Dirigeable : la tour Eiffel', jeu: 'Construis la tour Eiffel', url: '../eiffel/', attend: true },
   ballon: { ic: '🎈', nom: 'La Montgolfière : La Base de Vacances', jeu: 'La Base de Vacances', url: '../vacances/', img: 'vacances' },
   fusee: { ic: '🚀', nom: 'La Fusée : La Cité des Canetons', jeu: 'La Cité des Canetons', url: '../cite.html?world=city&go', img: 'ville' },
@@ -80,7 +80,7 @@ export function carrefour(J, { sauve, garde, pose, monture, part, carte }, P) {
   function fin3() { vol?.montre(false); G.grass.group.visible = true; if (G.camera.far !== horsVol.far) { G.camera.far = horsVol.far; G.camera.updateProjectionMatrix(); } U.uFogP.value.copy(horsVol.brume); U.uFogCol.value.copy(horsVol.col); U.uCaust.value = 0; }
   function descend(mot) { const m = moi, p = pts, id = a.id; range(); sauve.carr ||= {}; if (p > (sauve.carr[id] || 0)) sauve.carr[id] = p; pose(m.x - Math.sin(m.a + PI) * 5, m.z - Math.cos(m.a + PI) * 5, m.a + PI); garde(); if (mot) J.msg(mot, 4); }
   // arrivée : on entre dans l’autre jeu, ou l’on revient si sa page n’est pas encore là
-  function arrive() { if (ph === 'parti') return; const d = N[a.type].d; if (e.ok === false) { J.fondu(() => descend('Le chantier n’est pas encore ouvert. Reviens bientôt !')); va('parti'); return; } sauve.carr ||= {}; if (pts > (sauve.carr[a.id] || 0)) sauve.carr[a.id] = pts; garde(); va('parti'); sfx.win(); J.gros(d.jeu); setTimeout(() => part(d.url), 900); }
+  function arrive() { if (ph === 'parti') return; const d = N[a.type].d; if (e.ok === false) { J.fondu(() => descend('Le chantier n’est pas encore ouvert. Reviens bientôt !')); va('parti'); return; } sauve.carr ||= {}; if (pts > (sauve.carr[a.id] || 0)) sauve.carr[a.id] = pts; garde(); va('parti'); sfx.win(); J.gros(d.jeu); setTimeout(() => (d.choix ? carte(d.choix) : part(d.url)), 900); }
 
   // ---------- vol en couloir : dirigeable, montgolfière, drone ----------
   function envol(q, L, k) { const c = e.c = chemin(L, k.n || 260), S = []; for (let s = k.s0 || 60, i = 0; s < c.l - 50 && S.length < 110; s += k.pas * (i % 6 === 5 ? 2.2 : 1), i++) { c.at(s, pt); const [x, z] = lat(pt, Math.sin(i * 0.42) * k.large * 0.62); S.push({ x, z, y: q.y + k.alt(s, c.l) + Math.sin(i * 0.31 + 1) * k.bande * 0.6, h: k.prise || 5, t: k.gros || 1.7 }); } E.pose(S); e.sy = q.haut; e.yaw = c.at(0, pt).a; e.y0 = q.ry; va('decolle'); }
