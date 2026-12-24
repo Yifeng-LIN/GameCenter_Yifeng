@@ -24,16 +24,37 @@ export function flotte(J) {
 const suit = (P, o) => { const n = P.length; let b = o.k ?? 0, bd = 1e9; const f = (i) => { const j = P.ferme ? (i % n + n) % n : clamp(i, 0, n - 1), p = P[j], d = Math.hypot(p.x - o.x, p.z - o.z); if (d < bd) { bd = d; b = j; } }; const k0 = o.k ?? 0; for (let i = -9; i <= 14; i++) f(k0 + i); if (bd > 34) { const kk = b, dd = bd; bd = 1e9; for (let i = 0; i < n; i += 2) f(i); if (P.ferme ? false : b > k0 + 40) { b = kk; bd = dd; } } let m = b - k0; if (P.ferme) { if (m > n / 2) m -= n; if (m < -n / 2) m += n; } o.fait += m; o.k = b; o.d = bd; return bd; };
 const cote = (p, q) => [p.x + Math.cos(p.a) * q, p.z - Math.sin(p.a) * q];
 
+// ---------- caisses surprise : on roule dedans, l’effet part tout seul (rien à apprendre, rien à viser) ----------
+const SURPRISES = { fusee: ['🚀', 'Fusée !'], aimant: ['🧲', 'Aimant à étoiles !'], bulle: ['🫧', 'Bulles sur les amis !'], pluie: ['⭐', 'Pluie d’étoiles : +5'] };
+function caisses(J, P, W, n, w, ferme, plaques) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#7a4bd8'; g.fillRect(0, 0, 128, 128); g.lineWidth = 12; g.strokeStyle = '#ffd23f'; g.strokeRect(6, 6, 116, 116); g.fillStyle = '#fff'; g.font = '900 92px Nunito, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 64, 70);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const mat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.35, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.3 }), geo = new THREE.BoxGeometry(1.25, 1.25, 1.25), L = [], pas = ferme ? Math.max(40, Math.round(n / 3)) : 150;
+  for (let i = Math.round(pas * 0.45); i < n - 25; i += pas) for (const q of [-0.27, 0, 0.27]) { const p = P[plaques.some((r) => Math.abs(r.i - i) < 11) ? Math.min(n - 5, i + 16) : i], [x, z] = cote(p, q * w), m = new THREE.Mesh(geo, mat); if (!W.mur.libre(x, z, 0.9)) continue; m.position.set(x, W.y(x, z) + 1.35, z); m.castShadow = true; m.visible = false; m.userData.seul = true; J.G.scene.add(m); L.push({ x, z, y: m.position.y, m, r: 0 }); }
+  const bulle = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(2.1, 18, 12), new THREE.MeshStandardMaterial({ color: 0xa9e4ff, transparent: true, opacity: 0.34, roughness: 0.08, depthWrite: false })); m.visible = false; m.userData.seul = true; J.G.scene.add(m); return m; }); let hasard = 7;
+  return {
+    L, aimant: 0, montre(v2) { this.aimant = 0; for (const q of L) { q.r = 0; q.m.visible = v2; } for (const b of bulle) b.visible = false; },
+    maj(dt, t2, e, R, co) {
+      for (const q of L) { if (q.r > 0 && (q.r -= dt) <= 0) q.m.visible = true; q.m.rotation.y = t2 * 1.6; q.m.rotation.x = 0.35; if (!co || q.r > 0 || Math.hypot(q.x - e.x, q.z - e.z) > 2.3 || Math.abs(q.y - e.y) > 3.2) continue;
+        for (const o of L) if (o !== q && Math.hypot(o.x - q.x, o.z - q.z) < 14 && o.r <= 0) { o.r = 0.8; o.m.visible = false; } q.r = 5; q.m.visible = false; hasard = (hasard * 16807) % 2147483647;
+        const place2 = 1 + R.filter((o) => o.fait > e.fait).length, choix = place2 === 1 ? ['aimant', 'pluie', 'aimant'] : place2 === 2 ? ['bulle', 'fusee', 'aimant'] : ['fusee', 'bulle', 'fusee'], k = choix[hasard % 3]; J.msg(SURPRISES[k].join(' '), 1.3); sfx.open(); J.P.boum(q.x, q.y, q.z, 22, confetti, 5);
+        if (k === 'fusee') { e.turbo = 2.4; e.v = Math.max(e.v, 30); } else if (k === 'aimant') this.aimant = 7; else if (k === 'pluie') J.bonus(5); else for (const o of R) if (o.fait > e.fait) o.bulle = 2.8; }
+      R.forEach((o, i) => { const b = bulle[i]; if (o.bulle > 0) { o.bulle -= dt; b.position.set(o.x, o.y + 1.3 + Math.sin(t2 * 5 + i) * 0.12, o.z); } b.visible = o.bulle > 0; });
+      // l’aimant fait venir les étoiles proches
+      if (this.aimant > 0) { this.aimant -= dt; for (const s of J.E.L) if (!s.pris) { const d = Math.hypot(s.x - e.x, s.z - e.z); if (d < 13 && d > 0.3) { const k = Math.min(1, dt * 30 / d); s.o0 ??= [s.x, s.z]; s.x += (e.x - s.x) * k; s.z += (e.z - s.z) * k; } } }
+    },
+  };
+}
 // ============================================================ KART
 export function course(J, { id, nom, P, tours, rivaux, vite, gros, arr }) {
   const { G, W, F } = J, n = P.length, ferme = P.ferme, N = ferme ? n * tours : n - 6, w = P.w; let e, R, phase, T, tour, num, ordre, faux; const lig = ferme ? n - 7 : 4;
   // plaques de turbo et tremplins, sur les lignes droites
   const plaques = [], droit = (i) => [-8, -4, 0, 4, 8].reduce((a, d) => a + Math.abs(P[ferme ? (i + d + n) % n : clamp(i + d, 0, n - 1)].v), 0); { const pas = ferme ? Math.round(n / 5) : 95; for (let i = Math.round(pas * 0.6); i < n - 20; i += pas) { let b = i, bd = 9; for (let j = i - 14; j < i + 14; j++) { const q = droit(j); if (q < bd) { bd = q; b = j; } } const p = P[clamp(b, 0, n - 1)], [x, z] = cote(p, ((plaques.length % 3) - 1) * w * 0.2), g = place('turbo', G.scene, x, W.y(x, z) + 0.02, z, { s: 0.62, ry: p.a }); g.rotation.order = 'YXZ'; g.rotation.x = Math.atan2(W.y(x - Math.sin(p.a), z - Math.cos(p.a)) - W.y(x + Math.sin(p.a), z + Math.cos(p.a)), 2); g.visible = false; plaques.push({ x, z, g, i: b }); } }
+  const surp = caisses(J, P, W, n, w, ferme, plaques);
   const etoiles = () => { const E = [], pas = ferme ? 9 : 13; for (let i = 12, m = 0; i < n - 6; i += pas, m++) { const p = P[i], [x, z] = cote(p, [0, 0.26, 0.26, 0, -0.26, -0.26][m % 6] * w); E.push({ x, z, y: W.y(x, z) + 1.3, h: 4, t: 0.62 }); } return E.slice(0, 118); };
   const grille = (i) => { const p = P[(lig - (ferme ? Math.floor(i / 2) * 3 : 0) + n) % n] || P[0], [x, z] = cote(p, (i % 2 ? 1 : -1) * Math.min(w * 0.23, 2.6)), o = depart(W, x, z, p.a); o.k = (lig - (ferme ? Math.floor(i / 2) * 3 : 0) + n) % n; o.fait = ferme ? o.k - n : o.k; return o; };
   return {
-    nom, P, plaques, debut() { phase = 'feu'; T = 0; tour = 1; num = -1; faux = 0; J.temps = 0; e = grille(1); R = []; for (let i = 0; i < rivaux; i++) { const o = grille([0, 2, 3][i]); o.i = i + 1; o.ph = i * 2.1; o.fort = [1.0, 0.965, 0.93][i]; R.push(o); } for (let i = 0; i < 4; i++) F.monte(i, i <= rivaux ? 'kart' : null); J.E.pose(etoiles()); plaques.forEach((p) => { p.g.visible = true; }); F.tr.forEach((q) => q.efface()); J.camera.saute = true; J.vus = R; },
-    arrete() { plaques.forEach((p) => { p.g.visible = false; }); F.tr.forEach((q) => q.efface()); J.vus = []; }, fin: arr,
+    nom, P, plaques, debut() { phase = 'feu'; T = 0; tour = 1; num = -1; faux = 0; J.temps = 0; e = grille(1); R = []; for (let i = 0; i < rivaux; i++) { const o = grille([0, 2, 3][i]); o.i = i + 1; o.ph = i * 2.1; o.fort = [1.0, 0.965, 0.93][i]; R.push(o); } for (let i = 0; i < 4; i++) F.monte(i, i <= rivaux ? 'kart' : null); J.E.pose(etoiles()); plaques.forEach((p) => { p.g.visible = true; }); surp.montre(true); F.tr.forEach((q) => q.efface()); J.camera.saute = true; J.vus = R; },
+    arrete() { plaques.forEach((p) => { p.g.visible = false; }); surp.montre(false); F.tr.forEach((q) => q.efface()); J.vus = []; }, fin: arr,
     maj(dt, t, I) {
       T += dt; if (phase === 'feu') { const m = Math.floor(T / 0.8); if (m !== num) { num = m; if (m < 3) { J.gros(3 - m); sfx.move(); } } if (T > 2.4) { phase = 'course'; J.gros('Partez !'); sfx.good(); J.chrono = true; G.bleuet.quack(); if (I.y < -0.3) { e.turbo = 0.8; } } }
       const co = phase === 'course', gaz = !co ? (phase === 'fini' ? -0.5 : 0) : J.tactile ? (I.y > 0.6 ? -1 : 1) : clamp(-I.y, -1, 1); let x = co ? I.x : 0;
@@ -41,16 +62,17 @@ export function course(J, { id, nom, P, tours, rivaux, vite, gros, arr }) {
       const f = phase === 'fini' && e.v <= 0 ? 0 : conduis(W, e, { main: true, gaz, x, der: I.tenu && co }, phase === 'feu' ? dt * 0.0001 + 1e-5 : dt); F.choc(e, f); suit(P, e);
       for (const o of R) { // Citron et ses amis : ils suivent le parcours, attendent un peu et rattrapent un peu
         const av = 4 + Math.round(clamp(o.v, 0, 40) * 0.12), a1 = P[ferme ? (o.k + av) % n : Math.min(n - 1, o.k + av)], a2 = P[ferme ? (o.k + av + 7) % n : Math.min(n - 1, o.k + av + 7)], vir = Math.abs(ecart(a2.a - P[o.k].a)), [bx, bz] = cote(a1, Math.sin(o.fait * 0.045 + o.ph) * w * 0.24), but = Math.atan2(bx - o.x, bz - o.z), ge = o.fait - e.fait, ec = ecart(but - o.yaw);
-        const vb = phase === 'feu' ? 0 : !ferme && o.k > n - 12 || ferme && o.fait > N + 14 ? 0 : clamp(27.4 * o.fort * vite - vir * 6.5 - clamp(ge, -30, 30) * 0.13 + (ge < -4 ? 2.4 : 0), 11, 30.5); if (phase !== 'feu') { conduis(W, o, { gaz: o.v < vb ? 1 : o.v > vb + 2.5 ? -0.5 : 0, x: clamp(-ec * 2.6, -1, 1), der: false, vite: 1.02 }, dt); if (o.v > vb + 1) o.v = mix(o.v, vb, doux(3, dt)); if (o.coince > 1.2 || o.d > 26) { const p = P[o.k]; Object.assign(o, { x: p.x, z: p.z, yaw: p.a, cap: p.a, y: W.y(p.x, p.z), v: 8, coince: 0, air: false }); } } suit(P, o); if (choc2(e, o, 2.2) > 5) { sfx.move(); J.camera.tremble = 0.12; } for (const q of R) if (q !== o) choc2(o, q, 2.1); }
+        const vb = phase === 'feu' ? 0 : !ferme && o.k > n - 12 || ferme && o.fait > N + 14 ? 0 : (o.bulle > 0 ? 0.5 : 1) * clamp(27.4 * o.fort * vite - vir * 6.5 - clamp(ge, -30, 30) * 0.13 + (ge < -4 ? 2.4 : 0), 11, 30.5); if (phase !== 'feu') { conduis(W, o, { gaz: o.v < vb ? 1 : o.v > vb + 2.5 ? -0.5 : 0, x: clamp(-ec * 2.6, -1, 1), der: false, vite: 1.02 }, dt); if (o.v > vb + 1) o.v = mix(o.v, vb, doux(3, dt)); if (o.coince > 1.2 || o.d > 26) { const p = P[o.k]; Object.assign(o, { x: p.x, z: p.z, yaw: p.a, cap: p.a, y: W.y(p.x, p.z), v: 8, coince: 0, air: false }); } } suit(P, o); if (choc2(e, o, 2.2) > 5) { sfx.move(); J.camera.tremble = 0.12; } for (const q of R) if (q !== o) choc2(o, q, 2.1); }
+      surp.maj(dt, t, e, R, co);
       if (co) for (const p of plaques) if (Math.hypot(p.x - e.x, p.z - e.z) < 1.9 && !e.air) { if (e.turbo < 0.7) { sfx.open(); J.msg('Turbo !', 0.7); e.v = Math.max(e.v, 24); } e.turbo = 1.3; }
       if (co && (e.coince > 2.2 || e.d > 40 || I.remet)) { const p = P[e.k], q = W.place(p.x, p.z, 1.7); Object.assign(e, { x: q.x, z: q.z, yaw: p.a, cap: p.a, y: W.y(q.x, q.z), v: 6, vy: 0, air: false, coince: 0, dir: 0 }); J.camera.saute = true; }
       if (co) { faux = Math.abs(ecart(P[e.k].a - e.yaw)) > 2.1 && e.v > 5 ? faux + dt : 0; if (faux > 1.3) { faux = 0; J.msg('Demi-tour !', 1.4); } }
       poseKart(W, F.karts[0], e, dt); assieds(G.ducks[0], F.karts[0], e, t); R.forEach((o) => { poseKart(W, F.karts[o.i], o, dt); assieds(G.ducks[o.i], F.karts[o.i], o, t + o.i * 2); }); F.effets(e, dt, gaz); F.camera(e, dt, { gaz }); J.E.maj(dt, [v.set(e.x, e.y + 1, e.z)], 2.3, (p) => J.gagne(p)); J.moi = e;
-      if (ferme) { const m = Math.floor(e.fait / n) + 1; if (co && m > tour) { tour = m; if (tour <= tours) { J.gros(tour === tours ? 'Dernier tour !' : `Tour ${tour}`); sfx.open(); J.E.L.forEach((p) => { p.pris = false; }); J.E.total += J.E.L.length; } } J.tour = `Tour ${Math.min(tour, tours)}/${tours}`; } else { J.tour = `${Math.min(100, Math.round(e.k / (n - 1) * 100))} %`; const p = P[Math.min(n - 1, e.k + 16)]; J.cible.set(p.x, W.y(p.x, p.z) + 1.4, p.z); }
+      if (ferme) { const m = Math.floor(e.fait / n) + 1; if (co && m > tour) { tour = m; if (tour <= tours) { J.gros(tour === tours ? 'Dernier tour !' : `Tour ${tour}`); sfx.open(); J.E.L.forEach((p) => { p.pris = false; if (p.o0) [p.x, p.z] = p.o0; }); J.E.total += J.E.L.length; } } J.tour = `Tour ${Math.min(tour, tours)}/${tours}`; } else { J.tour = `${Math.min(100, Math.round(e.k / (n - 1) * 100))} %`; const p = P[Math.min(n - 1, e.k + 16)]; J.cible.set(p.x, W.y(p.x, p.z) + 1.4, p.z); }
       J.place = 1 + R.filter((o) => o.fait > e.fait).length; if (co) ordre = J.place;
       if (co && e.fait >= N) { phase = 'fini'; T = 0; J.chrono = false; sfx.win(); J.gros(ordre === 1 ? 'Premier !' : 'Arrivée !'); J.P.boum(e.x, e.y + 3, e.z, 90, confetti, 9); J.bonus([0, 10, 6, 3, 0][ordre]); J.cible.y = -99; } if (phase === 'fini' && T > 2.4) J.fini({ place: ordre });
     },
-    _etat: () => ({ phase, e, R, T }), id, gros,
+    _etat: () => ({ phase, e, R, T }), surp, id, gros,
   };
 }
 
