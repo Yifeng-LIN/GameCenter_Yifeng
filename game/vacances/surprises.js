@@ -56,6 +56,6 @@ export function podium(G, W) {
   return { x: X, y: Y, z: Z, lampe: new THREE.Vector3(X, Y + 9, Z + 8), montre(on) { gr.visible = on; },
     pose(d, i) { const o = d.root || d; o.position.set(X + PX[i], Y + H[i], Z); o.rotation.set(0, 0, 0, 'YXZ'); },
     maj(t, L, posture) { L.forEach((d, i) => { const s = Math.sin(t * (i ? 5 : 6) + i * 1.3), h = Math.abs(s); posture(d, { hanche: 0.15 + (1 - h) * 0.35, genou: 0.3 + (1 - h) * 0.6, bec: h * 0.35, penche: Math.sin(t * 3 + i) * 0.12, regard: Math.sin(t * 1.5 + i) * 0.3 }, t + i); d.model.position.y = h * (i ? 0.7 : 1); d.root.rotation.y = i ? 0 : Math.sin(t * 1.1) * 0.35; }); },
-    camera(cam, t) { const l = cam.aspect < 1, a = 0.12 + Math.sin(t * 0.35) * 0.1, D = l ? 27 : 21 - Math.min(2, t * 0.5), dc = l ? 0 : D * 0.3 * Math.min(1.8, cam.aspect) / 1.78; cam.position.set(X + Math.sin(a) * D + dc, Y + 5.2, Z + Math.cos(a) * D); cam.lookAt(X + dc, Y + (l ? 0 : 3.1), Z); } };
+    camera(cam, t) { const l = cam.aspect < 1, a = -0.3 + Math.sin(t * 0.35) * 0.1, D = l ? 27 : 21 - Math.min(2, t * 0.5), dc = l ? 0 : D * 0.3 * Math.min(1.8, cam.aspect) / 1.78; cam.position.set(X + Math.sin(a) * D + dc, Y + 5.2, Z + Math.cos(a) * D); cam.lookAt(X + dc, Y + (l ? 0 : 3.1), Z); } };
 }
 void doux; void ecart;

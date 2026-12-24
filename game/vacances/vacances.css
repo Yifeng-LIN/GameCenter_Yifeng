@@ -85,3 +85,4 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 9px;border-radius:8px;backg
 #carte.fin{justify-content:flex-end;background:none;padding-right:max(3vw,env(safe-area-inset-right))}#carte.fin .c{max-width:min(520px,50vw);animation:carte .35s .5s ease-out both}@keyframes carte{0%{opacity:0;transform:translateX(60px)}}
 @media (max-width:900px){#carte.fin .med{gap:12px}#carte.fin .med>b{font-size:52px}#carte.fin .sais{display:none}}
 @media (max-aspect-ratio:1/1){#carte.fin{align-items:flex-end;justify-content:center}#carte.fin .c{max-width:96vw}}
+@media (max-height:520px){#viseur b{top:auto;bottom:0;transform:translate(-50%,58%);width:52px;height:52px;font-size:27px}}
