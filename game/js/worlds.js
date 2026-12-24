@@ -183,7 +183,7 @@ export function buildForest(scene, W) {
   const sub = makeSub(); sub.position.set(cx + 86, 0.6, cz - 108); sub.rotation.y = -0.8; scene.add(sub);
   anim.push(() => { const t = performance.now() / 1000; sub.position.y = 0.6 + Math.sin(t * 1.3) * 0.15; sub.rotation.z = Math.sin(t * 0.9) * 0.04; });
   const extra = [[cx - 114, cz + 102, 24], [cx + 88, cz - 110, 28], [cx + 74, cz - 98, 10], [cx + 128, cz + 71, 13], [...FIN.chene, 11], [...FIN.champis, 11], [...FIN.arche, 11]];
-  const free0 = clearOf(samples, stations, extra), free = (x, z, a, b) => dR(x, z) > 4.6 && free0(x, z, a, b);
+  const free0 = clearOf(samples, stations, extra), vue = (x, z) => Math.abs(x - cx) > 98 && [[1, 71], [-1, 36], [1, 0], [-1, -36]].some(([s, r]) => (x - cx) * s > 0 && Math.abs(z - cz - r) < 7.5), free = (x, z, a, b) => dR(x, z) > 4.6 && !(b > 13 && vue(x, z)) && free0(x, z, a, b);
   // petits ponts de bois là où le chemin croise le ruisseau
   for (const z0 of [72, 36, 0, -36, -72]) {
     let p = null, bd = 1e9; for (const q of samples) { const d = dR(q.x, q.z) + Math.abs(q.z - cz - z0) * 0.5; if (d < bd) { bd = d; p = q; } }
@@ -231,7 +231,7 @@ export function buildForest(scene, W) {
     }
     const many = (N, a, b, f) => { let m = 0; for (let i = 0; i < N * 8 && m < N; i++) { const x = cx + r() * 320 - 160, z = cz + r() * 320 - 160; if (!ok(x, z, a, b) || land.at(x, z) > 14) continue; if (f(x, land.at(x, z), z) !== false) m++; } };
     many(2300, 3.9, 12, (x, y, z) => { if (noise(x * 0.06, z * 0.06 + 20) < 0.4) return false; put('fougere', { x, y: y - 0.05, z, s: 0.8 + r() * 1.1, ry: r() * 6.3, c: C().setHSL(0.23 + r() * 0.09, 0.62, 0.24 + r() * 0.16) }); });
-    many(330, 5.5, 17, (x, y, z) => { const s = 0.7 + r() * 0.8; put(r() < 0.5 ? 'buisson1' : 'buisson2', { x, y: y - 0.1, z, s, ry: r() * 6.3, c: C().setHSL(0.22 + r() * 0.1, 0.5, 0.17 + r() * 0.14) }); });
+    many(330, 5.5, 17, (x, y, z) => { const s = 0.7 + r() * 0.8; put(r() < 0.5 ? 'buisson1' : 'buisson2', { x, y: y - 0.1, z, s, ry: r() * 6.3, c: C().setHSL(0.22 + r() * 0.1, 0.55, 0.27 + r() * 0.14) }); });
     many(80, 4.2, 11, (x, y, z) => { const n = r() < 0.6 ? 'champi1' : 'champi2'; for (let k = 0, N = 2 + r() * 4; k < N; k++) { const a = k * 2.2, d = k ? 0.7 + r() * 0.8 : 0, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; put(n, { x: X, y: land.at(X, Z), z: Z, s: (k ? 0.4 : 1) * (0.8 + r() * 0.8), ry: r() * 6.3 }); } });
     many(120, 6, 17, (x, y, z) => { const s = 0.5 + r() * 1.5; put('roche' + (1 + Math.floor(r() * 3)), { x, y: y - 0.2 * s, z, s, ry: r() * 6.3, c: C().setHSL(0.2, 0.12, 0.8) }); colliders.push({ x, z, r: s * 1.3 }); });
     many(36, 6, 18, (x, y, z) => { put('souche', { x, y, z, s: 0.8 + r() * 0.5, ry: r() * 6.3 }); colliders.push({ x, z, r: 1 }); });
@@ -340,7 +340,7 @@ export function buildOcean(scene, W) {
     const [x, z] = FIN.temple, p = new THREE.Group(); p.position.set(x, 0, z); p.rotation.y = Math.PI / 2; scene.add(p); const pi = material('pierre'), bl = (sx, sy, sz) => { const g = blancs(new THREE.BoxGeometry(sx, sy, sz)), q = g.attributes.uv; for (let i = 0; i < q.count; i++) q.setXY(i, q.getX(i) * sx * 0.3, q.getY(i) * Math.max(sy, sz) * 0.3); return g; };
     const cy = (r0, r1, h) => { const g = blancs(new THREE.CylinderGeometry(r0, r1, h, 12, 1)), n = g.attributes.uv; for (let i = 0; i < n.count; i++) n.setXY(i, n.getX(i) * 3, n.getY(i) * h * 0.3); return g; }, M = (g, a, b, c, rz = 0, ry = 0) => { const o = mesh(g, pi, a, b, c, 1, 1, 1, p); o.rotation.set(0, ry, rz); return o; };
     for (let k = 0; k < 3; k++) M(bl(17 - k * 1.6, 0.5, 13 - k * 1.6), 0, 0.2 + k * 0.45, -4); [-6, -2, 2, 6].forEach((a, i) => { const h = [8, 8, 8, 4.2][i]; M(cy(0.68, 0.82, h), a, 1.3 + h / 2, 0); if (h > 5) M(bl(2, 0.6, 2), a, 1.3 + h + 0.3, 0); const h2 = [3.4, 8, 6, 8][i]; M(cy(0.68, 0.82, h2), a, 1.3 + h2 / 2, -8); }); M(bl(10.4, 1, 1.9), -2, 10.4, 0); M(cy(0.68, 0.82, 6), 7.6, 0.8, 5, 1.5, 0.5); M(bl(2, 0.6, 2), 3.4, 0.6, 6.4, 0.3, 0.7);
-    { const g = new THREE.CylinderGeometry(3.4, 3.4, 1.2, 3, 1); g.rotateX(Math.PI / 2); g.rotateZ(0); g.scale(1.5, 0.75, 1); M(blancs(g), -2, 12.2, 0); }
+    { const g = new THREE.CylinderGeometry(3.4, 3.4, 1.2, 3, 1); g.rotateX(-Math.PI / 2); g.scale(1.5, 0.75, 1); M(blancs(g), -2, 12.2, 0); }
     for (const [a, b, r] of [[0, -4, 5], [0, 4, 5], [-7, 0, 5], [1, -7, 3], [1, 7, 3]]) colliders.push({ x: x + a, z: z + b, r }); for (let k = 0; k < 10; k++) corail(k % 2 ? 'corail1' : 'corail3', x + 7 + Math.sin(k * 3) * 1.5, land.at(x + 7, z + k * 2 - 9) - 0.1, z + k * 2 - 9, 0.8 + k % 3 * 0.3, VIF[k * 5 % 8]);
   }
   { // coquille géante et sa perle
