@@ -4,10 +4,12 @@
 //   RP.action({ touche: 'agir', txt: 'Parler à M. Koko', fait })   ou RP.action(null)
 // via peut aussi être une fonction (but) => points, appelée aussi pour un lieu choisi sur le GPS. RP.barre(ids, perso) change les touches montrées en bas.
 // de : { x, y, z } le caneton. but : { x, y, z, nom, ic, r } ou null. via : point de passage donné par le jeu (sinon le chemin est cherché ici).
+// La musique suit le jeu toute seule (voir « airs » plus bas). Un jeu peut choisir : aide: { humeur: () => ['foret', 'oiseaux vent', 'herbe'] } (musique, ambiance, bruit des pas).
 //   if (RP.pause(dt)) return;            au début de la boucle : le « ? » met le jeu en pause
 import { IS_TOUCH } from './touch.js';
 import { players, pollInput, padSnapshot, keyLabel } from './input.js';
-import { stopSay } from './audio.js';
+import { stopSay, settings, saveSettings, sfx, musique, ambiance, reglePause, reveilAuto } from './audio.js';
+import { vie } from './vie.js';
 
 const CSS = `
 .rp{font-family:"Nunito","Segoe UI",system-ui,sans-serif}
@@ -15,35 +17,38 @@ const CSS = `
 #rpBou.on{display:flex}#rpBou i{flex:none;width:46px;height:46px;border-radius:50%;background:#ffd23f;display:grid;place-items:center}#rpBou svg{width:32px;height:32px;display:block}
 #rpBou span{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}#rpBou em{flex:none;font-style:normal;color:#ffd23f;font-variant-numeric:tabular-nums}
 #rpBou.la i{background:#5fd38a}
-#rpAct{position:fixed;left:50%;bottom:max(96px,13vh);transform:translate(-50%,12px);z-index:14;display:flex;align-items:center;gap:10px;border:0;border-radius:20px;padding:11px 20px;background:#fffdf7;color:#14243d;font-weight:900;font-size:21px;box-shadow:0 10px 28px #0005;opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;max-width:92vw;cursor:pointer}
-#rpAct.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}#rpAct:hover{background:#ffd23f}
+/* la bulle de touche : à côté du caneton, jamais dessus */
+.rp{--g:clamp(92px,10vw,200px)}
+#rpAct{position:fixed;left:calc(50% + var(--g));bottom:max(76px,11vh);max-width:min(400px,calc(50vw - var(--g) - 212px));transform:translateY(12px);transform-origin:0 100%;text-align:left;line-height:1.15;z-index:14;display:flex;align-items:center;gap:10px;border:0;border-radius:20px;padding:11px 20px;background:#fffdf7;color:#14243d;font-weight:900;font-size:20px;box-shadow:0 8px 22px #0004;opacity:0;pointer-events:none;transition:opacity .16s,transform .3s;cursor:pointer}
+#rpAct.on{opacity:1;pointer-events:auto;transform:none}#rpAct.on.vu{transform:scale(.8)}#rpAct.on.vu.info{opacity:.86}#rpAct:hover{background:#ffd23f}#rpAct.gauche{left:auto;right:calc(50% + var(--g));transform-origin:100% 100%;max-width:min(400px,calc(50vw - var(--g) - 16px))}body.rpn #rpAct{max-width:min(400px,calc(50vw - var(--g) - 16px))}#rpAct.vu kbd{animation:none}
 .rp kbd,#rpBar kbd{display:inline-block;min-width:1.7em;padding:1px 8px;border-radius:8px;background:#e9eef6;border:2px solid #c6d1df;border-bottom-width:4px;color:#14243d;font:inherit;font-weight:900;text-align:center}
 .rp kbd.a{background:#3ecf6a;border-color:#2a9c4d;color:#fff;border-radius:50%}.rp kbd.x{background:#4aa3ff;border-color:#2b78c8;color:#fff;border-radius:50%}
 #rpAct kbd{animation:rpb 1s infinite}@keyframes rpb{50%{transform:translateY(3px);border-bottom-width:2px}}
-#rpBar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:10;display:none;flex-wrap:wrap;justify-content:center;gap:5px 16px;max-width:min(1000px,calc(100vw - 630px));padding:7px 14px;border-radius:16px;background:#14243dc7;color:#fff;font-size:15px;font-weight:800;pointer-events:none}
-#rpBar.on{display:flex}#rpBar span{display:flex;align-items:center;gap:4px;white-space:nowrap}#rpBar span.fait{opacity:.4}
-#rpBar kbd{font-size:14px;padding:0 6px;border-width:1px;border-bottom-width:3px}
+/* la barre des touches : légère, et rangée toute seule quand l’enfant a trouvé les touches */
+#rpBar{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:12px;z-index:10;display:none;flex-wrap:wrap;gap:4px 14px;max-width:min(760px,calc(100vw - 340px));padding:5px 12px;border-radius:14px;background:#14243d94;color:#fff;font-size:14px;font-weight:800;pointer-events:none;transition:opacity .35s,transform .35s,visibility .35s}
+#rpBar.on{display:flex}#rpBar.plie{opacity:0;visibility:hidden;transform:translate(30px,10px) scale(.96)}#rpBar span{display:flex;align-items:center;gap:4px;white-space:nowrap;transition:opacity .3s}#rpBar span.fait{opacity:.45}
+#rpBar kbd{font-size:13px;padding:0 5px;border-width:1px;border-bottom-width:2px}
 #rpCoin{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:13;display:flex;gap:8px;align-items:flex-end}
-#rpCoin button{width:48px;height:48px;border:0;border-radius:15px;background:#14243dc7;color:#fff;font-size:23px;font-weight:900;cursor:pointer}#rpCoin button:hover,#rpCoin button.on{background:#1f78d6}
+#rpCoin button{width:48px;height:48px;border:0;border-radius:15px;background:#14243dc7;color:#fff;font-size:23px;font-weight:900;cursor:pointer}#rpCoin button{position:relative}#rpCoin button:hover{background:#1f78d6}#rpCoin button.on{background:#14243dc7;box-shadow:inset 0 0 0 3px #7ab8ff}#rpCoin button u,#rpAide u{position:absolute;right:-5px;top:-7px;min-width:18px;padding:0 3px;border-radius:6px;background:#e9eef6;color:#14243d;font:900 12px/17px "Nunito","Segoe UI",sans-serif;text-decoration:none;text-align:center;box-shadow:0 1px 3px #0005}#rpAide u{top:auto;bottom:-7px}.rpt #rpAide u,.rpt #rpCoin u{display:none}
 #rpMini{width:176px;height:176px;border-radius:50%;border:4px solid #fff;box-shadow:0 6px 20px #0004;cursor:pointer;background:#cfe3c4}
+@media (max-width:1240px),(max-height:600px){#rpMini{width:138px;height:138px}#rpAct{max-width:min(400px,calc(50vw - var(--g) - 172px))}#rpBar{max-width:calc(100vw - 292px)}}
 #rpGps{position:fixed;inset:0;z-index:45;display:none;background:#0b1a30d9;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));gap:14px;align-items:stretch;justify-content:center;color:#fff}
 #rpGps.on{display:flex}#rpGps canvas{flex:0 1 auto;min-width:0;border-radius:20px;background:#cfe3c4;cursor:pointer;touch-action:none}
 #rpGps .co{flex:0 0 270px;display:flex;flex-direction:column;gap:10px;min-height:0}#rpGps h2{margin:0;font-size:26px;font-weight:900}#rpGps .li{overflow:auto;display:grid;gap:7px;align-content:start;flex:1}
 #rpGps button{font:inherit;font-weight:800;font-size:16px;border:0;border-radius:13px;padding:9px 12px;text-align:left;background:#ffffff24;color:#fff;cursor:pointer}#rpGps button.vu{background:#ffd23f;color:#14243d}#rpGps button.f{background:#ffd23f;color:#14243d;text-align:center;font-size:18px}#rpGps button:focus-visible{outline:4px solid #7ab8ff}
 @media (orientation:portrait) and (max-width:820px){#rpGps{flex-direction:column}#rpGps .co{flex:1 1 0}}
-@media (max-height:520px){#rpBou{font-size:15px;padding:3px 12px 3px 3px}#rpBou i{width:36px;height:36px}#rpBou svg{width:25px;height:25px}#rpAct{bottom:84px;font-size:17px;padding:8px 14px}#rpGps .co{flex-basis:210px}#rpGps h2{font-size:19px}}
-.rpt #rpBou span{display:none}.rpt #rpBou.dit span{display:-webkit-box}.rpt #rpBou{max-width:62vw}.rpt #rpAct{font-size:18px;bottom:max(24px,env(safe-area-inset-bottom))}.rpt #rpCoin{display:none}
-.rpt.rpp #rpAct{bottom:210px}
+@media (max-height:520px){#rpBou{font-size:15px;padding:3px 12px 3px 3px}#rpBou i{width:36px;height:36px}#rpBou svg{width:25px;height:25px}#rpAct{bottom:72px;font-size:17px;padding:8px 14px}#rpGps .co{flex-basis:210px}#rpGps h2{font-size:19px}}
+.rpt #rpBou span{display:none}.rpt #rpBou.dit span{display:-webkit-box}.rpt #rpBou{max-width:62vw}.rpt #rpAct{font-size:17px;padding:8px 14px;bottom:max(24px,env(safe-area-inset-bottom));max-width:calc(50vw - var(--g) - 134px)}.rpt #rpCoin{display:none}
+.rpt.rpp #rpAct{bottom:210px;left:50%;right:auto;max-width:92vw;transform:translate(-50%,12px);transform-origin:50% 100%}.rpt.rpp #rpAct.on{transform:translate(-50%,0)}.rpt.rpp #rpAct.on.vu{transform:translate(-50%,0) scale(.85)}
 @media (max-height:520px){.rpt #rpAct{bottom:16px}}
 #rpAide{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:44;width:48px;height:48px;border:3px solid #fff;border-radius:50%;background:#1f78d6;color:#fff;font-size:26px;line-height:1;font-weight:900;padding:0;cursor:pointer;box-shadow:0 4px 14px #0004;display:none}#rpAide.on{display:block}#rpAide:hover{background:#ffd23f;color:#14243d}
 #rpPause{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:#0b1a30b8;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));color:#14243d}#rpPause.on{display:flex}
 #rpPause .c{background:#fffdf7;border-radius:26px;padding:20px 26px;width:min(660px,100%);max-height:100%;overflow:auto;box-shadow:0 26px 70px #0007;touch-action:pan-y;max-width:none}#rpPause h2{margin:0 0 4px;font-size:28px;line-height:1.1;font-weight:900}#rpPause p{margin:0 0 12px;font-size:18px;font-weight:700;line-height:1.35}
 #rpPause dl{display:grid;grid-template-columns:auto 1fr;gap:9px 18px;align-items:center;margin:0 0 16px;font-size:17px;font-weight:700;line-height:1.3}#rpPause dt{white-space:nowrap}#rpPause dt kbd{margin-right:3px}#rpPause dd{margin:0}
-#rpPause .b{display:flex;gap:10px;flex-wrap:wrap}#rpPause .b>*{font:inherit;font-weight:900;font-size:19px;border:0;border-radius:15px;padding:12px 20px;background:#e7edf6;color:#14243d;text-decoration:none;cursor:pointer}#rpPause .b .p{background:#ffd23f;flex:1}
+#rpPause .b{display:flex;gap:10px;flex-wrap:wrap}#rpPause .b>*{font:inherit;font-weight:900;font-size:19px;border:0;border-radius:15px;padding:12px 20px;background:#e7edf6;color:#14243d;text-decoration:none;cursor:pointer}#rpPause .b .p{background:#ffd23f;flex:1 0 auto}#rpPause .b .r{font-size:16px;padding:12px 14px}#rpPause .b .r.non{color:#6b788c;background:#f1f3f7}
 #rpPause .b{position:sticky;bottom:-20px;background:#fffdf7;padding:8px 0 4px}@media (min-width:860px){#rpPause .c{width:min(900px,100%)}#rpPause dl{grid-template-columns:auto 1fr auto 1fr}}
 @media (max-height:520px){#rpPause .c{padding:12px 18px;width:min(820px,100%)}#rpPause h2{font-size:21px}#rpPause p{font-size:15px;margin-bottom:8px}#rpPause dl{grid-template-columns:auto 1fr auto 1fr;gap:6px 12px;font-size:14px;margin-bottom:10px}#rpPause .b>*{font-size:16px;padding:8px 14px}}
 body.rpq #hud{right:76px}body.rpq #coin{right:calc(max(14px,env(safe-area-inset-right)) + 58px)}body.rpq #mnuBtn{right:calc(max(14px,env(safe-area-inset-right)) + 56px)}body.rpq #panel .ph{padding-right:58px}
-@media (max-width:1400px){#rpBar{left:14px;transform:none;max-width:calc(100vw - 350px);justify-content:flex-start}}
 .rpt.rpp #rpBou{top:calc(max(12px,env(safe-area-inset-top)) + 56px);max-width:86vw}
 body.rpx #rpBou,body.rpx #rpAct,body.rpx #rpBar,body.rpx #rpCoin{display:none!important}`;
 const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
@@ -60,6 +65,17 @@ let manette = false; const main = () => { if (players.some((p) => p.usingPad)) m
 addEventListener('keydown', () => { manette = false; });
 export const touche = (id, perso) => { const t = { ...TOUCHES[id], ...perso }, v = t[main()]; return typeof v === 'function' ? v() : v; };
 
+// ---------- airs : la musique, l’ambiance et le bruit des pas de chaque endroit ----------
+const COURSES = [[/descente|luge/, ['course', 'vent', 'neige']], [/4x4/, ['course', 'vent oiseaux', 'herbe']], [/vedette/, ['course', 'mer mouettes', 'bois']], [/boules|tamponneuses/, ['chantier', 'vent', 'neige']], [/russes/, ['course', 'vent', 'metal']], [/roue/, ['nuit', 'grillons vent', 'metal']], [/parapente/, ['jardin', 'vent', 'herbe']], [/grotte/, ['mer', 'gouttes', 'pierre']], [/îles du ciel/, ['ville', 'vent oiseaux', 'herbe']], [/singes/, ['foret', 'mer oiseaux', 'bois']], [/parcours|traversée/, ['foret', 'oiseaux vent', 'bois']], [/./, ['course', 'oiseaux', 'pierre']]];
+function air(titre) {
+  const p = location.pathname, b = document.body.classList, jeu = b.contains('course');
+  if (jeu) return COURSES.find((q) => q[0].test((titre || ' ').toLowerCase()))[1];
+  if (/vacances/.test(p)) return ['village', 'oiseaux vent', 'pierre']; if (/jeu95/.test(p)) return ['balade', 'oiseaux ville', 'pierre']; if (/demo/.test(p)) return ['jardin', 'oiseaux ruisseau', 'herbe'];
+  if (/bureau/.test(p)) return ['bureau', '', 'bois']; if (/campus/.test(p)) return ['bureau', 'oiseaux ville', 'pierre']; if (/eiffel/.test(p)) return b.contains('chantier') ? ['chantier', 'oiseaux ville', 'metal'] : ['balade', 'oiseaux ville', 'pierre'];
+  if (/cite/.test(p)) return { forest: ['foret', 'oiseaux ruisseau', 'herbe'], ocean: ['mer', 'bulles profond', 'sable'] }[window.__duck?.world] || ['ville', 'oiseaux ville', 'pierre'];
+  return ['ville', 'oiseaux', 'pierre'];
+}
+
 // ---------- « ? » en haut à droite, le même dans tous les jeux : pause, touches et explications ----------
 const LONG = { avancer: 'avancer, reculer', tourner: 'tourner (la vue tourne avec toi)', regarder: 'glisser pour regarder autour', sauter: 'sauter, pour monter ou passer un obstacle', agir: 'agir : parler, entrer, ramasser', courir: 'courir', carte: 'ouvrir le GPS et choisir où aller', plein: 'plein écran', aide: 'ouvrir ou fermer cette aide' };
 const DEFI = () => (main() === 'd' ? [['☝️', 'glisse ou touche directement dans l’image'], ['🗣', 'écouter la consigne'], ['✕', 'partir du défi']] : main() === 'm' ? [['<kbd>stick</kbd>', 'choisir, déplacer, régler'], ['<kbd class="a">A</kbd>', 'agir, valider'], ['<kbd>B</kbd>', 'partir du défi']] : [['🖱️', 'viser, glisser, cliquer dans l’image'], [clav('↑', '↓', '←', '→'), 'choisir, déplacer, régler'], [clav('E', 'Espace'), 'agir, valider'], [clav('Échap'), 'partir du défi']]);
@@ -68,18 +84,22 @@ const DEFI = () => (main() === 'd' ? [['☝️', 'glisse ou touche directement d
 // Dans la boucle du jeu, avant tout le reste : if (A.pause(dt)) return;
 export function pointAide(o = {}) {
   if (!document.getElementById('rpCss')) { const c = document.createElement('style'); c.id = 'rpCss'; c.textContent = CSS; document.head.append(c); }
-  const body = document.body, bt = el('<button id="rpAide" class="rp" title="Pause et commandes (H)" aria-label="Pause et commandes">?</button>'), P = el('<div id="rpPause" class="rp" role="dialog" aria-label="Pause"><div class="c scroll"></div></div>'); body.append(bt, P); body.classList.add('rpq');
+  const body = document.body, bt = el('<button id="rpAide" class="rp" title="Pause et commandes (H)" aria-label="Pause et commandes">?<u>H</u></button>'), P = el('<div id="rpPause" class="rp" role="dialog" aria-label="Pause"><div class="c scroll"></div></div>'); body.append(bt, P); body.classList.add('rpq');
+  const regle = (e, t, n) => `<button class="r${settings[e] ? '' : ' non'}" data-r="${e}" aria-pressed="${!!settings[e]}">${settings[e] ? t : '🔇'} ${n} : ${settings[e] ? 'oui' : 'non'}</button>`, reglages = () => regle('musique', '🎵', 'Musique') + regle('sound', '🔊', 'Son');
+  let tAir = 0; const joueAir = (dt) => { if ((tAir -= dt) > 0) return; tAir = 0.5; let m = null; try { m = (typeof o.humeur === 'function' ? o.humeur() : o.humeur) || air(typeof o.titre === 'function' ? o.titre() : o.titre); } catch (e) { /* le jeu n’est pas encore prêt */ } if (!m) return; m = [].concat(m); musique(m[0], { auto: true }); ambiance(m[1] || '', { auto: true }); if (m[2]) vie.sol = m[2]; reglePause(en, !visible || document.querySelector('#panel.show') ? 0.55 : 1); reveilAuto(); };
   let en = false, visible = false; const montre = () => o.montre?.() ?? true;
   function aide(v = !en) {
-    if (v === en || (v && !montre())) return; en = v; P.classList.toggle('on', v); o.pause?.(v); if (!v) return; stopSay();
+    if (v === en || (v && !montre())) return; en = v; tAir = 0; joueAir(0); P.classList.toggle('on', v); o.pause?.(v); if (!v) return; stopSay();
     const defi = document.querySelector('#panel.show'); // pendant un défi : sa consigne et ses commandes
     const titre = typeof o.titre === 'function' ? o.titre() : o.titre, ids = (o.touches || []).filter((i) => touche(i, o.perso?.[i])), L = defi ? DEFI() : typeof o.lignes === 'function' ? o.lignes(ids) : [...ids.map((i) => [touche(i, o.perso?.[i]), o.perso?.[i]?.long || o.perso?.[i]?.nom || LONG[i]]), ...(o.lignes || []), ...(o.plus?.() || [])], but = defi ? defi.querySelector('#pgoal')?.innerHTML : o.but?.();
-    P.firstChild.innerHTML = `<h2>⏸ Pause${titre ? ` · ${titre}` : ''}</h2>${but ? `<p>${but}</p>` : ''}<dl>${L.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><div class="b"><button class="p">▶ Continuer</button><a href="${o.retour || '../'}">🧭 Carrefour des jeux</a></div>`;
-    P.querySelector('.p').onclick = () => aide(false); P.querySelector('.p').focus({ preventScroll: true });
+    P.firstChild.innerHTML = `<h2>⏸ Pause${titre ? ` · ${titre}` : ''}</h2>${but ? `<p>${but}</p>` : ''}<dl>${L.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><div class="b"><button class="p">▶ Continuer</button><span class="rg" style="display:contents">${reglages()}</span><a href="${o.retour || '../'}">🧭 Carrefour des jeux</a></div>`;
+    P.querySelector('.p').onclick = () => aide(false);
+    P.querySelector('.rg').onclick = (e) => { const r = e.target.closest('[data-r]')?.dataset.r; if (!r) return; const b = r === 'sound' && (document.getElementById('btnSound') || document.getElementById('btnSon')); if (b) b.click(); else { settings[r] = !settings[r]; saveSettings(); } if (r === 'musique' && settings.musique && !settings.sound) { settings.sound = true; saveSettings(); } P.querySelector('.rg').innerHTML = reglages(); P.querySelector(`[data-r="${r}"]`).focus({ preventScroll: true }); sfx.open(); }; P.querySelector('.p').focus({ preventScroll: true });
   }
   for (const n of ['pointerdown', 'pointerup', 'click']) { bt.addEventListener(n, (e) => e.stopPropagation()); P.addEventListener(n, (e) => e.stopPropagation()); } bt.addEventListener('click', () => { bt.blur(); aide(); }); P.addEventListener('click', (e) => { if (e.target === P) aide(false); });
   addEventListener('keydown', (e) => { if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '') && document.activeElement.type !== 'range') return; if (e.code === 'KeyH' && !e.repeat) { aide(); e.stopImmediatePropagation(); } else if (en) { if (e.code === 'Escape' && !e.repeat) aide(false); if (!['Enter', 'NumpadEnter', 'Space', 'Tab'].includes(e.code)) e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   return { aide, get enPause() { return en; }, get vu() { return visible; }, pause(dt) {
+    joueAir(dt);
     const v = montre(); if (v !== visible) { visible = v; bt.classList.toggle('on', v); }
     if (!en) { if (v && players.some((p) => p.usingPad && p.pressed.help)) aide(true); return en; }
     pollInput(dt); if (players.some((p) => p.usingPad && (p.pressed.confirm || p.pressed.back || p.pressed.help))) { aide(false); for (const p of players) p.pressed = {}; } return true;
@@ -136,7 +156,7 @@ export function photoCiel(THREE, r, scene, [x0, z0, x1, z1], { haut = 200, taill
 export function repere({ THREE, scene, camera, k = 1, sol = () => 0, libre = null, pas = 2 * k, touches = ['avancer', 'tourner', 'sauter', 'agir', 'carte', 'plein'], perso = {}, gps = null, metre = 1, surGps = null, aide = {} }) {
   if (!document.getElementById('rpCss')) { const c = document.createElement('style'); c.id = 'rpCss'; c.textContent = CSS; document.head.append(c); }
   const body = document.body; body.classList.toggle('rpt', IS_TOUCH); preparePlein();
-  const bou = el('<button id="rpBou" class="rp" title="Ouvrir le GPS (G)"><i><svg viewBox="0 0 32 32"><path d="M16 2 28 28 16 21.5 4 28Z" fill="#14243d"/></svg></i><span></span><em></em></button>'), act = el('<button id="rpAct" class="rp"></button>'), bar = el('<div id="rpBar" class="rp"></div>'), coin = el('<div id="rpCoin" class="rp"><button id="rpT" title="Afficher ou cacher les touches">⌨</button><button id="rpF" title="Plein écran (F)">⛶</button></div>');
+  const bou = el('<button id="rpBou" class="rp" title="Ouvrir le GPS (G)"><i><svg viewBox="0 0 32 32"><path d="M16 2 28 28 16 21.5 4 28Z" fill="#14243d"/></svg></i><span></span><em></em></button>'), act = el('<button id="rpAct" class="rp"></button>'), bar = el('<div id="rpBar" class="rp"></div>'), coin = el('<div id="rpCoin" class="rp"><button id="rpT" title="Afficher ou cacher les touches" aria-label="Touches">⌨</button><button id="rpF" title="Plein écran (F)" aria-label="Plein écran">⛶<u>F</u></button></div>');
   body.append(bou, act, bar, coin); const fl = bou.querySelector('svg'), nom = bou.querySelector('span'), met = bou.querySelector('em');
   const suivre = [['<b style="display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ffd23f"><svg viewBox="0 0 32 32" width="24"><path d="M16 2 28 28 16 21.5 4 28Z" fill="#14243d"/></svg></b>', 'la boussole, en haut : si la flèche pointe vers le haut, c’est tout droit'], ['<b style="color:#e0a800;font-size:22px;letter-spacing:-6px">❯❯❯</b>', 'les flèches au sol mènent au but']];
   const A = pointAide({ get touches() { return IS_TOUCH ? touches.filter((i) => i !== 'aide' && i !== 'plein') : touches; }, get perso() { return perso; }, but: () => (but ? `${but.ic || ''} ${but.nom}` : ''), ...aide, lignes: typeof aide.lignes === 'function' ? aide.lignes : [...(aide.lignes || []), ...suivre] });
@@ -175,29 +195,45 @@ export function repere({ THREE, scene, camera, k = 1, sol = () => 0, libre = nul
   const prend = () => { if (gps && !fond) { try { fond = gps.fond(); } catch (e) { console.warn('GPS', e); } } };
   if (gps && !IS_TOUCH) { mini = el('<canvas id="rpMini" width="352" height="352" title="GPS (G)"></canvas>'); coin.append(mini); mini.addEventListener('pointerdown', (e) => e.stopPropagation()); mini.addEventListener('click', () => carte(true)); }
   // ---------- boutons et barre des touches ----------
-  let barre = true; try { barre = localStorage.getItem('keybar_off') !== '1'; } catch (e) { /* rien */ } let mainAv = ''; const ditBarre = () => { const m = main(); if (m === mainAv) return; mainAv = m; cleA = null; bar.innerHTML = touches.map((id) => (touche(id, perso[id]) ? `<span data-t="${id}">${touche(id, perso[id])} ${perso[id]?.nom || NOMS[id]}</span>` : '')).join(''); };
-  const montreBarre = (v) => { barre = v; coin.querySelector('#rpT').classList.toggle('on', v); try { localStorage.setItem('keybar_off', v ? '0' : '1'); } catch (e) { /* rien */ } };
-  clic(coin.querySelector('#rpT'), () => montreBarre(!barre)); clic(coin.querySelector('#rpF'), pleinEcran); clic(bou, () => { if (gps || surGps) carte(true); else dit = 4; }); clic(act, () => quoi?.fait?.()); if (!peutPlein) coin.querySelector('#rpF').remove(); coin.querySelector('#rpT').classList.toggle('on', barre);
+  // elle s’affiche quand les touches changent, puis se range : tout de suite si l’enfant les connaît déjà, sinon après qu’il les a essayées
+  let barre = true, plie = false, epingle = false, tB = 0, tU = -1, signe = ''; try { barre = localStorage.getItem('keybar_off') !== '1'; } catch (e) { /* rien */ }
+  const vues = (() => { try { return new Set(JSON.parse(localStorage.getItem('keybar_vues') || '[]')); } catch (e) { return new Set(); } })(); let mainAv = '';
+  const bT = coin.querySelector('#rpT'), montree = () => barre && !plie, ditBarre = () => { const m = main(); if (m === mainAv) return; mainAv = m; cleA = null; bar.innerHTML = touches.map((id) => (id !== 'plein' && id !== 'aide' && touche(id, perso[id]) ? `<span data-t="${id}">${touche(id, perso[id])} ${perso[id]?.nom || NOMS[id]}</span>` : '')).join(''); const s = bar.textContent; if (s !== signe) { signe = s; plie = false; tB = 0; tU = -1; bT.classList.toggle('on', montree()); } };
+  const range = (dt) => { if (plie || epingle || !barre) return; tB += dt; if (tU >= 0) tU += dt; if (vues.has(signe) ? tB > 6 : (tB > 9 && tU > 4) || tB > 45) { plie = true; bT.classList.remove('on'); vues.add(signe); try { localStorage.setItem('keybar_vues', JSON.stringify([...vues].slice(-40))); } catch (e) { /* rien */ } } };
+  const montreBarre = (v) => { barre = v; plie = false; epingle = v; bT.classList.toggle('on', v); try { localStorage.setItem('keybar_off', v ? '0' : '1'); } catch (e) { /* rien */ } };
+  addEventListener('keydown', (e) => { if (tU < 0 && joue && !['KeyH', 'KeyF', 'KeyG', 'Tab', 'Escape', 'F11'].includes(e.code)) tU = 0; }); addEventListener('pointerdown', () => { if (tU < 0 && joue) tU = 0; });
+  clic(coin.querySelector('#rpT'), () => montreBarre(!montree())); clic(coin.querySelector('#rpF'), pleinEcran); clic(bou, () => { if (gps || surGps) carte(true); else dit = 4; }); clic(act, () => quoi?.fait?.()); if (!peutPlein) coin.querySelector('#rpF').remove(); bT.classList.toggle('on', barre);
+  // la boussole prend la place libre entre les boutons du haut, sans jamais les toucher
+  let tC = 0; const cale = () => {
+    if (IS_TOUCH && body.classList.contains('rpp')) { bou.style.cssText = ''; return; } const W = innerWidth, bas = 74; let g = 8, d = W - 8;
+    for (const e of document.querySelectorAll('#hud>*,#coin>*,#mnuBtn,#rpAide,#score')) { if (e.classList.contains('spacer')) continue; const r = e.getBoundingClientRect(); if (!r.width || !r.height || r.top > bas || r.bottom < 0) continue; if ((r.left + r.right) / 2 < W / 2) g = Math.max(g, r.right + 10); else d = Math.min(d, r.left - 10); }
+    const l = Math.min(d - g, W < 1200 ? 400 : 460), m = l >= 210, w = m ? Math.min(l, bou.offsetWidth || l) : 0, x = m ? Math.max(g + w / 2, Math.min(d - w / 2, W / 2)) : W / 2; const st = [Math.round(x) + 'px', m ? Math.floor(l) + 'px' : '', m ? '' : bas + 'px'];
+    if (bou.style.left !== st[0]) bou.style.left = st[0]; if (bou.style.maxWidth !== st[1]) bou.style.maxWidth = st[1]; if (bou.style.top !== st[2]) bou.style.top = st[2];
+  }; addEventListener('resize', () => { tC = 0; });
+  // la bulle se met à droite du caneton, ou à gauche s’il est justement là
+  const p3 = new THREE.Vector3(); let tV = 0, vuA = 0;
+  const cote = (dt) => { if (!quoi) return; vuA += dt; if (vuA > 2.8) act.classList.add('vu'); if ((tV -= dt) > 0) return; tV = 0.25; if (IS_TOUCH && innerHeight > innerWidth) return; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [a, h] of [[-1, 0], [1, 0], [-1, 3.6], [1, 3.6]]) { p3.set(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(a * 1.1 * k); p3.x += de.x; p3.y += de.y + h * k; p3.z += de.z; p3.project(camera); if (p3.z > 1) return; const x = (p3.x + 1) / 2 * innerWidth, y = (1 - p3.y) / 2 * innerHeight; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const w = act.offsetWidth, h = act.offsetHeight, m = parseFloat(getComputedStyle(act).getPropertyValue('--g')) || Math.max(92, Math.min(200, innerWidth * 0.1)), y = innerHeight - parseFloat(getComputedStyle(act).bottom), touche1 = (a, b) => a < x1 + 8 && b > x0 - 8 && y > y0 && y - h < y1, D = touche1(innerWidth / 2 + m, innerWidth / 2 + m + w), G = touche1(innerWidth / 2 - m - w, innerWidth / 2 - m), g = act.classList.contains('gauche'); if (!g && D && !G) act.classList.add('gauche'); else if (g && !D && (G || vuA < 0.3)) act.classList.remove('gauche'); };
   addEventListener('keydown', (e) => { if (e.repeat || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) return; if (e.code === 'KeyF') pleinEcran(); else if (e.code === 'KeyG') carte(); else if (e.code === 'Escape' && ouvert) { carte(false); e.stopPropagation(); } }, true);
 
   return {
     aide: A.aide, pause: A.pause, get enPause() { return A.enPause; },
     barre(ids, p) { touches = ids; perso = { ...perso, ...p }; mainAv = ''; ditBarre(); },
     carte, voir(v) { trace.visible = bord.visible = v; if (!v) balise.visible = false; }, get ouvert() { return ouvert; }, get route() { return route; }, get but() { return but; }, get cap() { return fl.style.transform; }, trace, balise, oublie() { CH?.oublie(); route = null; }, refait() { fond = null; }, chemin: CH,
-    action(a) { quoi = a; const c = a ? (a.touche || 'agir') + a.txt : ''; if (c === cleA) return; cleA = c; act.classList.toggle('on', !!a); if (a) act.innerHTML = `${a.touche === null ? '' : touche(a.touche || 'agir', perso[a.touche || 'agir'])}<span>${a.txt}</span>`; },
+    action(a) { quoi = a; const c = a ? (a.touche || 'agir') + a.txt : ''; if (c === cleA) return; cleA = c; act.classList.toggle('on', !!a); vuA = tV = 0; act.classList.remove('vu'); act.classList.toggle('info', !!a && !a.fait); if (a) act.innerHTML = `${a.touche === null ? '' : touche(a.touche || 'agir', perso[a.touche || 'agir'])}<span>${a.txt}</span>`; },
     // faire : ce qu’il faut apprendre s’efface de la barre une fois essayé
     sait(id) { bar.querySelector(`[data-t="${id}"]`)?.classList.add('fait'); },
     maj(dt, o) {
-      t += dt; joue = o.joue !== false; de = o.de; cap = o.cap ?? cap; body.classList.toggle('rpx', !joue); body.classList.toggle('rpp', innerHeight > innerWidth); ditBarre(); bar.classList.toggle('on', barre && !IS_TOUCH);
-      if (choisi && dist2([de.x, de.z], [choisi.x, choisi.z]) < 5 * k) choisi = null; const av0 = but; but = choisi || o.but || null; if (but && av0 !== but && (!av0 || dist2([av0.x, av0.z], [but.x, but.z]) > pas)) tR = -1; if (!but || !joue) { trace.count = bord.count = 0; balise.visible = false; bou.classList.remove('on'); route = null; if (mini && joue && (tG -= dt) < 0) { tG = 0.2; prend(); Lc = gps.lieux?.() || []; pose(mini.getContext('2d'), null, de.x, de.z, 352 / vueM, 352, 352); } return; }
+      t += dt; joue = o.joue !== false; de = o.de; cap = o.cap ?? cap; body.classList.toggle('rpx', !joue); body.classList.toggle('rpp', innerHeight > innerWidth); body.classList.toggle('rpn', !mini); ditBarre(); if (joue) { range(dt); cote(dt); if ((tC -= dt) < 0) { tC = 0.7; cale(); } } bar.classList.toggle('on', barre && !IS_TOUCH); bar.classList.toggle('plie', plie);
+      if (choisi && dist2([de.x, de.z], [choisi.x, choisi.z]) < 5 * k) choisi = null; const av0 = but; but = choisi || o.but || null; if (!but || !joue) vie.but = null; if (but && av0 !== but && (!av0 || dist2([av0.x, av0.z], [but.x, but.z]) > pas)) tR = -1; if (!but || !joue) { trace.count = bord.count = 0; balise.visible = false; bou.classList.remove('on'); route = null; if (mini && joue && (tG -= dt) < 0) { tG = 0.2; prend(); Lc = gps.lieux?.() || []; pose(mini.getContext('2d'), null, de.x, de.z, 352 / vueM, 352, 352); } return; }
       const via = typeof o.via === 'function' ? o.via(but) : choisi ? null : o.via, R = via ? (route = [[de.x, de.z], ...(Array.isArray(via) ? via : [via]).map((p) => (Array.isArray(p) ? p : [p.x, p.z])), [but.x, but.z]]) : suis(dt, but), L = long(R), la = dist2([de.x, de.z], [but.x, but.z]) < (but.r || 4.6) * k;
       let q = 0; if (!la && !o.yeux) { // des chevrons qui avancent vers le but
         const e = 3.1 * k; let s = e * (0.9 + (t * 1.6) % 1), i = 1, fait = 0; while (q < N && i < R.length) { const a = R[i - 1], b = R[i], l = dist2(a, b); if (fait + l < s) { fait += l; i++; continue; } const f = (s - fait) / l, x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f; if (s > L - 2 * k) break; O.position.set(x, Math.max(sol(x, z), i === 1 && s < e * 2 ? de.y : -1e9) + 0.4 * k, z); O.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); O.scale.setScalar(k * 0.8 * Math.min(1, q + 0.4 + (t * 1.6) % 1)); O.updateMatrix(); trace.setMatrixAt(q++, O.matrix); s += e; }
       } trace.count = bord.count = q; trace.instanceMatrix.needsUpdate = true;
       balise.visible = !o.yeux; const by = but.y ?? sol(but.x, but.z); balise.position.set(but.x, by, but.z); cone.position.y = 7.4 + Math.sin(t * 3) * 0.4; cone.rotation.y = t * 1.5; rond.position.y = 0.2; rond.scale.setScalar(1 + Math.sin(t * 4) * 0.06);
       // la boussole : pointe en haut = droit devant
-      let g = 1; while (g < R.length - 1 && dist2(R[0], R[g]) < 1.5 * k) g++; camera.getWorldDirection(av); const ang = Math.atan2(av.x, av.z) - Math.atan2(R[g][0] - de.x, R[g][1] - de.z); fl.style.transform = `rotate(${ang}rad)`; bou.classList.add('on'); bou.classList.toggle('la', la);
-      const c = `${but.ic || ''} ${but.nom}`; if (c !== cle) { cle = c; nom.innerHTML = c; dit = 5; } dit -= dt; bou.classList.toggle('dit', dit > 0); const m = la ? 'ici !' : Math.max(1, Math.round(L * metre)) + ' m'; if (met.textContent !== m) met.textContent = m;
+      let g = 1; while (g < R.length - 1 && dist2(R[0], R[g]) < 1.5 * k) g++; vie.but = { x: R[g][0], z: R[g][1] }; camera.getWorldDirection(av); const ang = Math.atan2(av.x, av.z) - Math.atan2(R[g][0] - de.x, R[g][1] - de.z); fl.style.transform = `rotate(${ang}rad)`; bou.classList.add('on'); bou.classList.toggle('la', la);
+      const c = `${but.ic || ''} ${but.nom}`; if (c !== cle) { cle = c; nom.innerHTML = c; dit = 5; tC = 0; } dit -= dt; bou.classList.toggle('dit', dit > 0); const m = la ? 'ici !' : Math.max(1, Math.round(L * metre)) + ' m'; if (met.textContent !== m) met.textContent = m;
       if ((tG -= dt) < 0) { tG = ouvert ? 0.05 : 0.12; if (ouvert) dessineGrand(); else if (mini) { prend(); Lc = gps.lieux?.() || []; pose(mini.getContext('2d'), R, de.x, de.z, 352 / vueM, 352, 352); } }
     },
   };
