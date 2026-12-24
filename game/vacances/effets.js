@@ -67,6 +67,12 @@ export class Trace {
   maj(dt) { const L = this.L, n = L.length; if (n < 2) { this.o.visible = false; return; } this.o.visible = true; for (let i = 0; i < n; i++) { const q = L[i]; q.t += dt; const w = this.w + this.ouvre * q.t, f = q.a * this.a * (1 - i / this.n) * (this.ouvre ? Math.exp(-q.t * 0.8) : 1); this.p.setXYZ(i * 2, q.x + q.nx * w, q.y, q.z + q.nz * w); this.p.setXYZ(i * 2 + 1, q.x - q.nx * w, q.y, q.z - q.nz * w); this.al.setX(i * 2, f); this.al.setX(i * 2 + 1, f); } this.p.needsUpdate = this.al.needsUpdate = true; this.g.setDrawRange(0, (n - 1) * 6); }
 }
 
+// ---------- halos de lumière : un seul dessin pour tous ----------
+let halo = null; const texHalo = () => { if (halo) return halo; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), d = g.createRadialGradient(32, 32, 0, 32, 32, 32); d.addColorStop(0, 'rgba(255,255,255,1)'); d.addColorStop(0.1, 'rgba(255,255,255,.8)'); d.addColorStop(0.35, 'rgba(255,255,255,.2)'); d.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = d; g.fillRect(0, 0, 64, 64); return halo = new THREE.CanvasTexture(c); };
+export const lueurs = (gr, L, s = 15, a = 0.5) => { const g = new THREE.BufferGeometry(), c = new THREE.Color(); g.setAttribute('position', new THREE.Float32BufferAttribute(L.flatMap((q) => [q.x, q.y, q.z]), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(L.flatMap((q) => c.set(q.c).toArray()), 3)); const p = new THREE.Points(g, new THREE.PointsMaterial({ map: texHalo(), size: s, vertexColors: true, transparent: true, opacity: a, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false })); p.renderOrder = 7; p.frustumCulled = false; gr.add(p); return p; };
+// lanternes sur piquets : deux dessins (les piquets, les lumières). L : { x, y (sol), z, c }
+export function lanternes(gr, L, { h = 3.2, s = 7, a = 0.85 } = {}) { const q = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.13, h, 5).translate(0, h / 2, 0), new THREE.MeshStandardMaterial({ color: 0x3a3f4c, roughness: 0.7 }), L.length), m = new THREE.Matrix4(); L.forEach((o, i) => q.setMatrixAt(i, m.makeTranslation(o.x, o.y - 0.2, o.z))); q.computeBoundingSphere(); gr.add(q); return lueurs(gr, L.map((o) => ({ ...o, y: o.y + h })), s, a); }
+
 // ---------- étoiles à ramasser ----------
 export class Etoiles {
   constructor(scene, max = 64) { const o = pieces('etoile')[0]; this.base = o.matrix; this.im = new THREE.InstancedMesh(o.geo, material('etoile'), max); this.im.frustumCulled = false; this.im.castShadow = true; this.im.count = 0; scene.add(this.im); this.L = []; this.max = max; this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.s = new V3(); this.e = new THREE.Euler(); this.t = 0; }
@@ -93,4 +99,6 @@ export function son(v = 0, m = 0, reg = 0) { // force du vent, volume du moteur,
   if (!ac || !vent) return; const t = ac.currentTime, k = settings.sound && !document.hidden ? 1 : 0; vent.g.gain.setTargetAtTime(v * 0.22 * k, t, 0.1); vent.f.frequency.setTargetAtTime(300 + v * 900, t, 0.1);
   mot.g.gain.setTargetAtTime(m * 0.07 * k, t, 0.08); mot.o.frequency.setTargetAtTime(42 + reg * 95, t, 0.06); mot.o2.frequency.setTargetAtTime(21 + reg * 47, t, 0.06); mot.f.frequency.setTargetAtTime(200 + reg * 520, t, 0.08);
 }
+// une étoile = une note ; chaque étoile de la série fait monter la gamme
+export function note(n = 1) { if (!ac || !settings.sound) return; const G = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24], f = 523.25 * 2 ** (G[Math.min(G.length - 1, n - 1)] / 12), t = ac.currentTime; for (const [k, v] of [[1, 0.13], [2, 0.045]]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f * k; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.24); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.26); } }
 void place; void mix;
