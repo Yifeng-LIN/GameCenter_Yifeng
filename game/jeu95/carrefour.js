@@ -7,11 +7,13 @@ import { U } from '../js/gfx/shared.js';
 import { sfx } from '../js/audio.js';
 import { peinture } from './monde.js';
 import { chargeVol, AXE } from './vol.js';
+import { placeAvion, hangar, tourAvion } from './avion.js';
 
 const V3 = THREE.Vector3, v = new V3(), w = new V3(), PI = Math.PI, monteT = (k) => k * k * (3 - 2 * k);
 const BRUME = { vie: 0.6, taille: 0.5, croit: 1.6, g: -0.5, c: [1, 1, 1], a: 0.4 }, FEU = { vie: 0.5, taille: 1.3, croit: 1.4, g: 2, c: [1, 0.55, 0.12], a: 0.9 }, BULLE = { vie: 1.4, taille: 0.35, croit: 0.5, g: -7, c: [0.85, 0.97, 1], a: 0.75 };
 // jeu où l’on arrive, image de l’affiche
 export const DEPARTS = {
+  avion: { ic: '✈️', nom: 'L’Avion : La Fête des lanternes, en Chine', jeu: 'La Fête des lanternes', url: '../huizhou/?avion', img: 'huizhou' },
   drone: { ic: '🚁', nom: 'Le Drone : Le Campus de l’énergie', jeu: 'Le Campus de l’énergie', url: '../campus/', img: 'campus' },
   dirigeable: { ic: '🗼', nom: 'Le Dirigeable : la tour Eiffel', jeu: 'Construis la tour Eiffel', url: '../eiffel/', img: 'eiffel', attend: true },
   ballon: { ic: '🎈', nom: 'La Montgolfière : La Base de Vacances', jeu: 'La Base de Vacances', url: '../vacances/', img: 'vacances' },
@@ -26,6 +28,7 @@ const lis = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}') ||
 function progres(url) {
   const m = lis('duckcity.mondes'), monde = (k, t) => (m[k] ? `⭐ ${m[k]} / ${t}` : ''), n = /world=(\w+)/.exec(url)?.[1]; if (n) return monde(n, { city: 19, ocean: 20, forest: 20 }[n]);
   if (/vacances\/$/.test(url)) { const k = Object.values(lis('vacances.save').med || {}).length; return k ? `🏅 ${k} / 13` : ''; }
+  if (/huizhou/.test(url)) { const k = Object.values(lis('huizhou.save').niv || {}).flat().filter(Boolean).length; return k ? `🏅 ${k} / 12` : ''; }
   if (/eiffel/.test(url)) { const k = (lis('eiffel.save').notes || []).filter(Boolean).length; return k ? `🔬 ${k} / 10` : ''; }
   if (/demo/.test(url)) { const o = lis('duckcity.potager'); return o.max ? `⭐ ${o.max} / ${o.total}` : ''; }
   if (/campus/.test(url)) { const o = lis('campus.save'), k = Math.max(0, ...[0, 1, 2].map((i) => lis('duckcity.bureau-' + i).max || 0)); return k ? `🧮 ${Math.min(8, k)} / 8` : o.max ? `⭐ ${o.max} / ${o.total}` : ''; } return '';
@@ -43,11 +46,12 @@ export function carrefour(J, { sauve, garde, pose, monture, part, carte }, P) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 4.5), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.22 })); m.userData.seul = true; return m;
   };
   const vernis = { drone: 0xe5383b, sousmarin: 0xffc21a, jeep: 0x3f9b4f, tracteur: 0xd2342c, fusee: 0xf3f4f6 }, hel = [];
+  if (!P.places.avion) P.places.avion = placeAvion(W, P);
   for (const id in P.places) {
     const s = P.places[id], [x, z, ry] = s.p, d = DEPARTS[id]; let y = -1e9; for (let i = 0; i < 9; i++) y = Math.max(y, W.y(x + Math.sin(i) * (i ? Math.min(6, s.r) : 0), z + Math.cos(i) * (i ? Math.min(6, s.r) : 0)));
     const q = N[id] = { x, y, z, ry, id, d }; let haut = 0.42; const mats = vernis[id] ? { carros: peinture(vernis[id]) } : {};
-    if (id === 'fusee') { place('rampe95', gros, x, y - 0.1, z, { ry }); haut = 0.1; } else if (id === 'sousmarin') { place('bassin', gros, x, y - 0.1, z, { ry }); haut = 1.05; } else if (id === 'jeep' || id === 'tracteur') haut = 0; else place('aire', gros, x, y - 0.1, z, { ry });
-    q.g = place({ drone: 'drone95', dirigeable: 'dirigeable', ballon: 'ballon95', fusee: 'fusee95', sousmarin: 'sousmarin', jeep: 'jeep', tracteur: 'tracteur95' }[id], gros, x, y + haut, z, { ry, s: { dirigeable: 1, jeep: 0.92, tracteur: 0.95, drone: 0.95, fusee: 0.95 }[id] || 1, mats }); q.g.rotation.order = 'YXZ'; q.haut = y + haut;
+    if (id === 'fusee') { place('rampe95', gros, x, y - 0.1, z, { ry }); haut = 0.1; } else if (id === 'sousmarin') { place('bassin', gros, x, y - 0.1, z, { ry }); haut = 1.05; } else if (id === 'jeep' || id === 'tracteur' || id === 'avion') haut = id === 'avion' ? 0.02 : 0; else place('aire', gros, x, y - 0.1, z, { ry });
+    q.g = id === 'avion' ? hangar({ gros, W, s }) : place({ drone: 'drone95', dirigeable: 'dirigeable', ballon: 'ballon95', fusee: 'fusee95', sousmarin: 'sousmarin', jeep: 'jeep', tracteur: 'tracteur95' }[id], gros, x, y + haut, z, { ry, s: { dirigeable: 1, jeep: 0.92, tracteur: 0.95, drone: 0.95, fusee: 0.95 }[id] || 1, mats }); q.g.rotation.order = 'YXZ'; q.haut = y + haut; if (id === 'avion') { q.haut = W.y(x, z) + haut; q.g.position.set(x, q.haut, z); q.g.rotation.y = ry; }
     if (id === 'drone') q.hel = [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([i, j]) => place('helice95', q.g, i * 3.6, 3.12, j * 3.2)); if (q.hel) hel.push(...q.hel);
     if (id === 'jeep') q.roues = [[-1.72, 2.15], [1.72, 2.15], [-1.72, -2.15], [1.72, -2.15]].map(([i, j]) => { const o = place('roue4', q.g, i, 1.02, j); o.rotation.order = 'YXZ'; o.r = 1.02; o.av = j > 0; return o; });
     if (id === 'tracteur') q.roues = [['rouetg', -1.95, 1.75, -1.3], ['rouetg', 1.95, 1.75, -1.3], ['rouetp', -1.35, 1.05, 2.3], ['rouetp', 1.35, 1.05, 2.3]].map(([n, i, h, j]) => { const o = place(n, q.g, i, h, j); o.rotation.order = 'YXZ'; o.r = h; o.av = j > 0; return o; });
@@ -179,6 +183,7 @@ export function carrefour(J, { sauve, garde, pose, monture, part, carte }, P) {
         J.camera.suit(v.set(S.x + e.x, S.y, S.z + e.z), e.yaw, { dist: 9.5, haut: 4.4, regard: 2.4, avant: 3, fov: 58, vite: 5 }, dt); son(); if (Math.abs(e.x) < 2.9 && e.z < -S.p + 3.2 && e.no <= 0) { e.no = 1.5; e.z = -S.p + 5; e.v = 0; sfx.open(); carte('etude'); }
       } },
   };
+  TOURS.avion = (() => { const T2 = tourAvion({ J, W, E, piste: P.places.avion.piste || 30, O: { chemin, assis, moments, arrive, poussiere, son, va, lat, touche: (...k) => touche(...k), bravo: () => { sfx.win(); B.quack(); } } }); return { debut: (q) => T2.debut(q, e), maj: T2.maj }; })();
   const ETAPES = [[0.09, 'Tu quittes la ville !'], [0.36, 'Là-bas, des collines et leurs bois.'], [0.68, 'Regarde, la Seine !'], [0.86, 'À l’horizon, les tours de la Défense.'], [0.95, 'Le bureau est là. On se pose !']];
   // devant le bureau : une vraie piste ronde, ses lampes et le panneau du jeu
   function pisteBureau(V) {
@@ -232,7 +237,7 @@ export function carrefour(J, { sauve, garde, pose, monture, part, carte }, P) {
     A, N, lieux: [], monte, prepare, arrete: range, get actif() { return !!a; }, get cur() { return a; }, get etat() { return { ph, T, e, pts, vol }; },
     // retour d’un autre jeu par le bouton « précédent »
     revient() { if (a) descend(); },
-    maj(dt, t, I) { if (I.remet && ph !== 'parti') { const c = a.type === 'classe'; descend(c ? '' : 'Retour au Carrefour'); return; } T += a.type === 'classe' ? 0 : dt; const q = N[a.type]; if (ph === 'parti') { J.camera.suit(v.set(e.x, e.y, e.z).add(a.type === 'classe' ? w.set(0, 0, 0) : w.set(0, a.type === 'fusee' ? 8 : 0, 0)), J.camera.cy, { dist: J.camera.dc / J.camera.zoom, haut: 9, fov: 58, sol: solVol }, dt); son(); return; } TOURS[a.type].maj(dt, t, I, q); if (a) J.moi = a.type === 'classe' ? { x: K.x, z: K.z, yaw: J.camera.ya ?? 0 } : { x: e.x, z: e.z, yaw: J.camera.ya ?? 0 }; },
+    maj(dt, t, I) { if (I.remet && ph !== 'parti') { const c = a.type === 'classe'; descend(c ? '' : 'Retour au Carrefour'); return; } T += a.type === 'classe' ? 0 : dt; const q = N[a.type]; if (ph === 'parti' && a.type !== 'avion') { J.camera.suit(v.set(e.x, e.y, e.z).add(a.type === 'classe' ? w.set(0, 0, 0) : w.set(0, a.type === 'fusee' ? 8 : 0, 0)), J.camera.cy, { dist: J.camera.dc / J.camera.zoom, haut: 9, fov: 58, sol: solVol }, dt); son(); return; } TOURS[a.type].maj(dt, t, I, q); if (a) J.moi = a.type === 'classe' ? { x: K.x, z: K.z, yaw: J.camera.ya ?? 0 } : { x: e.x, z: e.z, yaw: J.camera.ya ?? 0 }; },
     decor(dt, t) {
       const c = G.camera.position, d = Math.hypot(c.x - P.G.x, c.z - P.G.z); gros.visible = true; for (const o of gros.children) o.visible = o === (a && N[a.type]?.g) || Math.hypot(c.x - o.position.x, c.z - o.position.z) < 900; if (!(a?.type === 'drone')) for (const o of N.drone.hel) o.rotation.y = t * 2; if (d < 900) { const b = N.sousmarin; if (a?.type !== 'sousmarin') b.g.position.y = b.haut + Math.sin(t * 1.4) * 0.1; if (a?.type !== 'dirigeable') { N.dirigeable.g.position.y = N.dirigeable.haut + 0.25 + Math.sin(t * 0.8) * 0.2; N.dirigeable.g.rotation.z = Math.sin(t * 0.6) * 0.015; } if (a?.type !== 'ballon') N.ballon.g.rotation.z = Math.sin(t * 0.7) * 0.02; }
       SALLE.livre.rotation.y = K.a + Math.sin(t * 0.8) * 0.5; SALLE.livre.position.y = SALLE.ly + Math.sin(t * 1.6) * 0.3; if (porte) porte.visible = a?.type === 'jeep' || a?.type === 'tracteur'; if (tunnel?.visible) for (const g of tunnel.p) { const u = g.userData, s = (u.s + t * u.v) % 640; e?.c?.at && e.c.at(s, pt); const [x, z] = lat(pt, Math.cos(u.a) * u.r * 1.3); g.position.set(x, TY + ondule(s) + Math.sin(u.a + t * 0.3) * u.r, z); g.rotation.y = pt.a + Math.sin(t * 5 + u.a) * 0.2; }
