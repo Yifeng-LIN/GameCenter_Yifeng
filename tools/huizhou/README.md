@@ -13,7 +13,9 @@ Sources : OpenStreetMap (© les contributeurs, ODbL) pour les rues, l'eau, les p
 
 Placé à la main et comparé à des photos : les onze immeubles de la résidence (nombre, place, sens, plan en T, couleurs, balcons), l'anneau de boutiques à deux étages, la grande porte sur la rue Cuizhu 4, les trois autres portes, la rue Wenzhu 5 et sa piste cyclable rouge, la ruelle du sud, le terrain vide à l'ouest, les barres de l'autre côté du ruisseau.
 
-Deviné : le nombre d'étages des immeubles, la hauteur de toutes les autres maisons (d'après leur taille et leur quartier), le jardin intérieur, les noms des boutiques, les tours des quartiers trop récents pour les données, l'hôpital, le dessin du stade, les arbres. La piste d'avion est inventée.
+印象城 (`game/huizhou/incity.js`), refait à l'œil d'après des photos et la vue du ciel : deux ailes autour d'une rue ouverte, couches orange, étages blancs arrondis, grand écran, losange 山姆, panneau blanc du sud, totem, parking rayé et dômes sur le toit, place colorée au nord. Deviné : la place exacte de la grande roue, du manège et du bateau, les hauteurs, l'intérieur de la rue, les affiches.
+
+Deviné : le nombre d'étages des immeubles, la hauteur de toutes les autres maisons (d'après leur taille et leur quartier), le jardin intérieur, les noms des boutiques, les tours des quartiers trop récents pour les données, l'hôpital, le dessin du stade, les arbres. La piste d'avion est inventée : elle est posée sur le terrain vide à l'est du centre commercial.
 
 On peut se promener dans 2,6 × 2,3 km ; au-delà, les maisons sont de simples boîtes à leur vraie place.
 

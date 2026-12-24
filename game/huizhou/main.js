@@ -62,11 +62,11 @@ let elan = 0; function roule(dt, I, vmax) {
 }
 
 // ---------- l’avion : l’arrivée dure 5 secondes, le départ aussi ----------
-const AV = avion(); scene.add(AV); const garage = [W.aire.x + W.aire.dx * 66 * K, W.aire.z + W.aire.dz * 66 * K, Math.atan2(W.aire.dx, W.aire.dz)], gare = () => { AV.position.set(garage[0], 0, garage[1]); AV.rotation.set(0, garage[2], 0); }; gare(); const pied = () => { const [x, z] = W.mur.pres(garage[0] + W.aire.dz * 15, garage[1] - W.aire.dx * 15, 2); return [x, z]; };
+const AV = avion(); scene.add(AV); const garage = [W.aire.x + W.aire.dx * 66 * K, W.aire.z + W.aire.dz * 66 * K, Math.atan2(-W.aire.dx, -W.aire.dz)], gare = () => { AV.position.set(garage[0], 0, garage[1]); AV.rotation.set(0, garage[2], 0); }; gare(); const pied = () => { const [x, z] = W.mur.pres(garage[0] - W.aire.dz * 15, garage[1] + W.aire.dx * 15, 2); return [x, z]; };
 let vol = null; const VOL = 5; function vole(dt) {
-  const u = clamp((vol.t += dt) / VOL, 0, 1), { x, z, dx, dz } = W.aire; let s, h, p; if (vol.arrive) { s = -320 + 386 * (1 - (1 - u) ** 2); h = 62 * Math.max(0, 1 - u / 0.52) ** 1.5; p = u < 0.4 ? 0.05 : u < 0.56 ? -0.1 : 0; } else { s = 66 - 150 + 500 * u ** 2.1; h = 70 * Math.max(0, u - 0.42) ** 1.5 / 0.44; p = u < 0.4 ? 0 : -0.26; } if (!vol.arrive) s = Math.max(s, -84);
-  AV.position.set(x + dx * s * K, h * K, z + dz * s * K); AV.rotation.set(p, garage[2], h > 1 ? Math.sin(vol.t * 2.1) * 0.05 : 0, 'YXZ'); AV.helices.forEach((e) => { e.rotation.z += dt * (vol.arrive ? 34 - u * 22 : 14 + u * 30); }); cam.cap = garage[2]; if (vol.arrive && !vol.pose && h < 0.05) { vol.pose = true; sfx.step(); J.P.boum(AV.position.x, 0.4, AV.position.z, 26, { vie: 0.9, taille: 1.4, croit: 2, g: -0.3, c: [0.85, 0.83, 0.78], a: 0.5 }, 7); }
-  const S = Math.sin(garage[2]), c = Math.cos(garage[2]), k = vol.arrive ? 1 : 1; camera.position.set(AV.position.x - S * 27 * k + c * 9, AV.position.y + 9.5, AV.position.z - c * 27 * k - S * 9); camera.lookAt(AV.position.x + S * 6, AV.position.y + 3, AV.position.z + c * 6); B.root.position.set(AV.position.x, -40, AV.position.z); C.root.position.set(AV.position.x, -40, AV.position.z); son(0.35, 0.9, vol.arrive ? 0.9 - u * 0.5 : 0.4 + u * 0.6);
+  const u = clamp((vol.t += dt) / VOL, 0, 1), { x, z } = W.aire, sens = vol.arrive ? 1 : -1, dx = W.aire.dx * sens, dz = W.aire.dz * sens, cap = Math.atan2(dx, dz); let s, h, p; if (vol.arrive) { s = -320 + 386 * (1 - (1 - u) ** 2); h = 62 * Math.max(0, 1 - u / 0.52) ** 1.5; p = u < 0.4 ? 0.05 : u < 0.56 ? -0.1 : 0; } else { s = 66 - 150 + 500 * u ** 2.1; h = 70 * Math.max(0, u - 0.42) ** 1.5 / 0.44; p = u < 0.4 ? 0 : -0.26; } if (!vol.arrive) s = Math.max(s, -84);
+  AV.position.set(x + dx * s * K, h * K, z + dz * s * K); AV.rotation.set(p, cap, h > 1 ? Math.sin(vol.t * 2.1) * 0.05 : 0, 'YXZ'); AV.helices.forEach((e) => { e.rotation.z += dt * (vol.arrive ? 34 - u * 22 : 14 + u * 30); }); cam.cap = cap; if (vol.arrive && !vol.pose && h < 0.05) { vol.pose = true; sfx.step(); J.P.boum(AV.position.x, 0.4, AV.position.z, 26, { vie: 0.9, taille: 1.4, croit: 2, g: -0.3, c: [0.85, 0.83, 0.78], a: 0.5 }, 7); }
+  const S = Math.sin(cap), c = Math.cos(cap), k = vol.arrive ? 1 : 1; camera.position.set(AV.position.x - S * 27 * k + c * 9, AV.position.y + 9.5, AV.position.z - c * 27 * k - S * 9); camera.lookAt(AV.position.x + S * 6, AV.position.y + 3, AV.position.z + c * 6); B.root.position.set(AV.position.x, -40, AV.position.z); C.root.position.set(AV.position.x, -40, AV.position.z); son(0.35, 0.9, vol.arrive ? 0.9 - u * 0.5 : 0.4 + u * 0.6);
   if (u >= 1) { const v = vol; vol = null; son(); if (v.arrive) J.fondu(() => { gare(); depart(); va('marche'); J.msg('Bienvenue à Huizhou, en Chine !', 4); }); else { try { sessionStorage.setItem('jeu95.par', 'va_avion'); } catch (e) { /* rien */ } location.href = '../'; va('parti'); } }
 }
 
@@ -89,7 +89,7 @@ const EC = new Etoiles(scene, 24), poseCachees = () => EC.pose(CACHEES.filter((p
 
 // ---------- états ----------
 let etat = 'titre', jeu = null, t = 0, cible = null, pres = null, fete = 0; const va = (e) => { etat = e; body.classList.toggle('ecran', ['titre', 'menu', 'fin', 'vol', 'parti'].includes(e)); body.classList.toggle('jeu', e === 'marche' || e === 'jeu'); body.classList.toggle('marche', e === 'marche'); };
-const depart = () => { const [x, z] = W.mur.pres(avx + W.aire.dz * 7, avz - W.aire.dx * 7, 2); J.place(x, z, Math.atan2(LIEUX[0].x - x, LIEUX[0].z - z)); J.trott(true); };
+const depart = () => { const [x, z] = W.mur.pres(avx - W.aire.dz * 7, avz + W.aire.dx * 7, 2); J.place(x, z, Math.atan2(LIEUX[0].x - x, LIEUX[0].z - z)); J.trott(true); };
 function carte(html, cls = '') { const c = $('carte'); c.className = 'on ' + cls; c.innerHTML = `<div class="c">${html}</div>`; (c.querySelector('button.p') || c.querySelector('button')).focus({ preventScroll: true }); }
 const ferme = () => { $('carte').className = ''; $('carte').innerHTML = ''; document.activeElement?.blur?.(); };
 $('carte').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; sfx.click(); FAIS[b.dataset.f]?.(b.dataset.v); });
@@ -164,7 +164,7 @@ function decor(dt) {
   for (const n of GENS) { const d = n.position.distanceTo(c); n.visible = d < 110; if (n.visible) n.userData.tick(dt, t, false, { duck: B.root.position, cam: d, solved: fete > 0 }); }
 }
 let hudT = 0; function affiche(dt) { if (msgT > 0 && (msgT -= dt) <= 0) $('msg').classList.remove('on'); if (J.chrono && etat === 'jeu') J.temps += dt; if (etat === 'jeu' && !IS_TOUCH && (hudT += dt) > 0.12) { hudT = 0; $('hud').innerHTML = `<span>${J.tour}</span>${jeu === 'raviolis' || jeu === 'dragons' ? `<span>⭐ ${J.score}</span>` : ''}<span>⏱ ${J.temps.toFixed(1).replace('.', ',')}</span>`; } reperes(dt); }
-function image(dt) {
+let roue = 0; function image(dt) { W.anime(roue += dt);
   if (J.RP.pause(dt)) { son(); return; } pas = dt; t += dt; commandes(dt); if ((noteT += dt) > 2) { noteT = 0; if (etat === 'marche' || etat === 'jeu') note(); }
   if (etat === 'marche' || etat === 'jeu') { for (const q of plus.slice()) if ((q.s -= dt) <= 0) { plus.splice(plus.indexOf(q), 1); q.f(); } }
   if (etat === 'titre') { const p = W.portes[0], a = Math.sin(t * 0.16) * 5, [x, z] = p.at(-6 + a, 46), [x2, z2] = p.at(6 + a * 0.3, -60); camera.position.set(x, 5, z); camera.lookAt(x2, 30, z2); B.root.position.set(x, -40, z); C.root.position.set(x, -40, z); } else if (vol) vole(dt); else if (etat === 'marche') promene(dt); else if (etat === 'jeu' && jeu) A[jeu].maj(dt, t, I);
