@@ -235,3 +235,11 @@ body.clean #pexpBtn,body.clean #pclose{font-size:0;width:44px;height:40px;paddin
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media (min-width:901px){.ph{flex-wrap:nowrap}.pbtn,#ptech{flex:none}}
 @media (max-height:520px){body.clean #panel.action{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"ph" "cv"}body.clean #panel.action #pcanvas{height:100%}}
+
+/* en-tête sur une seule ligne et table de jeu la plus grande possible */
+@media (min-width:601px) and (min-height:521px){.ph{flex-wrap:nowrap}#ptitle{flex:1 1 auto;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#picon{flex:none}#ptech{flex:none;white-space:nowrap}.ph .sp{display:none}
+  #panel.action{padding:8px 12px;grid-template-rows:auto auto minmax(0,1fr) auto}#panel.action{grid-template-areas:"ph" "goal" "cv" "st"}#panel.action .phint{position:absolute;right:16px;bottom:10px;margin:0;display:none}
+  #panel.action #picon{font-size:32px}#panel.action #ptitle{font-size:clamp(20px,1.9vw,30px)}#panel.action #pgoal{margin:2px 0 4px;font-size:clamp(16px,1.35vw,26px)}#panel.action #pstatus{font-size:clamp(16px,1.3vw,25px)}#panel.action #pstatus{margin-top:4px;padding-top:5px;padding-bottom:5px}}
+#ptech[hidden]{display:none}
+@media (max-width:1250px){.pbtn .lb{display:none}.pbtn{font-size:20px;padding:7px 13px}}
+@media (min-width:1500px) and (min-height:800px){#panel.action .phint{display:block}}
