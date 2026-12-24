@@ -1,6 +1,6 @@
 // La Base de Vacances : boucle du jeu, promenade, menus et commandes.
 import * as THREE from 'three';
-import { charge } from './scene.js';
+import { charge, eteint } from './scene.js';
 import { Particules, Etoiles, posture, mix, doux, ecart, clamp, confetti, reveilleSon, son } from './effets.js';
 import { ski, auto, bateau } from './jeux.js';
 import { acro } from './arbres.js';
@@ -103,7 +103,7 @@ function aide() { if (etat === 'titre') FAIS.jouer(); ferme(); if (etat === 'men
 const NIV = [['🟢', 'Facile'], ['🔵', 'Moyen'], ['🔴', 'Difficile']], MOMENT = ['jour', 'soir', 'nuit'];
 function choix(id) { const l = LIEUX.find((q) => q.id === id), m = sauve.niv[id] || []; va('menu'); carte(`<button class="x" data-f="retour" aria-label="Retour">✕</button><h2>${l.ic} ${l.nom}</h2><div class="niv">${NIV.map(([ic, nom], n) => `<button data-f="encore" data-v="${id}:${n}"${n === (m.length ? Math.max(0, m.findIndex((q) => !q)) : 0) ? ' class="p"' : ''}><i>${ic}</i><span><b>${nom}</b>${l.niv[n]}</span><em>${MED[m[n] || 0]}</em></button>`).join('')}</div><div class="b"><button data-f="retour">Retour</button></div>`); }
 function lance(id, n = 0, rep = null) { quitte(); J.fondu(() => { jeu = id; J.niv = n; G.ambiance((A[id].moments || MOMENT)[n]); fin = false; J.score = 0; J.temps = 0; J.chrono = false; J.tour = ''; J.place = 0; J.jauge = 0; J.cible.y = -99; EC.im.visible = false; pres = null; $('tA').classList.remove('ici'); va('jeu'); J.reprise = rep && rep.point; A[id].debut(); J.reprise = null; J.E.total ||= 1; if (rep && rep.point) { J.score = rep.score; J.temps = rep.temps; J.E.L.forEach((q, i) => { if (rep.pris.includes(i)) q.pris = true; }); J.msg('Tu repars d’où tu étais !', 2.5); } note(); $('tA').textContent = { ski: '⤴', auto: '↪', bateau: '⚡', train: '🙌', tampon: '⚡', roue: '📷' }[id] || '⤴'; }); }
-function quitte() { G.ambiance('jour'); if (!jeu) return; sauve.encours = null; A[jeu].arrete(); jeu = null; J.E.pose([]); J.cible.y = -99; J.jauge = 0; son(); EC.im.visible = true; $('hud').textContent = ''; $('tA').textContent = '⤴'; J.chrono = false; G.cadre.fov = 50; }
+function quitte() { G.ambiance('jour'); eteint(); if (!jeu) return; sauve.encours = null; A[jeu].arrete(); jeu = null; J.E.pose([]); J.cible.y = -99; J.jauge = 0; son(); EC.im.visible = true; $('hud').textContent = ''; $('tA').textContent = '⤴'; J.chrono = false; G.cadre.fov = 50; }
 // sauvegarde automatique : l’endroit où l’on se promène, ou la partie en cours (étape, étoiles, temps)
 function note() {
   if (etat === 'titre' || etat === 'fin') return; const r1 = (x) => Math.round(x * 10) / 10;

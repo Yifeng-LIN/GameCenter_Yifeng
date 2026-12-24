@@ -7,7 +7,7 @@ import { pieces, place, material } from '../js/gfx/flora.js';
 import { sfx } from '../js/audio.js';
 import { rng } from '../js/gfx/shared.js';
 import { peinture } from './monde.js';
-import { perce } from './scene.js';
+import { perce, lampe } from './scene.js';
 import { posture, POSE, clamp, mix, doux, ecart, confetti, son, NEIGE, ECUME } from './effets.js';
 
 const V3 = THREE.Vector3, v = new V3(), w = new V3(), TAU = Math.PI * 2, PASSE = Math.PI;
@@ -166,6 +166,7 @@ export function aventure(J, cfg) {
         if (e.bulle || !e.sol && !e.liane && e.y < e.sur.y - 1.5) { yc = Math.max(yc, Math.min(e.sur.y, e.bulle ? e.bulle.b.y : 1e9) - 2.5); } const bas2 = clamp(yc - e.y - 2, 0, 9); vb = mix(vb, bas2, doux(9, dt));
         J.camera.suit(v.set(e.x, yc, e.z), camA, { dist: (O.dist || 15) - vb * 0.35, haut: (O.haut || 8.6) + vb * 0.4, regard: 2.2 - vb * 0.75, avant: 5.5 - vb * 0.5, fov: 52 + (e.sol && e.sol.via ? clamp((e.sol.vv || 0) - 8, 0, 14) : 0), vite: 4.5, libre: true }); }
       son(e.sol && e.sol.via ? clamp((e.sol.vv || 0) / 24, 0, 1) : e.liane ? Math.abs(e.liane.w) * 0.3 : 0.05, 0);
+      { const m = J.G.moment; if (m === 'nuit' || m === 'grotte') lampe(v.set(e.x, e.y + 4.4, e.z), null, 24, 0xffcf8a, m === 'nuit' ? (cfg.lampe ?? 3) : 2); }
       w.set(e.x, e.y + 2.2, e.z); J.E.maj(dt, [w], 2.5, (q) => J.gagne(q));
       J.tour = `${Math.min(P.length, e.i + 1)}/${P.length}`;
       if (phase === 'jeu' && e.sol && e.i === P.length - 1) { phase = 'fin'; T = 0; J.chrono = false; sfx.win(); J.gros('Bravo !'); J.P.boum(e.x, e.y + 5, e.z, 110, confetti, 12); B.quack(); } if (phase === 'fin' && T > 2.8) J.fini({});
