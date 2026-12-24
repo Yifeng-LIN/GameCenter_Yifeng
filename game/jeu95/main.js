@@ -112,7 +112,7 @@ const maison = [W.trav[1].x, W.trav[1].z, W.trav[6].a]; { const q = Ci.chateau[C
 // une nouvelle partie commence au carrefour des jeux, là où chaque véhicule mène à un autre jeu
 for (const l of FO.lieux) Object.assign(l, W.place(l.x, l.z, 2)); // le but du GPS est toujours un endroit où l’on peut rouler
 const CARR = TOUS.find((l) => l.id === 'feteG'), MUR = FO.A.find((q) => q.id === 'zipGH'); if (CARR) maison.splice(0, 3, ...CARR.arr);
-const ENTREES = [MUR, ...['va_avion', 'va_fusee', 'va_ballon', 'va_dirigeable', 'va_drone', 'va_sousmarin', 'va_jeep', 'va_tracteur'].map((id) => FO.A.find((q) => q.id === id))].filter(Boolean);
+const ENTREES = [MUR, ...['va_tracteur', 'va_jeep', 'va_ballon', 'va_drone', 'va_sousmarin', 'va_dirigeable', 'va_fusee', 'va_avion'].map((id) => FO.A.find((q) => q.id === id))].filter(Boolean);
 pose(...maison, 'kart');
 // la place du caneton est gardée toute seule ; un jeu quitté en route reprend devant son départ
 let parti = false, gardeT = 0; const note = () => { if (!parti) return; const l = jeu && etat !== 'fin' && LIEUX.find((q) => q.id === jeu), f = jeu && etat === 'fin' && A[jeu].fin, n = (v) => Math.round(v * 100) / 100; sauve.pos = (l ? [...l.arr, l.type || 'kart'] : f ? [f[0], f[1], f[2], genre] : [moi.x, moi.z, moi.yaw, genre]).map((v) => (typeof v === 'number' ? n(v) : v)); garde(); };
@@ -269,7 +269,7 @@ $('voile').querySelector('u').style.width = '100%'; setTimeout(() => $('voile').
 // entrée du site (?entree) : pas de page de titre, on est tout de suite au carrefour, près du véhicule dont on revient
 if (ENTREE && CARR) {
   AVANT = retour(); if (AVANT && Math.hypot(AVANT[0] - CARR.x, AVANT[1] - CARR.z) < 130) AVANT = null; if (AVANT) sauve.avant = AVANT; else AVANT = sauve.avant || null; let q = null; try { q = FO.A.find((l) => l.id === sessionStorage.getItem('jeu95.par')); sessionStorage.removeItem('jeu95.par'); } catch (e) { /* rien */ }
-  ferme(); parti = true; if (q) pose(q.x - Math.sin(q.a) * 9, q.z - Math.cos(q.a) * 9, q.a, 'kart'); else pose(...CARR.arr, 'kart'); va('marche'); note(); accueille();
+  ferme(); parti = true; if (q) pose(q.x - Math.sin(q.a) * 5, q.z - Math.cos(q.a) * 5, q.a, 'kart'); else pose(...CARR.arr, 'kart'); va('marche'); note(); accueille();
 }
 const h = new THREE.Timer(); let arret = false;
 window.__95 = { J, A, G, cam, image, B, C, I, lance, get etat() { return etat; }, set arret(v) { arret = v; }, get jeu() { return jeu; }, FAIS, RP, chemin, souris, pose, set robot(f) { robot = f; }, sauve, menu, F, LIEUX, CACHEES, change, note, suivant, get trace() { return trace; }, FO, HUB, GPS, get moi() { return moi; }, get ami() { return ami; }, get genre() { return genre; } };

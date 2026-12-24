@@ -1,30 +1,11 @@
 // L’avion du carrefour : il décolle ici (5 s), monte au-dessus des nuages (10 s), puis se pose dans l’autre jeu (5 s).
-// Sa place n’est écrite nulle part : on la cherche au chargement, sur un terrain libre près des autres véhicules.
+// Sa place est au bout du rang, avec les autres véhicules (carrefour.js).
 import * as THREE from 'three';
 import { avion } from '../huizhou/modeles.js';
 import { clamp, mix, doux, ecart } from './effets.js';
 
 const PI = Math.PI, lisse = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, NUAGE = { vie: 1.5, taille: 4.5, croit: 5, g: 0, c: [1, 1, 1], a: 0.34 };
 const ENVOL = 5, DUREE = 15; // l’atterrissage (5 s) se joue à l’arrivée
-
-// un terrain plat et dégagé, avec une ligne droite devant pour rouler : { p: [x, z, cap], r, m, af, piste }
-export function placeAvion(W, P) {
-  const g = P.G, autres = [...Object.values(P.places).flatMap((s) => [[...s.p, s.r], [...s.af, 4], [...s.m, 0, 4]]), [...g.arr, 24], [...P.arche, 16]], libre = (x, z, r) => W.mur.libre(x, z, r); let m = null, n = -1e9;
-  for (const [r, mini, w] of [[11, 40, 10.5], [10, 28, 8.5], [9, 16, 5.5], [7, 0, 5.5]]) {
-    for (let d = 24; d < 190; d += 6) for (let a = 0; a < 6.28; a += 6 / d) {
-      const x = g.x + Math.sin(a) * d, z = g.z + Math.cos(a) * d; if (Math.abs(x) > W.lx - 60 || Math.abs(z) > W.lz - 60 || !libre(x, z, r) || autres.some(([u, v, , q]) => Math.hypot(x - u, z - v) < q + r + 7)) continue;
-      let bas = 1e9, haut = -1e9; for (let i = 0; i < 8; i++) { const y = W.y(x + Math.sin(i * PI / 4) * 8, z + Math.cos(i * PI / 4) * 8); bas = Math.min(bas, y); haut = Math.max(haut, y); } if (haut - bas > 2.6) continue;
-      for (let i = 0; i < 24; i++) {
-        const c = i * PI / 12, s = Math.sin(c), k = Math.cos(c); let l = 0, y = W.y(x, z); for (; l < 72; l += 4) { const X = x + s * (l + 4), Z = z + k * (l + 4), Y = W.y(X, Z); if (!libre(X, Z, w) || autres.some(([u, v, , q]) => Math.hypot(X - u, Z - v) < q + w - 2) || Math.abs(Y - y) > 0.9) break; y = Y; } if (l < mini) continue;
-        let gene = 0; for (let q = l; q < l + 90; q += 6) if (!libre(x + s * q, z + k * q, 5)) gene++; const note = Math.min(l, 60) - d * 0.4 - (haut - bas) * 9 - gene * 1.5; if (note > n) { n = note; m = { x, z, c, l, r }; }
-      }
-    }
-    if (m) break;
-  }
-  if (!m) { const q = W.place(g.x + 60, g.z + 60, 6); m = { x: q.x, z: q.z, c: 0, l: 20, r: 7 }; }
-  const { x, z, c, l } = m, s = Math.sin(c), k = Math.cos(c); let af = null; for (const [u, v] of [[-15, -2], [15, -2], [-15, -9], [15, -9], [-13, 6], [13, 6], [0, -20]]) { const X = x + k * u + s * v, Z = z - s * u + k * v; af ||= libre(X, Z, 3.6) && !autres.some(([i, j, , q]) => Math.hypot(X - i, Z - j) < q + 5) ? [X, Z] : null; } af ||= [x - s * 17, z - k * 17];
-  const mx = x - s * 13, mz = z - k * 13; return { p: [x, z, c], r: 8, m: [mx, mz], af: [...af, Math.atan2(mx - s * 14 - af[0], mz - k * 14 - af[1])], piste: Math.min(l, 48) };
-}
 
 // le modèle, ses lampes de piste, et le vol
 export function hangar({ gros, W, s }) {
