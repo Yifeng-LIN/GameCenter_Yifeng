@@ -1,5 +1,6 @@
 // Le modèle est fermé par le mot de passe des jeux privés (AES-GCM, clé tirée du mot de passe).
-const CLE = 'lyf_pw', FICHIER = new URL('./data/campus.enc', import.meta.url); let octets = null;
+// VERSION change avec le mot de passe : aucun ancien fichier gardé par le navigateur ne se mélange aux nouveaux
+const CLE = 'gcy_cle', VERSION = '?v=2', FICHIER = new URL('./data/campus.enc' + VERSION, import.meta.url); let octets = null;
 async function lit(suivi) {
   if (octets) return octets; const r = await fetch(FICHIER); if (!r.ok) throw new Error('réseau');
   const n = +r.headers.get('content-length') || 5.2e6, L = r.body.getReader(), P = []; let k = 0; for (;;) { const { done, value } = await L.read(); if (done) break; P.push(value); k += value.length; suivi(Math.min(1, k / n)); }
@@ -15,7 +16,7 @@ async function clair(mot, b) {
 export async function ouvre(suivi = () => {}) {
   let m = ''; try { m = localStorage.getItem(CLE) || ''; } catch (e) { /* navigation privée */ }
   let res = null; if (m) try { res = await dechiffre(m, suivi); } catch (e) { /* on redemandera */ } if (res) return res;
-  const d = document.createElement('form'); d.id = 'porte'; d.innerHTML = '<b>Le Campus de l’énergie</b><label for="mdp">Mot de passe</label><input id="mdp" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"><small>Indice : dxmingzi</small><button>Entrer</button><p role="alert"></p><a href="../">← Tous les jeux</a>'; document.body.append(d);
+  const d = document.createElement('form'); d.id = 'porte'; d.innerHTML = '<b>Le Campus de l’énergie</b><label for="mdp">Mot de passe</label><input id="mdp" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"><small>Indice : dxmingziyoubian</small><button>Entrer</button><p role="alert"></p><a href="../">← Tous les jeux</a>'; document.body.append(d);
   const i = d.querySelector('input'), p = d.querySelector('p'), b = d.querySelector('button'); i.focus();
   return new Promise((ok) => { d.onsubmit = async (e) => {
     e.preventDefault(); const v = i.value.trim(); if (!v || b.disabled) return; b.disabled = true; p.textContent = 'Un instant…'; let r = null, bon = v, err = 'Ce n’est pas le bon mot de passe.';
@@ -25,4 +26,4 @@ export async function ouvre(suivi = () => {}) {
   }; });
 }
 // un autre fichier fermé avec le même mot de passe
-export async function fichier(nom) { const r = await fetch(new URL('./data/' + nom, import.meta.url)); if (!r.ok) return null; return clair(localStorage.getItem(CLE) || '', new Uint8Array(await r.arrayBuffer())); }
+export async function fichier(nom) { const r = await fetch(new URL('./data/' + nom + VERSION, import.meta.url)); if (!r.ok) return null; return clair(localStorage.getItem(CLE) || '', new Uint8Array(await r.arrayBuffer())); }

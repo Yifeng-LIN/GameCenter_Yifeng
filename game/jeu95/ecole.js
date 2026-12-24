@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { share } from '../js/gfx/shared.js';
 
-const ITER = 150000, N = 256, NL = 32, CLE = 'lyf_pw';
-const F = {}, lis = (nom) => (F[nom] ||= fetch(new URL(`./data/${nom}.enc`, import.meta.url)).then((r) => { if (!r.ok) throw new Error('réseau'); return r.arrayBuffer(); }).catch((e) => { F[nom] = null; throw e; })); let MOT = '';
+const ITER = 150000, N = 256, NL = 32, CLE = 'gcy_cle', VERSION = '?v=2'; // VERSION change avec le mot de passe
+const F = {}, lis = (nom) => (F[nom] ||= fetch(new URL(`./data/${nom}.enc${VERSION}`, import.meta.url)).then((r) => { if (!r.ok) throw new Error('réseau'); return r.arrayBuffer(); }).catch((e) => { F[nom] = null; throw e; })); let MOT = '';
 
 // 'PRV1' + sel (16) + iv (12) + données compressées et chiffrées
 async function dechiffre(mot, nom = 'decor') {
@@ -14,10 +14,10 @@ async function dechiffre(mot, nom = 'decor') {
 }
 
 // Demande le mot de passe (une seule fois par navigateur), puis rend le décor déchiffré.
-export async function ouvre(titre = 'Le Jeu du 95') {
+export async function ouvre(titre = 'Game Center Yifeng') {
   let m = ''; try { m = localStorage.getItem(CLE) || ''; } catch (e) { /* navigation privée */ }
   let res; if (m) try { res = await dechiffre(m); } catch (e) { /* on redemandera */ } if (res) return res;
-  const d = document.createElement('form'); d.id = 'porte'; d.innerHTML = `<b>${titre}</b><label for="mdp">Mot de passe</label><input id="mdp" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"><small>Indice : dxmingzi</small><button>Entrer</button><p role="alert"></p>`; document.body.append(d);
+  const d = document.createElement('form'); d.id = 'porte'; d.innerHTML = `<b>${titre}</b><label for="mdp">Mot de passe</label><input id="mdp" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"><small>Indice : dxmingziyoubian</small><button>Entrer</button><p role="alert"></p>`; document.body.append(d);
   const i = d.querySelector('input'), p = d.querySelector('p'), b = d.querySelector('button'); i.focus();
   return new Promise((ok) => { d.onsubmit = async (e) => {
     e.preventDefault(); const v = i.value.trim(); if (!v || b.disabled) return; b.disabled = true; p.textContent = 'Un instant…'; let r = null, err = 'Ce n’est pas le bon mot de passe.';
