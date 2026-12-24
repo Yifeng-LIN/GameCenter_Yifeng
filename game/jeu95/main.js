@@ -112,7 +112,7 @@ const maison = [W.trav[1].x, W.trav[1].z, W.trav[6].a]; { const q = Ci.chateau[C
 // une nouvelle partie commence au carrefour des jeux, là où chaque véhicule mène à un autre jeu
 for (const l of FO.lieux) Object.assign(l, W.place(l.x, l.z, 2)); // le but du GPS est toujours un endroit où l’on peut rouler
 const CARR = TOUS.find((l) => l.id === 'feteG'), MUR = FO.A.find((q) => q.id === 'zipGH'); if (CARR) maison.splice(0, 3, ...CARR.arr);
-const ENTREES = [MUR, ...['va_fusee', 'va_ballon', 'va_dirigeable', 'va_drone', 'va_sousmarin', 'va_jeep', 'va_tracteur'].map((id) => FO.A.find((q) => q.id === id))].filter(Boolean);
+const ENTREES = [MUR, ...['va_avion', 'va_fusee', 'va_ballon', 'va_dirigeable', 'va_drone', 'va_sousmarin', 'va_jeep', 'va_tracteur'].map((id) => FO.A.find((q) => q.id === id))].filter(Boolean);
 pose(...maison, 'kart');
 // la place du caneton est gardée toute seule ; un jeu quitté en route reprend devant son départ
 let parti = false, gardeT = 0; const note = () => { if (!parti) return; const l = jeu && etat !== 'fin' && LIEUX.find((q) => q.id === jeu), f = jeu && etat === 'fin' && A[jeu].fin, n = (v) => Math.round(v * 100) / 100; sauve.pos = (l ? [...l.arr, l.type || 'kart'] : f ? [f[0], f[1], f[2], genre] : [moi.x, moi.z, moi.yaw, genre]).map((v) => (typeof v === 'number' ? n(v) : v)); garde(); };
