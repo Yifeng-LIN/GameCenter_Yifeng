@@ -122,15 +122,15 @@ export class Duck {
     this.torso.rotation.z = roule * 0.13 * amp - this.lean + Math.sin(gx * 50) * 0.09 * G1;
     this.torso.rotation.y = roule * 0.14 * amp + Math.sin(gx * 50 + 1) * 0.16 * G1;
     this.torso.position.x = roule * 0.08 * amp + Math.sin(t * 0.6 + this.phase) * 0.03 * idle; this.torso.position.z = 0;
-    this.torso.rotation.x = 0.06 * amp + this.elan * 0.2 + (this.onGround ? 0 : -0.12) + G3 * 0.34 - G4 * 0.1;
+    this.torso.rotation.x = 0.06 * amp + this.elan * 0.2 + (this.onGround ? 0 : -0.12) + G3 * 0.2 - G4 * 0.1;
     this.model.scale.set(1.2 * (1 + sq * 0.55), 1.2 * (1 - sq), 1.2 * (1 + sq * 0.55));
     // la tête : elle regarde un peu autour, et surtout vers le but
     let vers = 0, k2 = 0; if (this.name === 'Bleuet' && vie.but) { const a = Math.atan2(vie.but.x - this.pos.x, vie.but.z - this.pos.z) - this.facing, e = Math.atan2(Math.sin(a), Math.cos(a)); vers = Math.max(-0.75, Math.min(0.75, e)); k2 = moving ? 0.45 : 0.35 + 0.65 * Math.max(0, Math.sin(t * 0.8)); }
     const flane = (Math.sin(t * 0.7) * 0.5 + Math.sin(t * 1.9) * 0.15) * idle * (1 - k2) + vers * k2 + Math.sin(gx * TAU) * 0.8 * G2 + Math.sin(gx * 62) * 0.22 * G1; this.look += (flane - this.look) * Math.min(1, dt * (ge ? 9 : 4));
-    this.neck.rotation.x = -0.06 - 0.1 * amp + Math.sin(w * 2 + 0.6) * 0.07 * amp + G3 * 0.5 + sq * 0.7 - this.elan * 0.12 - G4 * 0.18;
+    this.neck.rotation.x = -0.06 - 0.1 * amp + Math.sin(w * 2 + 0.6) * 0.07 * amp + G3 * 0.26 + sq * 0.7 - this.elan * 0.12 - G4 * 0.18;
     this.head.rotation.z = -roule * 0.09 * amp + this.lean * 0.5 + G5 * 0.36;
     this.head.rotation.y = this.look;
-    this.head.rotation.x = 0.06 + Math.sin(t * 1.3) * 0.04 * idle - Math.sin(w * 2 + 1.2) * 0.07 * amp + G3 * (0.25 + 0.22 * Math.sin(gx * 34)) - saut * 0.25 + sq * 0.5;
+    this.head.rotation.x = 0.06 + Math.sin(t * 1.3) * 0.04 * idle - Math.sin(w * 2 + 1.2) * 0.07 * amp + G3 * (0.08 + 0.12 * Math.sin(gx * 34)) - saut * 0.25 + sq * 0.5;
     this.talk = Math.max(0, this.talk - dt);
     this.jaw.rotation.x = this.talk > 0 ? Math.abs(Math.sin(this.talk * 25)) * 0.35 : saut > 0 ? saut * 0.4 : G4 * 0.3;
     this.model.position.y = this.y + saut * 0.55;
