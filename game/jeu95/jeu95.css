@@ -87,3 +87,7 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 9px;border-radius:8px;backg
 @media (max-height:520px){.carteg .c{padding:10px}.gps{grid-template-columns:1fr 270px;gap:10px;height:calc(100vh - 48px)}.gps canvas{border-width:4px}#gpsinfo b{font-size:20px}#gpsinfo span{font-size:16px;margin:1px 0}#gpsinfo em{font-size:16px}.gps .cote{gap:7px}.gps .ou button{padding:7px 10px;font-size:16px}.gps .ou i{font-size:20px}}
 @media (max-width:620px){.gps{width:calc(96vw - 46px);grid-template-columns:minmax(0,1fr);grid-template-rows:1fr minmax(0,1.05fr);height:82vh}.gps.seul{grid-template-rows:1fr auto}.gps canvas{border-width:5px}.c .gps .b button{flex:0 1 auto}.c .gps .b button.p{flex:1 1 auto}#gpsinfo b{font-size:22px}}
 
+
+/* arrivée sur le site : son nom, puis plus rien */
+#enseigne{position:fixed;z-index:6;left:0;right:0;top:20%;text-align:center;color:#fff;font-weight:900;font-size:clamp(34px,6.4vw,92px);line-height:1.05;text-shadow:0 5px 0 #14243d66,0 0 30px #14243dcc;pointer-events:none;transition:opacity .6s}
+#enseigne.fini{opacity:0}
