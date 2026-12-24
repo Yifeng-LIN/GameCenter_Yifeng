@@ -40,7 +40,7 @@ export function balade({ scene, W, S, ducks, camera, dehors, sfx, toast, change 
   // ---------- une seule commande de dessin par famille ----------
   const MAT = matiere(), G = {}; for (const n of ['canardbain', 'fleurfete', 'corailfete', ...Object.values(PAD), ...Object.values(BETE)]) G[n] = FORMES[n]();
   const nuee = (geo, max, mat = MAT, ombre = true) => { const im = new THREE.InstancedMesh(geo, mat, max); im.castShadow = ombre; im.receiveShadow = true; im.frustumCulled = false; im.count = 0; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); return im; };
-  const iPad = nuee(G.toilepad, 12), iTre = nuee(G.canardbain, PAR, matiere({ roughness: 0.22, emissive: 0xff9a00, emissiveIntensity: 0.14 })), iBet = nuee(G.lapin, 16), iFle = nuee(G.fleurfete, 260); iFle.setColorAt(0, new THREE.Color(1, 1, 1)); iFle.castShadow = false;
+  const iPad = nuee(G.toilepad, 12, MAT, false), iTre = nuee(G.canardbain, PAR, matiere({ roughness: 0.22, emissive: 0xff9a00, emissiveIntensity: 0.14 }), false), iBet = nuee(G.lapin, 16), iFle = nuee(G.fleurfete, 260); iFle.setColorAt(0, new THREE.Color(1, 1, 1)); iFle.castShadow = false;
   const halo = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: lueur(), color: 0xffd76a, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }), PAR); halo.frustumCulled = false; halo.count = 0; halo.renderOrder = 5; scene.add(halo);
   const pose = (im, n, x, y, z, ry, sx, sy = sx, rx = 0, rz = 0) => im.setMatrixAt(n, m4.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), S3.set(sx, sy, sx)));
   // l’onde de couleur qui part du quartier réparé
