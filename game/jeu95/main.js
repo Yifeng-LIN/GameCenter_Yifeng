@@ -118,7 +118,7 @@ pose(...maison, 'kart');
 let parti = false, gardeT = 0; const note = () => { if (!parti) return; const l = jeu && etat !== 'fin' && LIEUX.find((q) => q.id === jeu), f = jeu && etat === 'fin' && A[jeu].fin, n = (v) => Math.round(v * 100) / 100; sauve.pos = (l ? [...l.arr, l.type || 'kart'] : f ? [f[0], f[1], f[2], genre] : [moi.x, moi.z, moi.yaw, genre]).map((v) => (typeof v === 'number' ? n(v) : v)); garde(); };
 addEventListener('pagehide', note); document.addEventListener('visibilitychange', () => { if (document.hidden) note(); });
 const retour = () => { const p = sauve.pos; return Array.isArray(p) && p.slice(0, 3).every(Number.isFinite) && Math.abs(p[0]) < W.lx && Math.abs(p[1]) < W.lz ? [p[0], p[1], p[2], p[3] === 'patin' ? 'patin' : 'kart'] : null; };
-const va = (e) => { etat = e; body.classList.toggle('ecran', e === 'titre' || e === 'menu' || e === 'fin'); body.classList.toggle('jeu', e === 'marche' || e === 'jeu'); };
+const va = (e) => { etat = e; if (e !== 'marche') $('enseigne')?.classList.add('fini'); body.classList.toggle('ecran', e === 'titre' || e === 'menu' || e === 'fin'); body.classList.toggle('jeu', e === 'marche' || e === 'jeu'); };
 function carte(html, cls = '') { const c = $('carte'); c.className = 'on ' + cls; c.innerHTML = `<div class="c">${html}</div>`; (c.querySelector('button.p') || c.querySelector('button')).focus({ preventScroll: true }); }
 const ferme = () => { $('carte').className = ''; $('carte').innerHTML = ''; document.activeElement?.blur?.(); };
 $('carte').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; sfx.click(); FAIS[b.dataset.f]?.(b.dataset.v); });
