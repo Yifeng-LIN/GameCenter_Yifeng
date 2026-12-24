@@ -15,12 +15,13 @@ import { Renderer } from './render.js';
 import { U } from './gfx/shared.js';
 import { Grass } from './gfx/land.js';
 import { loadHabitants, setHabitantsQuality } from './npc.js';
-import { loadKit, updateFlora, setFloraQuality } from './gfx/flora.js';
+import { loadKit, updateFlora, setFloraQuality, leger } from './gfx/flora.js';
 import { WORLDS, worldAt } from './worlds.js';
 import { cleanScreen } from '../demo/camctl.js';
 import { repere, pleinEcran, photoCiel } from './repere.js';
 import { conduis, vaVers } from './derriere.js';
 import { coupe } from './coupe.js';
+import { balade } from './balade.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -45,6 +46,9 @@ scene.add(sun, sun.target);
 const SUN_OFF = R.sunDir.clone().multiplyScalar(120);
 
 await Promise.all([loadKit('nature', 'ville', 'lieux', 'faune'), loadHabitants(), loadDuck()]);
+// versions légères pour le lointain (ce jeu seulement), et petites pierres du bord des chemins
+for (const [n, k] of [['roche1', 9], ['roche2', 9], ['roche3', 9], ['champi1', 11], ['champi2', 10], ['corail1', 15], ['corail2', 9], ['corail3', 10], ['corail4', 12], ['anemone', 10], ['roseau', 16], ['tortue', 16]]) leger(n, k);
+leger('roche1', 5, 'caillou');
 const W = buildWorld(scene, R);
 const grass = new Grass(scene); { const q = (v) => { grass.setQuality(v); setFloraQuality(v); setHabitantsQuality(v); }; q(R.quality); R.onQuality = q; }
 const CR = await loadCreatures();
@@ -124,8 +128,8 @@ function placeDucksAt(i) {
 // ---------- 三个世界的光线和雾 ----------
 const ENV = {
   city: { fog: 0x9cc6ea, fogSun: 0xffdfa8, fogP: [0.00125, 0.006, 40, 0.93], hemi: [0xdff3ff, 0x6f9a52, 0.12], sun: [0xffe9c4, 3.7], env: 0.95, exp: 0.92, ground: 0x7f9a4c, rays: 0.4, sky: 1 },
-  forest: { fog: 0x9cc0a8, fogSun: 0xffe9a8, fogP: [0.0075, 0.02, 14, 0.94], hemi: [0xe0f2d8, 0x3d5c2a, 0.2], sun: [0xffe2a6, 4.0], env: 0.72, exp: 0.98, ground: 0x4a6a2c, rays: 0.75, sky: 0.9 },
-  ocean: { fog: 0x0f6f9c, fogSun: 0x38b6cf, fogP: [0.021, 0.004, 5, 1], hemi: [0x7fdcff, 0x1d5566, 1.35], sun: [0xb8f0ff, 2.3], env: 0.35, exp: 1.0, ground: 0x2a6a7a, rays: 0, sky: 0, bg: 0x0f6f9c, caust: 0.55 },
+  forest: { fog: 0x4f8478, fogSun: 0xf2c46a, fogP: [0.0052, 0.02, 26, 0.9], hemi: [0xd8f0d8, 0x3d5c2a, 0.12], sun: [0xffdf9c, 4.6], env: 0.62, exp: 1.02, ground: 0x4a6a2c, rays: 0.55, sky: 0.8 },
+  ocean: { fog: 0x0f7fae, fogSun: 0x4fd0e0, fogP: [0.0135, 0.004, 17, 1], hemi: [0xbfeaff, 0x9a7a5a, 0.95], sun: [0xfff2d6, 3.0], env: 0.4, exp: 1.0, ground: 0x2a6a7a, rays: 0, sky: 0, bg: 0x0f7fae, caust: 0.6 },
 };
 game.world = 'city';
 function setEnv(w, instant) {
@@ -137,7 +141,7 @@ function setEnv(w, instant) {
   sun.color.set(e.sun[0]); sun.intensity = e.sun[1]; renderer.toneMappingExposure = e.exp;
   R.envGround.material.color.set(e.ground); R.envI = e.env; scene.environmentIntensity = e.env;
   W.show(w); grass.use(W.lands[w]); U.uWind.value = w === 'ocean' ? 2.2 : 1;
-  ducks.forEach((d) => d.setUnderwater && d.setUnderwater(w === 'ocean'));
+  ducks.forEach((d) => { d.setUnderwater(w === 'ocean'); if (d.helmet && !d.helmet.material.defines.NO_FADE) { d.helmet.material.defines.NO_FADE = 1; d.helmet.material.needsUpdate = true; } });
 }
 
 // ---------- 坐火车 / 潜水艇 / 气泡电梯 去别的世界 ----------
@@ -204,6 +208,17 @@ function tryMove(duck, dx, dz) {
   for (let k = 0; k < 2; k++) for (const c of W.colliders) { const a = X - c.x, b = Z - c.z, m = c.r + RD; if (a > m || a < -m || b > m || b < -m) continue; const l = Math.hypot(a, b); if (l < m && l > 1e-5) { X = c.x + a / l * m; Z = c.z + b / l * m; } } // on glisse autour des obstacles
   if (!mur && dehors(X, Z) || (serre(X, Z) > 0.03 && serre(X, Z) > serre(x, z))) return; duck.pos.x = X; duck.pos.z = Z; // coincé entre deux obstacles : on s’arrête
 }
+
+// ---------- la balade : canards à trouver, trampolines, petits animaux, fête des quartiers réparés ----------
+const BA = game.BA = balade({ scene, W, S, ducks, camera, dehors, sfx, toast: (a, b) => toast(a, b), change: (w, n, tot, o) => { const c = $('tres'); c.classList.remove('hop'); void c.offsetWidth; c.classList.add('hop'); burst(v3.set(o.x, o.y + o.haut, o.z), 26, 8); updateHUD(); coiffe(); } });
+// ce que Bleuet a gagné en cherchant bien : un chapeau (5 canards), une couronne (tous ceux d’un monde)
+const chapeau = new THREE.Group(), couronne = new THREE.Group(); {
+  const M = (c, o = {}) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.4, ...o }); m.defines = { ...m.defines, NO_FADE: 1 }; return m; }, A = (g, m, p, x, y, z, s = 1) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.scale.setScalar(s); o.castShadow = true; p.add(o); return o; };
+  A(new THREE.ConeGeometry(0.3, 0.72, 18), M(0xff4b7d), chapeau, 0, 0.36, 0); A(new THREE.TorusGeometry(0.29, 0.05, 8, 20).rotateX(Math.PI / 2), M(0xffd23f), chapeau, 0, 0.03, 0); A(new THREE.TorusGeometry(0.16, 0.035, 8, 16).rotateX(Math.PI / 2), M(0xffd23f), chapeau, 0, 0.36, 0); A(new THREE.SphereGeometry(0.11, 10, 8), M(0xfff4c0), chapeau, 0, 0.76, 0);
+  const or = M(0xffc62e, { metalness: 0.75, roughness: 0.25, side: THREE.DoubleSide }); A(new THREE.CylinderGeometry(0.36, 0.33, 0.2, 20, 1, true), or, couronne, 0, 0.1, 0); for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283; A(new THREE.ConeGeometry(0.1, 0.24, 5), or, couronne, Math.sin(a) * 0.35, 0.3, Math.cos(a) * 0.35); A(new THREE.SphereGeometry(0.05, 8, 6), M([0xff3b5c, 0x36b7ff, 0x4fe08a][k % 3]), couronne, Math.sin(a) * 0.37, 0.45, Math.cos(a) * 0.37); }
+  for (const g of [chapeau, couronne]) { g.position.set(0, 0.95, -0.1); g.visible = false; ducks[0].head.add(g); }
+}
+const coiffe = () => { const n = WL.map((w) => BA.combien(w)), roi = n.some(([a, b]) => a >= b); couronne.visible = roi; chapeau.visible = !roi && n.some(([a]) => a >= 5); };
 
 // ---------- 镜头 ----------
 const camTarget = new THREE.Vector3(), vue = { tour: 0, get yaw() { return game.camYaw; }, set yaw(v) { game.camYaw = v; } };
@@ -292,7 +307,7 @@ const RP = game.RP = repere({
   THREE, scene, camera, k: 1, sol: (x, z) => W.heightAt(x, z), libre: (x, z) => !blocked(x, z), pas: 2, metre: 0.3, touches: ['avancer', 'tourner', 'regarder', 'sauter', 'agir', 'carte', 'plein', 'aide'],
   aide: { titre: 'La Cité des Canetons', montre: () => game.state === 'play' || game.state === 'panel', retour: './', perso: {}, lignes: [IS_TOUCH ? ['☝️☝️', 'écarter deux doigts : zoomer'] : ['🖱️', 'un clic sur le sol ou sur un habitant : le caneton y va ; molette : zoomer'], ['📒', 'le carnet garde tout ce que tu as appris']] },
   gps: {
-    vue: 90, lieux: () => [...S.map((s, i) => ({ x: s.anchor.x, z: s.anchor.z, w: s.st.world, ic: i > game.solved ? '🔒' : ENCOUNTERS[i].icon, nom: i > game.solved ? ENCOUNTERS[i].npc : ENCOUNTERS[i].title, fait: i < game.solved, muet: i > game.solved })), ...W.portals.map((o) => ({ x: o.pos.x, z: o.pos.z, w: o.world, ic: '🌀', nom: o.label }))].filter((l) => l.w === game.world),
+    vue: 90, lieux: () => [...S.map((s, i) => ({ x: s.anchor.x, z: s.anchor.z, w: s.st.world, ic: i > game.solved ? '🔒' : ENCOUNTERS[i].icon, nom: i > game.solved ? ENCOUNTERS[i].npc : ENCOUNTERS[i].title, fait: i < game.solved, muet: i > game.solved })), ...W.portals.map((o) => ({ x: o.pos.x, z: o.pos.z, w: o.world, ic: '🌀', nom: o.label })), ...BA.lieux(game.world)].filter((l) => l.w === game.world),
     fond: () => {
       const w = WORLDS[game.world], b = [w.cx - w.half, w.cz - w.half, w.cx + w.half, w.cz + w.half], f = U.uFogP.value.w, L = [beam, ...ducks.map((d) => d.root), ...S.map((s) => s.marker)], av = L.map((o) => o.visible);
       return photoCiel(THREE, renderer, scene, b, { haut: 160, avant: () => { L.forEach((o) => { o.visible = false; }); RP.voir(false); U.uFogP.value.w = 0; U.uHero.value.y = -999; U.uCoupe.value = 0; }, apres: () => { L.forEach((o, i) => { o.visible = av[i]; }); RP.voir(true); U.uFogP.value.w = f; } });
@@ -301,26 +316,22 @@ const RP = game.RP = repere({
 });
 
 // ---------- 庆祝的彩纸 ----------
-const confetti = [];
-const confGeo = new THREE.PlaneGeometry(0.35, 0.22);
+const CONF = 320, confetti = [], confM = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.35, 0.22), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), CONF), _co = new THREE.Object3D(), _cc = new THREE.Color(); confM.setColorAt(0, _cc); confM.count = 0; confM.visible = false; confM.frustumCulled = false; scene.add(confM);
 function burst(pos, n = 90, up = 14) {
   const cols = [0xff6b6b, 0xffd23f, 0x4d96ff, 0x5cc96b, 0xb36bff, 0xffffff];
   for (let i = 0; i < n; i++) {
-    const m = new THREE.Mesh(confGeo, new THREE.MeshBasicMaterial({ color: cols[i % cols.length], side: THREE.DoubleSide, transparent: true }));
-    m.position.copy(pos); m.position.y += 2;
-    const a = Math.random() * Math.PI * 2, s = 3 + Math.random() * 6;
-    m.userData = { v: new THREE.Vector3(Math.cos(a) * s, up * (0.6 + Math.random() * 0.6), Math.sin(a) * s), life: 2.5 + Math.random(), spin: new THREE.Vector3(Math.random() * 8, Math.random() * 8, 0) };
-    scene.add(m); confetti.push(m);
+    const a = Math.random() * Math.PI * 2, s = 3 + Math.random() * 6; if (confetti.length >= CONF) confetti.shift();
+    confetti.push({ p: new THREE.Vector3(pos.x, pos.y + 2, pos.z), r: new THREE.Vector3(Math.random() * 6, Math.random() * 6, 0), c: cols[i % cols.length], v: new THREE.Vector3(Math.cos(a) * s, up * (0.6 + Math.random() * 0.6), Math.sin(a) * s), life: 2.5 + Math.random(), sol: W.heightAt(pos.x, pos.z) - 1, spin: new THREE.Vector3(Math.random() * 8, Math.random() * 8, 0) });
   }
 }
 function updateConfetti(dt) {
+  if (!confetti.length && !confM.visible) return; let n = 0;
   for (let i = confetti.length - 1; i >= 0; i--) {
-    const m = confetti[i], u = m.userData;
-    u.v.y -= 14 * dt; u.v.multiplyScalar(1 - dt * 0.8);
-    m.position.addScaledVector(u.v, dt); m.rotation.x += u.spin.x * dt; m.rotation.y += u.spin.y * dt;
-    u.life -= dt; m.material.opacity = Math.min(1, u.life);
-    if (u.life <= 0 || m.position.y < 0) { scene.remove(m); m.material.dispose(); confetti.splice(i, 1); }
+    const u = confetti[i]; u.v.y -= 14 * dt; u.v.multiplyScalar(1 - dt * 0.8); u.p.addScaledVector(u.v, dt); u.r.addScaledVector(u.spin, dt); u.life -= dt;
+    if (u.life <= 0 || u.p.y < u.sol) { confetti.splice(i, 1); continue; }
+    _co.position.copy(u.p); _co.rotation.set(u.r.x, u.r.y, 0); _co.scale.setScalar(Math.min(1, u.life * 1.6)); _co.updateMatrix(); confM.setMatrixAt(n, _co.matrix); confM.setColorAt(n++, _cc.set(u.c));
   }
+  confM.count = n; confM.visible = n > 0; confM.instanceMatrix.needsUpdate = confM.instanceColor.needsUpdate = true;
 }
 
 // ---------- 界面 ----------
@@ -336,7 +347,7 @@ panel.onClose = (won) => {
     const z = zones[ENCOUNTERS[i].zone]; if (z) z.target = 1;
     if (S[i].solve && !S[i].solvedApplied) S[i].solve();
     S[i].solvedApplied = true;
-    burst(S[i].anchor);
+    burst(S[i].anchor, 140, 16); BA.repare(i);
     toast(`⭐ Énergie de la ville +1 ! (${game.solved}/${NE})  ${game.solved < NE ? 'Va aider le prochain habitant !' : ''}`);
     updateHUD();
     if (game.solved >= NE) setTimeout(startEnding, 800);
@@ -351,6 +362,7 @@ function toast(text, ms = 3200) {
 
 function updateHUD() {
   $('stars').textContent = `⭐ ${game.solved} / ${NE}`;
+  { const [a, b] = BA.combien(game.world); $('tres').textContent = a >= b ? `🦆 ${a} / ${b} 👑` : `🦆 ${a} / ${b}`; }
   $('pbar').style.width = (game.solved / NE * 100) + '%';
   $('btnSound').textContent = settings.sound ? '🔊' : '🔈';
   $('btnVoice').innerHTML = `🗣<span> Voix ${settings.voice ? '✓' : '✗'}</span>`; $('btnVoice').style.opacity = settings.voice ? 1 : 0.55;
@@ -402,7 +414,7 @@ function chooseMenu(id) {
     }
     game.solved = Math.max(0, debutDe(wq) + n);
   }
-  applySolvedVisuals(game.solved, true);
+  applySolvedVisuals(game.solved, true); BA.charge(game.solved); coiffe();
   const repris = !!p && replace(p); if (!repris) placeDucksAt(game.solved);
   writeSave();
   updateCamera(0, true);
@@ -416,6 +428,10 @@ function chooseMenu(id) {
 $('introGo').addEventListener('click', () => startPlay());
 function startPlay() { $('intro').classList.remove('show'); stopSay(); game.state = 'play'; sfx.quack(); toast('Suis la flèche jaune et trouve l’habitant avec un « ! » au-dessus de la tête'); }
 
+// ⚙️ sur les écrans moyens : ouvre et ferme la petite liste des réglages
+const outils = (v) => { $('outils').classList.toggle('on', v); $('btnOutils').setAttribute('aria-expanded', $('outils').classList.contains('on')); };
+$('btnOutils').addEventListener('click', () => { $('btnOutils').blur(); outils(); }); addEventListener('pointerdown', (e) => { if (!e.target.closest?.('#outils, #btnOutils')) outils(false); });
+for (const b of ['btnHome', 'btnPad', 'btnBook']) $(b).addEventListener('click', () => outils(false));
 $('btnBook').addEventListener('click', () => (game.state === 'book' ? closeBook() : game.state === 'play' && openBook()));
 $('bookClose').addEventListener('click', closeBook);
 $('btnSound').addEventListener('click', () => { settings.sound = !settings.sound; saveSettings(); updateHUD(); });
@@ -476,7 +492,9 @@ game.pas = (dt, muet) => {
   updateZones(dt);
   // plus la ville est aidée, plus ses couleurs sont vives
   const prog = game.solved / NE;
-  R.saturation += ((1.06 + prog * 0.12) - R.saturation) * Math.min(1, dt);
+  // un quartier qui attend de l’aide est un peu terne ; réparé, ses couleurs éclatent
+  const att = S[game.solved], terne = att && att.st.world === game.world ? Math.max(0, 1 - Math.max(0, Math.hypot(att.anchor.x - ducks[0].pos.x, att.anchor.z - ducks[0].pos.z) - 8) / 16) * 0.2 : 0, eclat = BA.fete ? Math.min(1, BA.fete.t / 4) * 0.3 : 0;
+  R.saturation += ((1.06 + prog * 0.12 + (eclat || -terne)) - R.saturation) * Math.min(1, dt * (eclat ? 3 : 1.2));
   W.lampM.emissiveIntensity = 0.6 + prog * 1.2;
   U.uTime.value = t;
   if (game.state !== 'panel') R.rythme(timer.getDelta());
@@ -521,12 +539,17 @@ game.pas = (dt, muet) => {
         if (p.pressed.jump && d.jump()) { sfx.jump(); RP.sait('sauter'); }
         if (!game.twoP && i === 0) { const p2 = players[1]; if (!mx && !mz) { mx = p2.x; mz = p2.y; } if (p2.pressed.jump && d.jump()) sfx.jump(); }
       } else if (canMove && i === 1 && !game.twoP) {
-        // 单人模式：小黄由电脑控制，跟在小蓝身后
-        const fx = Math.sin(leader.facing), fz = Math.cos(leader.facing);
-        const gx = leader.pos.x - fx * 3 + fz * 2.2, gz = leader.pos.z - fz * 3 - fx * 2.2;
+        // en solo, Citron marche tout seul à côté de Bleuet, un peu devant : jamais entre la caméra et lui
+        const vx = Math.sin(game.camYaw), vz = Math.cos(game.camYaw), rx = vz, rz = -vx, ex = d.pos.x - leader.pos.x, ez = d.pos.z - leader.pos.z, lat = ex * rx + ez * rz, prof = ex * vx + ez * vz; // lat : à droite de l’image ; prof : vers la caméra
+        const place2 = (c) => [leader.pos.x + rx * c * 4.5 - vx * 1.4, leader.pos.z + rz * c * 4.5 - vz * 1.4];
+        d.cote ||= lat < 0 ? -1 : 1; d.gene = blocked(...place2(d.cote)) ? (d.gene || 0) + dt : 0; if (d.gene > 0.5 && !blocked(...place2(-d.cote))) { d.cote = -d.cote; d.gene = 0; }
+        let [gx, gz] = place2(d.cote); const cache = prof > -1 && Math.abs(lat) < 3.2, passe = lat * d.cote < 2.2; // il gêne la vue ; il doit changer de côté
+        if (passe && !cache) { const u = prof > -3 ? lat : d.cote * 4.5; gx = leader.pos.x + rx * u - vx * 4.6; gz = leader.pos.z + rz * u - vz * 4.6; } // il passe par devant
+        else if (cache) { const c = Math.abs(lat) > 0.4 ? Math.sign(lat) : d.cote; gx = d.pos.x + rx * c * 5 - vx * 0.6; gz = d.pos.z + rz * c * 5 - vz * 0.6; }
         const dx = gx - d.pos.x, dz = gz - d.pos.z, dist = Math.hypot(dx, dz);
-        if (dist > 35) { d.pos.set(leader.pos.x - fx * 2, 0, leader.pos.z - fz * 2); }
-        else if (dist > 1.2) { const s = Math.min(1, (dist - 1) / 3); mx = dx / dist * s; mz = dz / dist * s; }
+        if (Math.hypot(ex, ez) > 17) { const q = [d.cote, -d.cote].map(place2).find(([x, z]) => !blocked(x, z)) || [leader.pos.x - vx * 3, leader.pos.z - vz * 3]; d.pos.set(q[0], 0, q[1]); d.ground = W.heightAt(...q); }
+        else if (dist > 0.7) { const s = Math.min(1.45, dist / 2.4); mx = dx / dist * s; mz = dz / dist * s; }
+        else if (leader.speed < 1) d.cap = leader.facing;
         if (leader.vy > 5 && d.onGround && Math.random() < 0.05) d.jump();
       }
       if (i === 1 && game.twoP) { const cy = game.camYaw, c = Math.cos(cy), sn = Math.sin(cy); const wx = mx * c + mz * sn, wz = -mx * sn + mz * c; mx = wx; mz = wz; }
@@ -592,10 +615,10 @@ game.pas = (dt, muet) => {
     // 标记
     const nearDuck = (a) => (!game.twoP || ducks[0].pos.distanceToSquared(a) < ducks[1].pos.distanceToSquared(a) ? ducks[0].pos : ducks[1].pos);
     S.forEach((s, i) => {
-      s.marker.visible = i <= next;
+      s.marker.visible = i === next || (i < next && s.st.world === game.world && s.anchor.distanceTo(ducks[0].pos) < 45);
       s.marker.material.map = i < next ? texDone : texBang;
       s.marker.position.set(s.anchor.x, 5.6 + Math.sin(t * 3 + i) * 0.3, s.anchor.z);
-      if (s.npc.userData.tick) s.npc.userData.tick(dt, t + i, i === next, { duck: nearDuck(s.anchor), cam: camera.position.distanceTo(s.npc.position), solved: i < next && t % 20 < 4 + (i % 3) });
+      if (s.npc.userData.tick) s.npc.userData.tick(dt, t + i, i === next, { duck: nearDuck(s.anchor), cam: camera.position.distanceTo(s.npc.position), solved: (i < next && t % 20 < 4 + (i % 3)) || BA.joie(s.anchor) });
     });
     const gt = guideTarget(next); let cible = null;
     if (gt) {
@@ -617,6 +640,7 @@ game.pas = (dt, muet) => {
       fireworkT -= dt;
       if (Math.random() < dt * 3) { const p = S[NE - 1].anchor.clone(); p.x += (Math.random() - 0.5) * 30; p.z += (Math.random() - 0.5) * 20; p.y = 10 + Math.random() * 10; burst(p, 60, 10); if (Math.random() < 0.5) sfx.good(); }
     }
+    BA.maj(dt, game.world, st === 'play' || st === 'ending');
     // 走路的小脚步声
     ducks.forEach((d, i) => { if (d.speed > 3 && d.onGround && Math.sin(d.walk) * Math.sin(d.walk - dt * 8) < 0) sfx.step(); });
     if (game.camShot) { camera.position.copy(game.camShot.p); camera.lookAt(game.camShot.l); } else updateCamera(dt);
@@ -641,7 +665,7 @@ if (!IS_TOUCH && !settings.padGuideSeen && !new URLSearchParams(location.search)
 if (IS_TOUCH) {
   const go = (id) => () => $(id).click(), next = () => ENCOUNTERS[game.solved];
   cleanScreen({
-    title: () => `⭐ ${game.solved} / ${NE}${next() ? ' · Prochain : ' + next().icon + ' ' + next().title : ''}`,
+    title: () => `⭐ ${game.solved} / ${NE} · 🦆 ${BA.combien(game.world).join(' / ')}${next() ? ' · Prochain : ' + next().icon + ' ' + next().title : ''}`,
     items: () => [['🧭 GPS', () => RP.carte(true)], ['📒 Carnet', go('btnBook')], [$('btnQ').textContent.replace('✨', '✨ Image :'), go('btnQ'), true], [$('btnVoice').textContent, go('btnVoice'), true], [settings.sound ? '🔊 Son ✓' : '🔈 Son ✗', go('btnSound'), true], ['❓ Commandes', () => RP.aide(true)], ...(document.fullscreenEnabled ? [['⛶ Plein écran', pleinEcran]] : []), ['🏠 Choisir un autre jeu', () => { location.href = './'; }]],
     map: () => null,
   });

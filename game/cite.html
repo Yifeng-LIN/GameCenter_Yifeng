@@ -9,20 +9,36 @@
 <script src="./js/frais.js"></script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 <link rel="stylesheet" href="./css/jeu.css">
+<style>
+#outils{display:flex;gap:12px}#btnOutils{display:none}
+body:not(.touch) #toast{bottom:auto;top:96px}
+#tres{font-size:16px;font-weight:900;transform-origin:left center}#tres.hop{animation:tresHop .7s}
+@keyframes tresHop{30%{transform:scale(1.55) rotate(-4deg)}60%{transform:scale(.95)}}
+/* écran moyen : la boussole a besoin de la place, les réglages se rangent sous ⚙️ */
+@media (max-width:1420px){
+  #btnOutils{display:block;width:48px;height:48px;padding:0;font-size:22px;border-radius:50%}
+  #outils{display:none;position:absolute;right:0;top:56px;flex-direction:column;gap:6px;padding:8px;border-radius:18px;background:#14243de0;box-shadow:0 10px 28px #0005}
+  #outils.on{display:flex}#outils .hb{display:flex;align-items:center;gap:8px;text-align:left;font-size:16px;padding:9px 14px;color:var(--ink)!important}
+  #hud #outils .hb span{display:inline}#outils #btnSound::after{content:'Son';font-weight:800}
+}
+</style>
 </head>
 <body class="inmenu">
 <div id="loading">🐤 La Cité des Canetons se charge…</div>
 <canvas id="view"></canvas>
 
 <div id="hud">
-  <div class="chip" id="prog"><div id="stars">⭐ 0 / 15</div><div class="pb"><div id="pbar"></div></div></div>
+  <div class="chip" id="prog"><div id="stars">⭐ 0 / 15</div><div class="pb"><div id="pbar"></div></div><div id="tres" title="Canards de bain retrouvés dans ce monde">🦆 0 / 20</div></div>
   <div class="spacer"></div>
+  <button class="hb" id="btnOutils" title="Réglages" aria-label="Réglages" aria-expanded="false">⚙️</button>
+  <div id="outils">
   <a class="hb" id="btnHome" href="./" title="Carrefour des jeux : choisir un autre jeu" style="text-decoration:none;color:inherit">🧭<span> Carrefour des jeux</span></a>
   <button class="hb" id="btnPad" title="Connecter / tester une manette Bluetooth">🎮<span> Manette</span></button>
   <button class="hb" id="btnBook" title="Carnet (N / manette Y)">📒<span> Carnet</span></button>
   <button class="hb" id="btnQ" title="Qualité de l’image">✨<span> Haute</span></button>
   <button class="hb" id="btnVoice" title="Lecture à voix haute">🗣<span> Voix ✓</span></button>
-  <button class="hb" id="btnSound">🔊</button>
+  <button class="hb" id="btnSound" title="Son">🔊</button>
+  </div>
 </div>
 <div class="tag" id="tag1" style="display:none">Bleuet</div><div class="tag" id="tag2" style="display:none">Citron</div>
 <div id="toast"></div>

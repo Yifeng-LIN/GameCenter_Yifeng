@@ -60,6 +60,22 @@ export function plain(name) {
   for (const k of ['position', 'normal', 'color']) { const a = o.geo.attributes[k], f = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i); if (k === 'position') v.applyMatrix4(o.matrix); else if (k === 'normal') v.applyMatrix3(nm).normalize(); v.toArray(f, i * 3); } g.setAttribute(k, new THREE.BufferAttribute(f, 3)); }
   g.setIndex(o.geo.index); return g;
 }
+// ajoute au kit une forme fabriquée ici, pour la semer avec scatter
+export function forme(name, geo, mat) { const g = new THREE.Group(); g.name = name; g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ name: mat }))); KIT[name] = g; PC.delete(name); return g; }
+// version légère d’un objet du kit : les points voisins sont réunis dans une grille de n cases (n : finesse)
+export function leger(name, n = 10, nom = name + '_l') {
+  const g = new THREE.Group(), v = new THREE.Vector3(), nm = new THREE.Matrix3(); g.name = nom;
+  for (const o of pieces(name)) {
+    const A = o.geo.attributes, P = A.position, ix = o.geo.index, N = ix ? ix.count : P.count, box = new THREE.Box3(), pts = [];
+    for (let i = 0; i < P.count; i++) { pts.push(v.fromBufferAttribute(P, i).applyMatrix4(o.matrix).clone()); box.expandByPoint(v); }
+    const d = box.getSize(new THREE.Vector3()), c = Math.max(d.x, d.y, d.z) / n, M = new Map(), de = [], S = []; nm.getNormalMatrix(o.matrix);
+    pts.forEach((p, i) => { const k = [p.x, p.y, p.z].map((q) => Math.floor(q / c + 0.5)).join(); let j = M.get(k); if (j === undefined) { M.set(k, j = S.length); S.push({ p: new THREE.Vector3(), n: new THREE.Vector3(), c: [0, 0, 0], uv: A.uv ? [A.uv.getX(i), A.uv.getY(i)] : null, q: 0 }); } const s = S[j]; s.p.add(p); s.n.add(v.fromBufferAttribute(A.normal, i).applyMatrix3(nm)); if (A.color) { s.c[0] += A.color.getX(i); s.c[1] += A.color.getY(i); s.c[2] += A.color.getZ(i); } s.q++; de.push(j); });
+    const idx = [], vus = new Set(); for (let i = 0; i < N; i += 3) { const [a, b, e] = [0, 1, 2].map((k) => de[ix ? ix.getX(i + k) : i + k]); if (a === b || b === e || a === e) continue; const k = [a, b, e].sort((x, y) => x - y).join(); if (vus.has(k)) continue; vus.add(k); idx.push(a, b, e); }
+    const G = new THREE.BufferGeometry(), F = (f, s) => new THREE.Float32BufferAttribute(S.flatMap(f), s); G.setAttribute('position', F((s) => s.p.divideScalar(s.q).toArray(), 3)); G.setAttribute('normal', F((s) => s.n.normalize().toArray(), 3)); if (A.color) G.setAttribute('color', F((s) => s.c.map((x) => x / s.q), 3)); if (A.uv) G.setAttribute('uv', F((s) => s.uv, 2)); G.setIndex(idx);
+    g.add(new THREE.Mesh(G, new THREE.MeshBasicMaterial({ name: o.mat })));
+  }
+  KIT[nom] = g; PC.delete(nom); return g;
+}
 // un exemplaire normal (non répété)
 export function place(name, parent, x = 0, y = 0, z = 0, { s = 1, ry = 0, mats = {} } = {}) {
   const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(s);
