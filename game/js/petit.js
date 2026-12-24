@@ -22,6 +22,7 @@ const CSS = `#hud{align-items:center}#heure,#etoiles{flex:none}#goal{font-size:1
 #bulle.show{opacity:1;transform:translate(-50%,0)}#bulle b{color:#5a3fd1}body.mouseui #touchui{display:none!important}#tBook,#tBack{display:none!important}
 #prompt{visibility:hidden;pointer-events:none!important}body:not(.touch) #hud{right:auto;max-width:calc(50vw - 200px);flex-wrap:wrap}
 #noir{position:fixed;inset:0;background:#0b1530;opacity:0;pointer-events:none;transition:opacity .5s;z-index:16}#noir.show{opacity:1}
+body:not(.touch) #btnSon,body:not(.touch) #hud #retour{display:none}#btnVoix{font-size:15px;padding:6px 10px}
 #retour{position:static;text-decoration:none;color:inherit}
 body.clean #bulle{bottom:auto;top:72px;font-size:16px;padding:9px 14px;max-width:70vw}@media(max-height:520px){#bulle{font-size:16px;padding:9px 14px}}
 body:has(.ov.show) #toast,body:has(.ov.show) #bulle{display:none}#fin ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:4px}#fin li{font-size:18px;font-weight:700}`;

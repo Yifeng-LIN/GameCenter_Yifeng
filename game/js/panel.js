@@ -13,7 +13,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 // le panneau est le même dans tous les jeux
 const PANNEAU = `
   <div class="ph"><span id="picon"></span><span id="ptitle"></span><span id="ptech"></span><span class="sp"></span>
-    <button class="pbtn" id="pexpBtn">📖 Comprendre</button><button class="pbtn" id="psay">🗣 Écouter</button><button class="pbtn" id="pclose">✕ Partir</button></div>
+    <button class="pbtn" id="pexpBtn" title="Comprendre">📖<span class="lb"> Comprendre</span></button><button class="pbtn" id="psay" title="Écouter">🗣<span class="lb"> Écouter</span></button><button class="pbtn" id="pclose" title="Partir">✕<span class="lb"> Partir</span></button></div>
   <div id="pnpc"></div>
   <div id="pgoal"></div>
   <div class="pbody">
@@ -86,7 +86,7 @@ export class Panel {
     this.won = false; this.t = 0; this.cursor = [0, 0];
     $('picon').textContent = def.icon;
     $('ptitle').textContent = def.title;
-    $('ptech').textContent = def.tech + (def.level ? ' · ' + ['', '1re', '2e', '3e'][def.level] + ' fois' : '');
+    $('ptech').textContent = def.level ? 'Niveau ' + '⭐'.repeat(def.level) : ''; $('ptech').title = def.tech || ''; $('ptech').hidden = !def.level;
     $('pnpc').innerHTML = `<b>${esc(def.npc)}\u00a0: </b>${esc(fr(def.intro))}`;
     $('pgoal').innerHTML = '🎯 ' + esc(fr(def.goal));
     $('pwin').classList.remove('show');
@@ -98,7 +98,7 @@ export class Panel {
       win: (msg) => this.win(msg),
     };
     this.inst = def.create(api); const A = !!this.inst.action; this.el.classList.toggle('action', A); Object.assign(this.hand, { x: 280, y: 180, act: false, down: false, tap: null });
-    $('phint').textContent = A ? 'Souris, doigt, flèches ou manette pour bouger · clic, Espace ou A pour agir · B pour partir' : '↑↓ choisir · ←→ régler · A / Espace / Entrée valider · la souris marche aussi';
+    $('phint').textContent = A ? 'Bouge avec la souris ou les flèches · clic ou Espace pour agir' : '↑↓ choisir · ←→ régler · A / Espace / Entrée valider · la souris marche aussi';
     api.status(this.inst.startStatus || '↑↓ pour choisir, ←→ pour régler, A / Espace pour valider', 'start');
     this.render();
     this.el.classList.add('show');

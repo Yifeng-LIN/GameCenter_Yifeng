@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { place, material } from '../js/gfx/flora.js';
 import { sfx } from '../js/audio.js';
 import { ACRO } from './monde.js';
-import { posture, POSE, clamp, mix, doux, confetti, son } from './effets.js';
+import { lampe } from './scene.js';
+import { posture, POSE, clamp, mix, doux, confetti, son, lueurs } from './effets.js';
 import { lot, MARCHE } from './plateforme.js';
 
 const V3 = THREE.Vector3, v = new V3(), w = new V3(), PI = Math.PI, HC = 7.4, DESC = 6.9;
@@ -40,7 +41,7 @@ export function acro(J) {
     else {
       const P = PLANS[n]; fin = P.fin; let d = P.cap * PI / 180, x = 0, zz = 0, y = P.y; tours = [{ x, z: zz, y }]; P.suite.slice(0, -1).forEach((o) => { d += o.a * PI / 180; x += Math.sin(d) * o.D; zz += Math.cos(d) * o.D; y += o.dy; tours.push({ x, z: zz, y }); }); const dx = P.but[0] - x, dz = P.but[1] - zz; tours.forEach((t) => { t.x += dx; t.z += dz; });
       suite = P.suite.map((o, i) => { const q = { ...o }, A = tours[i], Bb = tours[i + 1] || fin; lien(q, A, Bb); if (q.type === 'zip') q.q = zip(gr, A, Bb, q.sag, Bb === fin); else if (q.type === 'pont') q.q = pont(gr, A, Bb); else agres(gr, q); return q; });
-      const pi = [], pe = []; tours.forEach((t, i) => { const d1 = suite[i].d, d0 = i ? suite[i - 1].d : d1; t.ry = d0 + Math.atan2(Math.sin(d1 - d0), Math.cos(d1 - d0)) / 2; const g = W.land.at(t.x, t.z), k = Math.max(1, Math.round((t.y - g) / 6)), h = (t.y - 0.5 - g + 0.6) / k; for (let j = 0; j < k; j++) pi.push({ x: t.x, y: g - 0.6 + j * h, z: t.z, ry: t.ry, s: 1, sy: h / 6 }); pe.push({ x: t.x, y: t.y, z: t.z, ry: t.ry }); }); lot('pieds', gr, pi); lot('perchoir', gr, pe);
+      const pi = [], pe = []; tours.forEach((t, i) => { const d1 = suite[i].d, d0 = i ? suite[i - 1].d : d1; t.ry = d0 + Math.atan2(Math.sin(d1 - d0), Math.cos(d1 - d0)) / 2; const g = W.land.at(t.x, t.z), k = Math.max(1, Math.round((t.y - g) / 6)), h = (t.y - 0.5 - g + 0.6) / k; for (let j = 0; j < k; j++) pi.push({ x: t.x, y: g - 0.6 + j * h, z: t.z, ry: t.ry, s: 1, sy: h / 6 }); pe.push({ x: t.x, y: t.y, z: t.z, ry: t.ry }); }); lot('pieds', gr, pi); lot('perchoir', gr, pe); { const l = []; tours.forEach((t) => { for (const [a, b] of [[-2.7, -2.7], [2.7, 2.7], [-2.7, 2.7], [2.7, -2.7]]) { const s = Math.sin(t.ry), k = Math.cos(t.ry); l.push({ x: t.x + k * a + s * b, y: t.y + 3.6, z: t.z - s * a + k * b, c: 0xffb347 }); } }); suite.forEach((o) => { if (o.type === 'zip') for (let u = 0.06; u < 0.95; u += 0.05) { o.q.at(u, v); l.push({ x: v.x, y: v.y + 0.5, z: v.z, c: Math.round(u * 20) % 2 ? 0xff7ab0 : 0x66ccff }); } else if (o.type !== 'filet') for (let u = 6; u < o.D - 4; u += 4) for (const e of [-3, 3]) { o.pt(u, e, o.A.y + 5, v); l.push({ x: v.x, y: v.y, z: v.z, c: 0xffd27a }); } }); lueurs(gr, l, n === 2 ? 5 : 3, n === 2 ? 0.95 : 0.6); }
       if (n === 2) { const g = W.land.at(fin.x, fin.z), q = suite[suite.length - 1]; place('matelas', gr, fin.x + q.s * 4, g, fin.z + q.k * 4, { ry: q.d + PI }); }
     }
     const E = []; const etoile = (x, y, z2, h = 3, t = 0.9) => E.push({ x, y, z: z2, h, t });
@@ -119,7 +120,7 @@ export function acro(J) {
     point: () => sous !== 'fin' && ei >= 0 && { ei },
     nom: 'Le Grand Parcours', voir: true, debut() { N = NIV[J.niv] ||= construit(J.niv); N.gr.visible = true; S = N.suite; ei = J.reprise ? J.reprise.ei - 1 : -1; J.temps = 0; J.E.pose(N.E); J.camera.saute = true; S.forEach((o) => { if (o.R) o.R.forEach((q, i) => { q.f = 0; if (o.type === 'filet') { q.t = i * 1.1 + 0.6; q.y = -50; } }); }); suivant(); if (J.niv || J.reprise) J.chrono = true; },
     arrete() { po.forEach((g) => { g.visible = false; }); cordes.visible = harnais.visible = false; W.nacelle.position.y = W.nacelle.bas; if (N) N.gr.visible = false; [B, C].forEach((d) => { d.model.position.y = 0; }); }, fin: { x: ACRO.fin.x, z: ACRO.fin.z - 6, yaw: 2 },
-    maj(dt, t, I) { T += dt; maj[sous](dt, t, I); w.copy(B.root.position); w.y += 2.4; J.E.maj(dt, sous === 'fin' ? [] : [w], 2.5, (r) => J.gagne(r)); },
+    maj(dt, t, I) { T += dt; maj[sous](dt, t, I); w.copy(B.root.position); w.y += 2.4; if (J.niv === 2) lampe(v.set(w.x, w.y + 1.5, w.z), null, 28, 0xffcf8a, 3.2); J.E.maj(dt, sous === 'fin' ? [] : [w], 2.5, (r) => J.gagne(r)); },
     _etat: () => ({ sous, ei, z, a, S }),
   };
 }

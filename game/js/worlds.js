@@ -6,7 +6,8 @@ import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js';
 import { mat, mesh, G } from './world.js';
 import { Land, makeWater, makeRoad, fbm, smooth, lerp } from './gfx/land.js';
 import { ridge, noise, matTex, U, share, tex as gtex } from './gfx/shared.js';
-import { place, plain, scatter } from './gfx/flora.js';
+import { place, plain, scatter, forme, addMats, material } from './gfx/flora.js';
+import { FORMES, matiere, rayons, bulles, lueur, papillons, meduses, poissons, arche } from './gfx/decor.js';
 const cA = new THREE.Color();
 
 export const WORLDS = {
@@ -139,31 +140,39 @@ export function buildForest(scene, W) {
   const colliders = W.colliders, anim = W.anim;
   const { samples, stations } = makePath(FOREST_WP, cx, cz, FOREST_SIDE, 'forest');
   const lk = (x, z) => Math.hypot(x - cx - 88, z - cz + 110) + (noise(x * 0.11, z * 0.11) - 0.5) * 3;
+  // le ruisseau : il traverse la forêt du nord au sud, passe sous cinq petits ponts et finit dans le lac
+  const ruis = new THREE.CatmullRomCurve3([[5, 178], [-1, 130], [3, 104], [-2, 86], [0, 72], [2, 54], [0, 36], [-2, 18], [0, 0], [2, -18], [0, -36], [-2, -56], [0, -72], [3, -90], [18, -108], [44, -119], [72, -114]].map(([x, z]) => new THREE.Vector3(x + cx, 0, z + cz))).getSpacedPoints(150);
+  const dR = (x, z) => { if (x < cx - 40 || x > cx + 110) return 60; let m = 3600; for (let i = 0; i < ruis.length; i++) { const a = ruis[i].x - x, b = ruis[i].z - z, d = a * a + b * b; if (d < m) m = d; } return Math.sqrt(m); };
+  // au bout de chaque allée, droit devant : cascade, chêne géant, champignons géants, arche de pierre
+  const FIN = { cascade: [cx + 139, cz + 71], chene: [cx - 137, cz + 36], champis: [cx + 134, cz], arche: [cx - 134, cz - 36] };
   const land = new Land(scene, {
-    cx, cz, half: 200, step: 2, far: 800, roads: [samples], roadW: 3, details: ['sousbois', 'sable', 'roche'], tall: 0.8,
-    keep: [...stations.map((s) => [s.pos.x + s.nrm.x * 15, s.pos.z + s.nrm.z * 15, 17]), [cx - 114, cz + 102, 20], [cx + 74, cz - 98, 9]],
+    cx, cz, half: 200, step: 2, far: 800, roads: [samples], roadW: 3, details: ['sousbois', 'sable', 'roche'], tall: 0.8, herbe: 0.7,
+    keep: [...stations.map((s) => [s.pos.x + s.nrm.x * 15, s.pos.z + s.nrm.z * 15, 17]), [cx - 114, cz + 102, 20], [cx + 74, cz - 98, 9], [cx + 128, cz + 71, 9], [...FIN.chene, 8], [...FIN.champis, 9], [...FIN.arche, 9]],
     height(x, z, clear) {
       let h = smooth(3, 22, clear) * (fbm(x * 0.03, z * 0.03 + 5, 4) * 9 - 2.4) + smooth(1, 6, clear) * (fbm(x * 0.09, z * 0.09, 3) - 0.4) * 1.2;
       const r = Math.hypot(x - cx, z - cz), far = smooth(172, 330, r); h += far * (30 + ridge(x * 0.0045, z * 0.0045 + 3, 3) * 190 * smooth(190, 420, r)) * (1 - smooth(540, 760, r));
-      return lerp(-smooth(20, 6, lk(x, z)) * 3.4, h, smooth(20, 34, lk(x, z)));
+      h = lerp(-smooth(20, 6, lk(x, z)) * 3.4, h, smooth(20, 34, lk(x, z)));
+      const d = dR(x, z) + (noise(x * 0.35, z * 0.35) - 0.5) * 0.9; if (d < 18 && lk(x, z) > 14) h = lerp(lerp(-1.25, 0, smooth(1.5, 3.9, d)) * smooth(0.2, 1.6, clear), h, smooth(3.4, 18, d));
+      const dx = x - FIN.cascade[0], dz = z - FIN.cascade[1], mare = Math.hypot(x - cx - 128, dz); // la cascade : une falaise, et une mare à ses pieds
+      if (mare < 12) h = lerp(-1.3, h, smooth(4, 9.5, mare)); if (Math.abs(dz) < 26 && dx > -4) h = lerp(h, 13 + noise(z * 0.2, 3) * 3, smooth(-4, 0, dx) * smooth(26, 14, Math.abs(dz))); return h;
     },
     color(x, z, h, ny, clear, road, o) {
       const n1 = fbm(x * 0.03, z * 0.03 + 40, 3), n2 = noise(x * 0.15, z * 0.15), c = o.c;
-      c.setRGB(0.085, 0.165, 0.035).lerp(cA.setRGB(0.20, 0.245, 0.045), smooth(0.42, 0.68, n1)).lerp(cA.setRGB(0.165, 0.115, 0.06), smooth(0.5, 0.3, n1) * 0.75); c.multiplyScalar(0.85 + n2 * 0.3);
+      c.setRGB(0.055, 0.155, 0.028).lerp(cA.setRGB(0.19, 0.30, 0.035), smooth(0.46, 0.66, n1)).lerp(cA.setRGB(0.125, 0.070, 0.032), smooth(0.48, 0.3, n1) * 0.85); c.multiplyScalar(0.7 + n2 * 0.5);
       const dirt = 1 - smooth(-0.6, 1.8 + n2 * 1.6, road); c.lerp(cA.setRGB(0.29, 0.195, 0.115), dirt);
-      const sand = Math.max(1 - smooth(21, 25, lk(x, z)), smooth(0, -0.3, h)); c.lerp(cA.setRGB(0.50, 0.42, 0.28), sand);
+      const sand = Math.max(1 - smooth(21, 25, lk(x, z)), smooth(0, -0.3, h)); c.lerp(cA.setRGB(0.42, 0.36, 0.25), sand);
       const wet = smooth(-0.12, -0.42, h); c.multiplyScalar(1 - wet * 0.45);
       const rock = Math.max(smooth(0.84, 0.66, ny) * smooth(3, 10, h), smooth(70, 110, h + n1 * 40)); c.lerp(cA.setRGB(0.27, 0.27, 0.255), rock);
       const snow = smooth(105, 130, h + n2 * 22) * smooth(0.35, 0.62, ny); c.lerp(cA.setRGB(0.86, 0.9, 0.96), snow);
       o.m[1] = Math.max(sand, dirt * 0.8); o.m[2] = rock * (1 - snow * 0.7); o.m[3] = wet;
       o.g = Math.min(road + 0.1 - n2 * 0.6, sand > 0.25 ? -1 : 5, (smooth(0.3, 0.42, n1) - 0.35) * 4, rock > 0.3 ? -1 : 5); if (h < -0.05) o.g = -1;
-      o.flower = smooth(0.52, 0.7, fbm(x * 0.05 + 9, z * 0.05 + 70, 2)) * 0.55 + 0.03;
+      o.flower = smooth(0.48, 0.66, fbm(x * 0.05 + 9, z * 0.05 + 70, 2)) * 0.75 + 0.06;
     },
   });
   // chemin de terre, bordé de pierres rondes
   const road = makeRoad(scene, samples, 2.7, new THREE.MeshStandardMaterial({ color: 0xa8825a, roughness: 1, ...matTex('sable', 1, 1.4) }), land, { wob: 0.12, gap: 2.4 });
   // lac au bout du chemin (avec le sous-marin)
-  makeWater(scene, land, W.R, { size: 64, x: cx + 88, z: cz - 110, shallow: 0x4a9a7a, deep: 0x124a4a });
+  makeWater(scene, land, W.R, { size: 320, x: cx, z: cz, shallow: 0x5fb59a, deep: 0x12504f }); // une seule nappe pour le lac, le ruisseau et la mare
   for (let a = 0; a < Math.PI * 2; a += 0.2) colliders.push({ x: cx + 88 + Math.cos(a) * 15, z: cz - 110 + Math.sin(a) * 15, r: 3.5 });
   const lakeHit = (x, z) => (x - cx - 88) ** 2 + (z - cz + 110) ** 2 < 24 * 24;
   // gare (arrivée du train venant de la ville)
@@ -173,8 +182,36 @@ export function buildForest(scene, W) {
   mesh(G.box, mat(0x8d6e63), 4, 0.5, -4, 4, 0.3, 14, dock).rotation.y = -0.8;
   const sub = makeSub(); sub.position.set(cx + 86, 0.6, cz - 108); sub.rotation.y = -0.8; scene.add(sub);
   anim.push(() => { const t = performance.now() / 1000; sub.position.y = 0.6 + Math.sin(t * 1.3) * 0.15; sub.rotation.z = Math.sin(t * 0.9) * 0.04; });
-  const extra = [[cx - 114, cz + 102, 24], [cx + 88, cz - 110, 28], [cx + 74, cz - 98, 10]];
-  const free = clearOf(samples, stations, extra);
+  const extra = [[cx - 114, cz + 102, 24], [cx + 88, cz - 110, 28], [cx + 74, cz - 98, 10], [cx + 128, cz + 71, 13], [...FIN.chene, 11], [...FIN.champis, 11], [...FIN.arche, 11]];
+  const free0 = clearOf(samples, stations, extra), vue = (x, z) => Math.abs(x - cx) > 98 && [[1, 71], [-1, 36], [1, 0], [-1, -36]].some(([s, r]) => (x - cx) * s > 0 && Math.abs(z - cz - r) < 7.5), free = (x, z, a, b) => dR(x, z) > 4.6 && !(b > 13 && vue(x, z)) && free0(x, z, a, b);
+  // petits ponts de bois là où le chemin croise le ruisseau
+  for (const z0 of [72, 36, 0, -36, -72]) {
+    let p = null, bd = 1e9; for (const q of samples) { const d = dR(q.x, q.z) + Math.abs(q.z - cz - z0) * 0.5; if (d < bd) { bd = d; p = q; } }
+    const L = [], B = (x, y, z, sx, sy, sz) => { const g = new THREE.BoxGeometry(sx, sy, sz); g.translate(x, y, z); L.push(g); };
+    for (let k = -9; k <= 9; k++) B(k * 0.52, 0.12 + Math.cos(k / 9 * 1.5) * 0.05, 0, 0.46, 0.12, 6.7 + (k % 3) * 0.12);
+    for (const s of [-1, 1]) { for (const x of [-4.6, 0, 4.6]) B(x, 0.75, s * 3.35, 0.24, 1.5, 0.24); B(0, 1.32, s * 3.35, 9.7, 0.16, 0.2); }
+    const g = mergeGeometries(L); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); const m = mesh(g, material('bois'), p.x, 0, p.z, 1, 1, 1, scene); m.receiveShadow = true;
+  }
+  // cascade : un rideau d’eau qui coule, et de l’écume
+  {
+    const [x, z] = FIN.cascade, eau = new THREE.MeshLambertMaterial({ color: 0xbfeaf2, transparent: true, opacity: 0.9, side: THREE.DoubleSide, emissive: 0x3f7f8c, emissiveIntensity: 0.35, vertexColors: false });
+    eau.onBeforeCompile = (sh) => { share(sh); sh.vertexShader = 'varying vec2 vE;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vE = position.xy;'); sh.fragmentShader = 'varying vec2 vE;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n { float t = uTime * 2.2, a = sin(vE.x * 3.1 + sin(vE.y * .5 + t) * .6) * .5 + .5, b = sin(vE.x * 7.3 + 2.) * sin(vE.y * 1.3 + t * 2.4 + vE.x) * .5 + .5; diffuseColor.rgb = mix(vec3(.16, .46, .54), vec3(.92, .98, 1.), clamp(a * .45 + b * .5 + smoothstep(-4., -6.6, vE.y) * .6, 0., 1.)); diffuseColor.a *= smoothstep(3.6, 2.9, abs(vE.x) + sin(vE.y * 2. + t) * .25); }'); }; eau.customProgramCacheKey = () => 'cascade';
+    const g = new THREE.PlaneGeometry(7.4, 14.5, 10, 14), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i); P.setZ(i, y > 6 ? -(y - 6) * 1.6 : (6 - y) * 0.09 + Math.cos(P.getX(i)) * 0.15); } g.computeVertexNormals();
+    const c = mesh(g, eau, x - 4.4, 6.4, z, 1, 1, 1, scene); c.rotation.y = -Math.PI / 2; c.castShadow = false; for (const [dx, dz, s] of [[-2.6, -5.2, 2.6], [-2.4, 5.4, 2.9], [-5.6, -6.6, 1.5], [-5.4, 7, 1.7], [-1.4, -8.4, 3.4], [-1.2, 8.8, 3.2]]) { place('roche' + (1 + (Math.abs(dz) | 0) % 3), scene, x + dx, land.at(x + dx, z + dz) - 0.4, z + dz, { s, ry: dz }); colliders.push({ x: x + dx, z: z + dz, r: s * 1.2 }); }
+    colliders.push({ x: x + 1, z, r: 4 });
+    bulles(scene, Array.from({ length: 70 }, () => [x - 6 + Math.random() * 1.8, Math.random() * 3, z - 3 + Math.random() * 6]), { haut: 2.2, taille: 0.5, vite: 0.7 });
+  }
+  // chêne géant creux, avec une petite porte de lutin et des fenêtres éclairées
+  {
+    const [x, z] = FIN.chene, tronc = (() => { const g = new THREE.CylinderGeometry(1, 1, 1, 22, 12, true), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const h = P.getY(i) + 0.5, a = Math.atan2(P.getZ(i), P.getX(i)), rr = (3.1 - h * 1.3 + Math.pow(1 - h, 5) * 2.6) * (1 + Math.cos(a * 6 + h * 1.2) * 0.11 * (1.3 - h)); P.setXYZ(i, Math.cos(a) * rr, h * 15 - 0.5, Math.sin(a) * rr); } const U2 = g.attributes.uv; for (let i = 0; i < U2.count; i++) U2.setXY(i, U2.getX(i) * 4, U2.getY(i) * 5); g.computeVertexNormals(); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(P.count * 3).fill(1), 3)); return g; })();
+    mesh(tronc, material('ecorce'), x, 0, z, 1, 1, 1, scene); for (let k = 0; k < 5; k++) { const a = k / 5 * 6.283; place('chene' + (1 + k % 3), scene, x + Math.cos(a) * 3.4, 8.6 + (k % 2) * 2, z + Math.sin(a) * 3.4, { s: 1.35, ry: a }); } place('chene1', scene, x, 11.5, z, { s: 1.5 });
+    const p = new THREE.Group(); p.position.set(x + 4.3, 0, z); p.rotation.y = Math.PI / 2; scene.add(p); const bois = mat(0xa8542a, null, { rough: 0.7 }), clair = mat(0xffd98a, null, { emissive: 0xffb63f, ei: 1.3 });
+    mesh(G.cyl, mat(0x5b3a22), 0, 1.7, -0.6, 1.5, 1.2, 1.5, p).rotation.x = Math.PI / 2; mesh(G.box, mat(0x5b3a22), 0, 0.8, -0.6, 3, 1.7, 1.2, p); mesh(G.cyl, bois, 0, 1.7, -0.5, 1.2, 1.2, 1.2, p).rotation.x = Math.PI / 2; mesh(G.box, bois, 0, 0.85, -0.5, 2.4, 1.7, 1.2, p); mesh(G.sph, mat(0xf0b840, null, { metal: 0.8, rough: 0.3 }), 0.75, 1.3, 0.14, 0.13, 0.13, 0.13, p);
+    for (const [wx, wy, s] of [[-1, 5.4, 0.62], [1.1, 7, 0.5]]) { mesh(G.cyl, mat(0x5b3a22), wx, wy, -1.7, s * 1.28, 0.9, s * 1.28, p).rotation.x = Math.PI / 2; mesh(G.cyl, clair, wx, wy, -1.6, s, 0.9, s, p).rotation.x = Math.PI / 2; } colliders.push({ x, z, r: 4.6 });
+  }
+  // le rond des champignons géants, et l’arche de pierre moussue
+  { const [x, z] = FIN.champis; for (const [dx, dz, s, n] of [[6, -1, 6, 1], [3, -7, 4.2, 1], [4, 7, 4.8, 1], [9, 5, 7, 1], [10, -8, 6.4, 1], [-2, 9.5, 2.6, 2], [-1, -10, 3, 2]]) { place('champi' + n, scene, x + dx, land.at(x + dx, z + dz) - 0.1, z + dz, { s: s * 0.8, ry: dx + dz }); colliders.push({ x: x + dx, z: z + dz, r: s * 0.22 }); } }
+  { const [x, z] = FIN.arche, a = arche(8.5, 2.1, 3), c = new Float32Array(a.attributes.position.count * 3); for (let i = 0; i < c.length / 3; i++) { const m = smooth(0.1, 0.75, a.attributes.normal.getY(i) + noise(i * 0.7, 2) * 0.4 - 0.2); c.set([1 - m * 0.62, 1 - m * 0.3, 1 - m * 0.75], i * 3); } a.setAttribute('color', new THREE.BufferAttribute(c, 3)); mesh(a, material('roche'), x, 0, z, 1, 1, 1, scene).rotation.y = Math.PI / 2; for (const s of [-1, 1]) colliders.push({ x, z: z + s * 8.5, r: 3 }); }
 
   // forêt : sapins, chênes et bouleaux par bosquets ; fougères, buissons, champignons, rochers moussus, troncs couchés
   W.plantForest = () => {
@@ -183,40 +220,41 @@ export function buildForest(scene, W) {
     const grid = new Map(), key = (x, z) => Math.floor(x / 5) + ',' + Math.floor(z / 5);
     colliders.forEach((k) => grid.set(key(k.x, k.z), 1));
     let n = 0, tries = 0;
-    while (n < 900 && tries++ < 20000) {
+    while (n < 1250 && tries++ < 30000) {
       const x = cx + r() * 370 - 185, z = cz + r() * 370 - 185, y = land.at(x, z), d = land.road(x, z);
-      if (y > 42 || !ok(x, z, 7.5, 21) || grid.has(key(x, z))) continue; if (d < 14 && r() < 0.45) continue;
+      if (y > 42 || !ok(x, z, 7.5, 21) || grid.has(key(x, z))) continue;
       grid.set(key(x, z), 1); const k = noise(x * 0.02, z * 0.02 + 9) + (r() - 0.5) * 0.35, s = (d < 12 ? 0.72 : 0.95) + r() * (d < 22 ? 0.3 : 0.6), o = { x, y: y - 0.12, z, s, ry: r() * 6.3 };
       if (k > 0.5) put(r() < 0.6 ? 'sapin1' : 'sapin2', { ...o, c: C().setHSL(0.34 + r() * 0.05, 0.36, 0.2 + r() * 0.08) });
       else if (k > 0.4) put('bouleau', { ...o, c: C().setHSL(0.17 + r() * 0.06, 0.55, 0.34 + r() * 0.1) });
-      else put('chene' + (1 + Math.floor(r() * 3)), { ...o, c: C().setHSL(0.21 + r() * 0.08, 0.5, 0.22 + r() * 0.1) });
+      else put('chene' + (1 + Math.floor(r() * 3)), { ...o, c: r() < 0.09 ? C().setHSL(0.07 + r() * 0.05, 0.75, 0.42) : C().setHSL(0.21 + r() * 0.09, 0.58, 0.2 + r() * 0.13) });
       colliders.push({ x, z, r: 0.6 * s }); n++;
     }
     const many = (N, a, b, f) => { let m = 0; for (let i = 0; i < N * 8 && m < N; i++) { const x = cx + r() * 320 - 160, z = cz + r() * 320 - 160; if (!ok(x, z, a, b) || land.at(x, z) > 14) continue; if (f(x, land.at(x, z), z) !== false) m++; } };
-    many(1500, 4.4, 13, (x, y, z) => { if (noise(x * 0.06, z * 0.06 + 20) < 0.45) return false; put('fougere', { x, y: y - 0.05, z, s: 0.7 + r() * 0.8, ry: r() * 6.3, c: C().setHSL(0.24 + r() * 0.05, 0.5, 0.26 + r() * 0.12) }); });
-    many(170, 5.5, 17, (x, y, z) => { const s = 0.7 + r() * 0.8; put(r() < 0.5 ? 'buisson1' : 'buisson2', { x, y: y - 0.1, z, s, ry: r() * 6.3, c: C().setHSL(0.24 + r() * 0.07, 0.45, 0.2 + r() * 0.1) }); });
-    many(150, 4.2, 11, (x, y, z) => { put(r() < 0.6 ? 'champi1' : 'champi2', { x, y, z, s: 0.7 + r() * 0.9, ry: r() * 6.3 }); });
+    many(2300, 3.9, 12, (x, y, z) => { if (noise(x * 0.06, z * 0.06 + 20) < 0.4) return false; put('fougere', { x, y: y - 0.05, z, s: 0.8 + r() * 1.1, ry: r() * 6.3, c: C().setHSL(0.23 + r() * 0.09, 0.62, 0.24 + r() * 0.16) }); });
+    many(330, 5.5, 17, (x, y, z) => { const s = 0.7 + r() * 0.8; put(r() < 0.5 ? 'buisson1' : 'buisson2', { x, y: y - 0.1, z, s, ry: r() * 6.3, c: C().setHSL(0.22 + r() * 0.1, 0.55, 0.27 + r() * 0.14) }); });
+    many(80, 4.2, 11, (x, y, z) => { const n = r() < 0.6 ? 'champi1' : 'champi2'; for (let k = 0, N = 2 + r() * 4; k < N; k++) { const a = k * 2.2, d = k ? 0.7 + r() * 0.8 : 0, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; put(n, { x: X, y: land.at(X, Z), z: Z, s: (k ? 0.4 : 1) * (0.8 + r() * 0.8), ry: r() * 6.3 }); } });
     many(120, 6, 17, (x, y, z) => { const s = 0.5 + r() * 1.5; put('roche' + (1 + Math.floor(r() * 3)), { x, y: y - 0.2 * s, z, s, ry: r() * 6.3, c: C().setHSL(0.2, 0.12, 0.8) }); colliders.push({ x, z, r: s * 1.3 }); });
-    many(26, 6, 18, (x, y, z) => { put('souche', { x, y, z, s: 0.8 + r() * 0.5, ry: r() * 6.3 }); colliders.push({ x, z, r: 1 }); });
-    many(24, 7.5, 19, (x, y, z) => { const a = r() * 6.3; put('tronc', { x, y, z, s: 1, ry: a }); for (const k of [-2, 0, 2]) colliders.push({ x: x + Math.cos(a) * k, z: z - Math.sin(a) * k, r: 0.8 }); });
+    many(36, 6, 18, (x, y, z) => { put('souche', { x, y, z, s: 0.8 + r() * 0.5, ry: r() * 6.3 }); colliders.push({ x, z, r: 1 }); });
+    many(46, 7.5, 19, (x, y, z) => { const a = r() * 6.3; if (noise(x * 0.4, z * 0.4) < 0.5) put('champi2', { x: x + Math.sin(a) * 0.9, y, z: z + Math.cos(a) * 0.9, s: 0.6 }); for (let k = 0; k < 4; k++) put('fougere', { x: x + Math.cos(a) * (k * 1.5 - 2.4) + Math.sin(a) * 1.1, y: y - 0.05, z: z - Math.sin(a) * (k * 1.5 - 2.4) + Math.cos(a) * 1.1, s: 0.7 + r() * 0.5, ry: r() * 6, c: C().setHSL(0.25, 0.6, 0.3) }); put('tronc', { x, y, z, s: 1.15, ry: a }); for (const k of [-2, 0, 2]) colliders.push({ x: x + Math.cos(a) * k, z: z - Math.sin(a) * k, r: 0.8 }); });
     for (let a = 0; a < 60; a++) { const t = r() * 6.3, R = 18 + r() * 2.5, x = cx + 88 + Math.cos(t) * R, z = cz - 110 + Math.sin(t) * R; if (Math.hypot(x - cx - 76, z - cz + 98) > 8) put('roseau', { x, y: land.at(x, z) - 0.1, z, s: 0.8 + r() * 0.5, ry: r() * 6.3 }); }
-    for (const k in T) scatter(scene, k, T[k], { near: k === 'fougere' ? 40 : 55, far: /fougere|champi/.test(k) ? 95 : 400, cast: !/fougere|roseau/.test(k) });
-    scatter(scene, 'roche1', road.stones.map(([x, y, z, ry, sx]) => ({ x: x + (r() - 0.5) * 0.7, y: y - 0.08, z: z + (r() - 0.5) * 0.7, ry: ry * 9, s: 0.16 + sx * 0.12 * (0.6 + r()) })), { near: 60, far: 70, cast: false });
+    // le long du ruisseau : galets, joncs et fougères
+    ruis.forEach((p, i) => { if (i % 2 || lakeHit(p.x, p.z) || land.road(p.x, p.z) < 2.5) return; for (const s of [-1, 1]) { const q = ruis[Math.min(i + 1, ruis.length - 1)], l = Math.hypot(q.x - p.x, q.z - p.z) || 1, d = 2.6 + r() * 1.3, x = p.x + (q.z - p.z) / l * s * d, z = p.z - (q.x - p.x) / l * s * d, y = land.at(x, z), k = r(); if (k < 0.45) put('caillou', { x, y: y - 0.1, z, s: 0.3 + r() * 0.5, ry: r() * 6 }); else if (k < 0.62) put('roseau', { x, y: y - 0.1, z, s: 0.6 + r() * 0.4, ry: r() * 6 }); else put('fougere', { x, y, z, s: 0.8 + r() * 0.6, ry: r() * 6, c: C().setHSL(0.25, 0.65, 0.33) }); } });
+    for (const k in T) scatter(scene, k, T[k], { near: k === 'fougere' ? 40 : /champi|roche|roseau/.test(k) ? 26 : 50, far: /fougere|champi|caillou|roseau/.test(k) ? 95 : 400, cast: !/fougere|roseau|caillou/.test(k) });
+    scatter(scene, 'caillou', road.stones.map(([x, y, z, ry, sx]) => ({ x: x + (r() - 0.5) * 0.7, y: y - 0.08, z: z + (r() - 0.5) * 0.7, ry: ry * 9, s: 0.16 + sx * 0.12 * (0.6 + r()) })), { near: 60, far: 70, cast: false });
   };
   // lucioles (brillent grâce au bloom) et rayons de soleil
   {
     const N = 220; const geo = new THREE.BufferGeometry(); const p = new Float32Array(N * 3); const base = [];
     for (let i = 0; i < N; i++) { base.push([cx + Math.random() * 300 - 150, 0.8 + Math.random() * 4, cz + Math.random() * 300 - 150, Math.random() * 6]); }
     geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
-    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xfff59d, size: 0.35, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: lueur(), color: 0xfff08a, size: 0.55, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }));
     pts.frustumCulled = false; scene.add(pts);
     let t = 0;
     anim.push((dt) => { t += dt; base.forEach(([x, y, z, ph], i) => { p[i * 3] = x + Math.sin(t * 0.4 + ph) * 2; p[i * 3 + 1] = y + Math.sin(t * 0.9 + ph * 2) * 0.6; p[i * 3 + 2] = z + Math.cos(t * 0.3 + ph) * 2; }); geo.attributes.position.needsUpdate = true; });
-    const rayM = new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.05, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-    for (let i = 0; i < 24; i++) {
-      const r = mesh(new THREE.CylinderGeometry(1.2, 3.2, 24, 10, 1, true), rayM, cx + Math.random() * 280 - 140, 24, cz + Math.random() * 280 - 140, 1, 1, 1, scene);
-      r.rotation.z = 0.35; r.rotation.y = 0.6; r.castShadow = false; r.receiveShadow = false;
-    }
+    // voiles de soleil entre les arbres, le long du chemin
+    const L = []; for (let i = 12, k = 0; i < samples.length - 8; i += 14, k++) { const p = samples[i], q = samples[i + 2], l = Math.hypot(q.x - p.x, q.z - p.z) || 1, d = (k % 2 ? 1 : -1) * (7 + (k * 37 % 11)); const x = p.x + (q.z - p.z) / l * d, z = p.z - (q.x - p.x) / l * d; L.push([x, land.at(x, z) - 0.5, z, 3.5 + k % 3 * 1.6, 24 + k % 4 * 3]); }
+    rayons(scene, L, 0xffe2a0, 0.32);
+    const cols = [0xffb52e, 0xff7a45, 0x6fc3ff, 0xffffff, 0xd98bff, 0xfff04d], P = []; for (let i = 0; i < 70; i++) { const p = samples[(i * 7 + 5) % samples.length], a = i * 2.4, d = 4 + i * 1.7 % 7, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; P.push({ x, y: land.at(x, z) + 1.3 + i % 4 * 0.6, z, s: 0.8 + i % 3 * 0.3, c: cols[i % 6] }); } papillons(scene, P);
   }
   return { samples, stations, land, roadStones: road.stones, hub: { ...hub, label: 'train' }, subDock: new THREE.Vector3(cx + 72, 0, cz - 94), subFace: Math.atan2(-16, 16) };
 }
@@ -241,10 +279,12 @@ export function buildOcean(scene, W) {
   const { cx, cz } = WORLDS.ocean;
   const colliders = W.colliders, anim = W.anim;
   const { samples, stations } = makePath(OCEAN_WP, cx, cz, OCEAN_SIDE, 'ocean');
+  // au bout de chaque allée, droit devant : épave, temple englouti, grande arche, perle géante
+  const FIN = { epave: [cx + 137, cz - 72], temple: [cx - 136, cz - 36], arche: [cx + 131, cz], perle: [cx - 134, cz + 36] };
   // fond de sable en dunes, avec des collines de roche au loin ; la lumière qui danse est dans tous les matériaux (uCaust)
   const land = new Land(scene, {
-    cx, cz, half: 200, step: 2, far: 420, roads: [samples], roadW: 3, details: ['sable', 'sable', 'roche'], tall: 1.5,
-    keep: [...stations.map((s) => [s.pos.x + s.nrm.x * 15, s.pos.z + s.nrm.z * 15, 17]), [cx - 126, cz - 118, 13], [cx + 86, cz + 108, 13]],
+    cx, cz, half: 200, step: 2, far: 420, roads: [samples], roadW: 3, details: ['sable', 'sable', 'roche'], tall: 1.9, herbe: 0.55, algue: 1,
+    keep: [...stations.map((s) => [s.pos.x + s.nrm.x * 15, s.pos.z + s.nrm.z * 15, 17]), [cx - 126, cz - 118, 13], [cx + 86, cz + 108, 13], ...Object.values(FIN).map((p) => [...p, 11])],
     height(x, z, clear) {
       const dune = Math.sin(x * 0.55 + Math.sin(z * 0.16) * 2.4 + fbm(x * 0.05, z * 0.05, 2) * 7) * 0.09;
       let h = smooth(3, 20, clear) * (fbm(x * 0.028, z * 0.028 + 5, 4) * 13 - 4.2) + dune * smooth(0, 3, clear);
@@ -252,15 +292,21 @@ export function buildOcean(scene, W) {
     },
     color(x, z, h, ny, clear, road, o) {
       const n1 = fbm(x * 0.03, z * 0.03 + 40, 3), n2 = noise(x * 0.15, z * 0.15), c = o.c;
-      c.setRGB(0.66, 0.56, 0.38).lerp(cA.setRGB(0.50, 0.46, 0.36), smooth(0.4, 0.65, n1)); c.multiplyScalar(0.9 + n2 * 0.2);
-      const rock = Math.max(smooth(0.87, 0.68, ny), smooth(9, 16, h + n1 * 6)); c.lerp(cA.setRGB(0.24, 0.27, 0.30), rock);
-      const weed = smooth(0.47, 0.56, fbm(x * 0.035 + 60, z * 0.035, 3)) * (1 - rock); c.lerp(cA.setRGB(0.10, 0.19, 0.075), weed * smooth(1, 4, road) * 0.8);
-      o.m[1] = 1 - rock; o.m[2] = rock; o.g = Math.min(road - 0.8, (weed - 0.3) * 5, clear + 6); o.flower = 0;
+      c.setRGB(0.78, 0.62, 0.38).lerp(cA.setRGB(0.62, 0.50, 0.36), smooth(0.4, 0.65, n1)); c.multiplyScalar(0.88 + n2 * 0.24);
+      const rose = smooth(0.56, 0.7, fbm(x * 0.045 + 11, z * 0.045 + 30, 3)); c.lerp(cA.setRGB(0.62, 0.30, 0.34), rose * 0.55); // sable de corail rose
+      const rock = Math.max(smooth(0.87, 0.68, ny), smooth(9, 16, h + n1 * 6)); c.lerp(cA.setRGB(0.20, 0.17, 0.30), rock);
+      // prairies d’algues : vertes, dorées ou pourpres selon l’endroit
+      const weed = smooth(0.50, 0.57, fbm(x * 0.05 + 60, z * 0.05, 3)) * (1 - rock), t = fbm(x * 0.022 + 5, z * 0.022 + 90, 2); cA.setRGB(0.025, 0.21, 0.09); if (t > 0.56) cA.setRGB(0.30, 0.035, 0.16); else if (t < 0.43) cA.setRGB(0.32, 0.21, 0.02); c.lerp(cA, weed * smooth(1, 4, road) * 0.92);
+      o.m[1] = 1 - rock; o.m[2] = rock; o.g = Math.min(road - 1.6 - n2, (weed - 0.45) * 5, clear + 4); o.flower = 0;
     },
   });
-  makeRoad(scene, samples, 2.5, new THREE.MeshStandardMaterial({ color: 0xe9dcc0, roughness: 0.95, ...matTex('pave', 1, 1.1) }), land, { wob: 0.12, stones: 0 });
+  // chemin de sable clair, bordé de coquillages et de perles qui luisent
+  const road = makeRoad(scene, samples, 2.6, new THREE.MeshStandardMaterial({ color: 0xfff0cf, roughness: 1, ...matTex('sable', 1, 0.9) }), land, { wob: 0.16, gap: 1.7 });
+  forme('coquillage', FORMES.coquillage(), 'corail'); addMats({ perle: () => new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x66ffe0, emissiveIntensity: 0.9, roughness: 0.2, vertexColors: true }) });
+  { const g = new THREE.SphereGeometry(0.17, 7, 5); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); forme('perlette', g, 'perle'); }
+  { const A = [], B = [], cc = [0xffb8a0, 0xffe2b0, 0xf7a8c8, 0xfff4e4, 0xd8b0f0]; road.stones.forEach(([x, y, z, ry, sx], i) => { if (i % 6 < 2) B.push({ x, y: y + 0.14, z, s: 1, ry }); else A.push({ x: x + Math.sin(i * 7) * 0.35, y: y - 0.02, z: z + Math.cos(i * 5) * 0.35, ry: ry * 9, s: 0.55 + sx * 0.35 * (1 + Math.sin(i * 3)), c: new THREE.Color(cc[i * 7 % 5]) }); }); scatter(scene, 'coquillage', A, { near: 60, far: 70, cast: false }); scatter(scene, 'perlette', B, { near: 80, far: 95, cast: false, tint: false }); }
   // surface de l’eau vue d’en dessous
-  const surf = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), new THREE.MeshStandardMaterial({ color: 0x4fc3f7, emissive: 0x2a8fbf, emissiveIntensity: 0.6, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+  const surf = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), new THREE.MeshBasicMaterial({ color: 0x9fe6f5, transparent: true, opacity: 0.6, depthWrite: false }));
   surf.rotation.x = Math.PI / 2; surf.position.set(cx, 46, cz); scene.add(surf);
   // arrivée : sous-marin posé + bulle-ascenseur vers la ville
   const sub = makeSub(); sub.position.set(cx - 126, 0.2, cz - 118); sub.rotation.y = Math.PI * 0.25; scene.add(sub);
@@ -274,50 +320,64 @@ export function buildOcean(scene, W) {
   mesh(G.sph, glassM, 0, 2.6, 0, 3, 2.6, 3, cab).castShadow = false; mesh(G.tor, mat(0xffca28, null, { metal: 0.5 }), 0, 2.6, 0, 3, 3, 3, cab).rotation.x = Math.PI / 2;
   anim.push(() => { cab.position.y = (Math.sin(performance.now() / 4000) * 0.5 + 0.5) * 2; });
   colliders.push({ x: cx + 86, z: cz + 108, r: 3.2 });
-  const extra = [[cx - 126, cz - 118, 14], [cx + 86, cz + 108, 14]];
+  const extra = [[cx - 126, cz - 118, 14], [cx + 86, cz + 108, 14], ...Object.values(FIN).map((p) => [...p, 12])];
   const free = clearOf(samples, stations, extra);
+
+  // ---------- les grands repères ----------
+  const blancs = (g) => { g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); return g; };
+  const TC = {}, corail = (n, x, y, z, s, c) => (TC[n] ||= []).push({ x, y, z, s, ry: x * 3 + z, c: new THREE.Color(c) }), VIF = [0xff4f45, 0xff8a2c, 0xb04df0, 0xffc91f, 0x18c8d8, 0xff4b98, 0x86dc3a, 0xfff0d0];
+  const porte = (x, z, ry, R, r, g) => { // arche de pierre violette couverte de coraux
+    const a = arche(R, r, g), P = a.attributes.position, N = a.attributes.normal, c = new Float32Array(P.count * 3), m = new THREE.Matrix4().makeRotationY(ry).setPosition(x, land.at(x, z), z), v = new THREE.Vector3();
+    for (let i = 0; i < P.count; i++) { const k = 0.6 + noise(i * 0.9, g) * 0.6, u = Math.max(0, N.getY(i)); c.set([0.62 * k + u * 0.35, 0.5 * k + u * 0.16, 0.78 * k + u * 0.1], i * 3); if (N.getY(i) > 0.45 && i % 3 === 0) { v.fromBufferAttribute(P, i).applyMatrix4(m); corail(['corail1', 'corail3', 'corail1', 'anemone'][i % 4], v.x, v.y - 0.25, v.z, 0.7 + (i % 5) * 0.16, VIF[(i * 5 + g) % 8]); } }
+    a.setAttribute('color', new THREE.BufferAttribute(c, 3)); mesh(a, material('roche'), x, land.at(x, z), z, 1, 1, 1, scene).rotation.y = ry; for (const s of [-1, 1]) colliders.push({ x: x + Math.cos(ry) * R * s, z: z - Math.sin(ry) * R * s, r: r * 1.5 });
+  };
+  porte(FIN.arche[0], FIN.arche[1], Math.PI / 2, 11, 2.6, 4); porte(FIN.arche[0] + 9, FIN.arche[1] + 13, 1.1, 6, 1.6, 5);
+  for (const [x0, z0] of [[0, -36], [0, 36]]) { let i = 0, bd = 1e9; samples.forEach((p, j) => { const d = Math.hypot(p.x - cx - x0, p.z - cz - z0); if (d < bd) { bd = d; i = j; } }); const p = samples[i], q = samples[i + 2]; porte(p.x, p.z, Math.atan2(q.x - p.x, q.z - p.z), 10.2, 1.9, 7 + z0); }
+  { // épave d’un vieux bateau, couchée sur le sable
+    const [x, z] = FIN.epave, e = place('epave', scene, x + 3, -0.3, z + 1, { s: 2.3, ry: 0.5 }); e.rotation.z = 0.1; for (const [a, b] of [[-5, 4], [0, 2], [5, -1], [9, -4]]) colliders.push({ x: x + 3 + a, z: z + 1 + b, r: 3.6 }); for (let k = 0; k < 12; k++) corail(k % 3 ? 'corail1' : 'anemone', x - 8 + k * 1.5, land.at(x - 8 + k * 1.5, z + 9 - k) - 0.1, z + 9 - k + Math.sin(k * 4) * 1.5, 0.9 + k % 4 * 0.25, VIF[k * 3 % 8]);
+  }
+  { // temple englouti : colonnes, marches et fronton
+    const [x, z] = FIN.temple, p = new THREE.Group(); p.position.set(x, 0, z); p.rotation.y = Math.PI / 2; scene.add(p); const pi = material('pierre'), bl = (sx, sy, sz) => { const g = blancs(new THREE.BoxGeometry(sx, sy, sz)), q = g.attributes.uv; for (let i = 0; i < q.count; i++) q.setXY(i, q.getX(i) * sx * 0.3, q.getY(i) * Math.max(sy, sz) * 0.3); return g; };
+    const cy = (r0, r1, h) => { const g = blancs(new THREE.CylinderGeometry(r0, r1, h, 12, 1)), n = g.attributes.uv; for (let i = 0; i < n.count; i++) n.setXY(i, n.getX(i) * 3, n.getY(i) * h * 0.3); return g; }, M = (g, a, b, c, rz = 0, ry = 0) => { const o = mesh(g, pi, a, b, c, 1, 1, 1, p); o.rotation.set(0, ry, rz); return o; };
+    for (let k = 0; k < 3; k++) M(bl(17 - k * 1.6, 0.5, 13 - k * 1.6), 0, 0.2 + k * 0.45, -4); [-6, -2, 2, 6].forEach((a, i) => { const h = [8, 8, 8, 4.2][i]; M(cy(0.68, 0.82, h), a, 1.3 + h / 2, 0); if (h > 5) M(bl(2, 0.6, 2), a, 1.3 + h + 0.3, 0); const h2 = [3.4, 8, 6, 8][i]; M(cy(0.68, 0.82, h2), a, 1.3 + h2 / 2, -8); }); M(bl(10.4, 1, 1.9), -2, 10.4, 0); M(cy(0.68, 0.82, 6), 7.6, 0.8, 5, 1.5, 0.5); M(bl(2, 0.6, 2), 3.4, 0.6, 6.4, 0.3, 0.7);
+    { const g = new THREE.CylinderGeometry(3.4, 3.4, 1.2, 3, 1); g.rotateX(-Math.PI / 2); g.scale(1.5, 0.75, 1); M(blancs(g), -2, 12.2, 0); }
+    for (const [a, b, r] of [[0, -4, 5], [0, 4, 5], [-7, 0, 5], [1, -7, 3], [1, 7, 3]]) colliders.push({ x: x + a, z: z + b, r }); for (let k = 0; k < 10; k++) corail(k % 2 ? 'corail1' : 'corail3', x + 7 + Math.sin(k * 3) * 1.5, land.at(x + 7, z + k * 2 - 9) - 0.1, z + k * 2 - 9, 0.8 + k % 3 * 0.3, VIF[k * 5 % 8]);
+  }
+  { // coquille géante et sa perle
+    const [x, z] = FIN.perle, V = (up) => { const g = new THREE.SphereGeometry(1, 30, 9, 0, Math.PI * 2, 0, Math.PI / 2), P = g.attributes.position, c = new Float32Array(P.count * 3), k = new THREE.Color(); for (let i = 0; i < P.count; i++) { const a = Math.atan2(P.getZ(i), P.getX(i)), y = P.getY(i), w = Math.cos(a * 9), r = (1 + w * 0.07 * (1 - y)) * 4.6; P.setXYZ(i, P.getX(i) * r, y * 1.7, P.getZ(i) * r * 0.86 + 4); k.set(up ? 0xf28ac0 : 0xe77fb4).lerp(cA.set(0xfff0e6), 0.35 + w * 0.3); c.set([k.r, k.g, k.b], i * 3); } g.computeVertexNormals(); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
+    const p = new THREE.Group(); p.position.set(x - 3, 1.7, z); p.rotation.y = Math.PI / 2; scene.add(p); const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, side: THREE.DoubleSide }); const bas = mesh(V(0), m, 0, 0, 0, 1, 1, 1, p); bas.rotation.x = Math.PI; bas.position.z = 8; bas.rotation.x = Math.PI; bas.rotation.y = 0; const haut = mesh(V(1), m, 0, 0.1, 0, 1, 1, 1, p); anim.push(() => { haut.rotation.x = -0.75 + Math.sin(performance.now() / 1700) * 0.12; });
+    mesh(G.sph, new THREE.MeshPhysicalMaterial({ color: 0xfff6fb, roughness: 0.12, clearcoat: 1, emissive: 0xffc8e8, emissiveIntensity: 0.55 }), 0, 0.5, 4.4, 1.5, 1.5, 1.5, p); colliders.push({ x: x + 1, z, r: 5 }); for (let k = 0; k < 9; k++) { const a = k * 0.7 - 2.8; corail('anemone', x + 1 + Math.cos(a) * 6.6, 0, z + Math.sin(a) * 6.6, 0.8 + k % 3 * 0.3, VIF[k * 3 % 8]); }
+  }
 
   // coraux, éponges, anémones, algues géantes, rochers
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
   {
     // récif : coraux branchus, cerveaux, éponges, tables, anémones — par massifs de couleurs
-    const r = Math.random, T = {}, cols = [0xff5a4e, 0xff8a3c, 0xb45ee0, 0xffc63a, 0x2fc4cf, 0xf0528f, 0x8fd14a, 0xf7e3c0]; let n = 0, tries = 0;
-    while (n < 620 && tries++ < 20000) {
+    const r = Math.random, T = TC, cols = VIF; let n = 0, tries = 0;
+    // jardins de corail tout au long du chemin : chaque massif a sa couleur, les plus hauts derrière
+    for (let i = 6, k = 0; i < samples.length - 4; i += 5, k++) {
+      const p = samples[i], q = samples[i + 2], l = Math.hypot(q.x - p.x, q.z - p.z) || 1, sd = k % 2 ? 1 : -1, d0 = 6.3 + r() * 3; const x0 = p.x + (q.z - p.z) / l * d0 * sd, z0 = p.z - (q.x - p.x) / l * d0 * sd; if (!free(x0, z0, 5.6, 11)) continue; const c0 = Math.floor(r() * 8);
+      for (let j = 0, N = 4 + r() * 5; j < N; j++) { const a = r() * 6.3, d = r() * 2.6, x = x0 + Math.cos(a) * d, z = z0 + Math.sin(a) * d; if (land.road(x, z) < 1.7) continue; const h = land.road(x, z), nm = h < 3 ? ['anemone', 'corail3', 'corail2'][j % 3] : ['corail1', 'corail1', 'corail3', 'corail4'][j % 4]; T[nm] ||= []; T[nm].push({ x, y: land.at(x, z) - 0.1, z, s: h < 3 ? 0.45 + r() * 0.45 : 0.8 + r() * 0.9, ry: r() * 6.3, c: new THREE.Color(cols[(c0 + (j % 3 === 2 ? 3 : 0)) % 8]) }); }
+    }
+    while (n < 560 && tries++ < 20000) {
       const x = cx + r() * 320 - 160, z = cz + r() * 320 - 160; if (noise(x * 0.055, z * 0.055 + 4) < 0.47 && r() < 0.85) continue; if (!free(x, z, 5, 14) || land.at(x, z) > 16) continue;
       const k = r(), name = k < 0.45 ? 'corail1' : k < 0.6 ? 'corail2' : k < 0.76 ? 'corail3' : k < 0.86 ? 'corail4' : 'anemone', s = (name === 'corail4' ? 1 : 0.8) + r() * 1.3;
       (T[name] ||= []).push({ x, y: land.at(x, z) - 0.1, z, s, ry: r() * 6.3, c: new THREE.Color(cols[Math.floor((noise(x * 0.04 + 50, z * 0.04) * 1.6 + r() * 0.5) * cols.length) % cols.length]) });
       if (s > 1.4) colliders.push({ x, z, r: s * 0.6 }); n++;
     }
     for (let i = 0, m = 0; i < 4000 && m < 130; i++) { const x = cx + r() * 340 - 170, z = cz + r() * 340 - 170; if (!free(x, z, 6.5, 16)) continue; const s = 0.7 + r() * 2.4; (T['roche' + (1 + Math.floor(r() * 3))] ||= []).push({ x, y: land.at(x, z) - 0.3 * s, z, s, ry: r() * 6.3, c: new THREE.Color(0x9fb4c4) }); colliders.push({ x, z, r: s * 1.3 }); m++; }
-    for (const k in T) scatter(scene, k, T[k], { near: 90, far: 120 });
+    for (const k in T) scatter(scene, k, T[k], { near: 24, far: 100 });
   }
-  // algues géantes (kelp) qui ondulent
+  // forêts d’algues géantes qui ondulent, en retrait du chemin
   {
-    const N = 700;
-    const kelpG = plain('laminaire');
-    const km = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.7, side: THREE.DoubleSide });
-    const time = { value: 0 };
-    km.onBeforeCompile = (sh) => {
-      share(sh); void time;
-      sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-        vec3 ip = vec3(instanceMatrix[3][0], 0.0, instanceMatrix[3][2]);
-        float h = position.y;
-        transformed.x += sin(uTime * 1.1 + ip.x * 0.3 + h * 1.6) * 0.18 * h;
-        transformed.z += cos(uTime * 0.8 + ip.z * 0.3 + h * 1.3) * 0.14 * h;`);
-    };
-    const kelp = new THREE.InstancedMesh(kelpG, km, N); kelp.castShadow = true;
-    let n = 0, tries = 0;
-    while (n < N && tries++ < 20000) {
-      // forêts d’algues en groupes
-      const gx = Math.floor(Math.random() * 9), gz = Math.floor(Math.random() * 9);
-      const x = cx - 150 + gx * 36 + Math.random() * 14, z = cz - 150 + gz * 36 + Math.random() * 14;
-      if (!free(x, z, 5, 14)) continue;
-      const s = 6 + Math.random() * 14;
-      q.setFromAxisAngle(up, Math.random() * 6.28); { const w = 1.7 + s * 0.11; sc.set(w, s, w); } ps.set(x, land.at(x, z) - 0.1, z);
-      kelp.setMatrixAt(n, m4.compose(ps, q, sc)); kelp.setColorAt(n++, c.setHSL(0.17 + Math.random() * 0.09, 0.55, 0.36 + Math.random() * 0.16));
+    addMats({ laminaire: () => { const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.onBeforeCompile = (sh) => { share(sh); sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        { vec3 ip = vec3(instanceMatrix[3][0], 0.0, instanceMatrix[3][2]); float h = position.y; transformed.x += (sin(uTime * 1.1 + ip.x * 0.3 + h * 4.) * .9 + sin(uTime * .5 + ip.z * .2) * .8) * h; transformed.z += cos(uTime * 0.8 + ip.z * 0.3 + h * 3.4) * 0.8 * h; }`); }; m.customProgramCacheKey = () => 'laminaire'; return m; } });
+    forme('kelp', plain('laminaire'), 'laminaire'); const L = []; let tries = 0;
+    while (L.length < 520 && tries++ < 20000) {
+      const x = cx - 150 + Math.floor(Math.random() * 9) * 36 + Math.random() * 14, z = cz - 150 + Math.floor(Math.random() * 9) * 36 + Math.random() * 14; if (!free(x, z, 9, 15)) continue;
+      const h = 7 + Math.random() * 13, w = 1.1 + h * 0.05; L.push({ x, y: land.at(x, z) - 0.1, z, s: w, sy: h / w, ry: Math.random() * 6.3, cols: { laminaire: c.setHSL(0.13 + Math.random() * 0.2, 0.75, 0.2 + Math.random() * 0.16).clone() } });
     }
-    kelp.count = n; scene.add(kelp);
-    let t = 0; anim.push((dt) => { t += dt; time.value = t; });
+    scatter(scene, 'kelp', L, { near: 100, far: 100, cast: false });
   }
   // rochers et étoiles de mer
   {
@@ -338,35 +398,19 @@ export function buildOcean(scene, W) {
   }
   // bancs de poissons qui tournent
   {
-    const fishG = plain('menuise');
-    const schools = [];
-    const fishM = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.35, metalness: 0.3 });
-    const cols = [0xffa726, 0x29b6f6, 0xffee58, 0xef5350, 0xab47bc, 0x26a69a];
-    for (let k = 0; k < 22; k++) {
-      const N = 26 + Math.floor(Math.random() * 20);
-      const im = new THREE.InstancedMesh(fishG, fishM, N); im.frustumCulled = false;
-      const ccol = new THREE.Color(cols[k % cols.length]);
-      const offs = []; for (let i = 0; i < N; i++) { offs.push([Math.random() * 6 - 3, Math.random() * 3 - 1.5, Math.random() * 6 - 3, Math.random() * 6]); im.setColorAt(i, ccol.clone().offsetHSL(0, 0, Math.random() * 0.15 - 0.07)); }
-      const sp0 = samples[Math.floor(Math.random() * samples.length)];
-      schools.push({ im, offs, ox: sp0.x + Math.random() * 30 - 15, oz: sp0.z + Math.random() * 30 - 15, R: 8 + Math.random() * 16, y: 2.5 + Math.random() * 6, sp: (0.12 + Math.random() * 0.15) * (Math.random() < 0.5 ? -1 : 1), ph: Math.random() * 6 });
-      scene.add(im);
-    }
+    const cols = [0xff9a1f, 0x2fc0ff, 0xffe13a, 0xff4f4a, 0xc460ff, 0x2fe0b0, 0xff7ac0], bancs = [];
+    for (let k = 0; k < 34; k++) { const p = samples[Math.floor((k + 0.5) / 34 * (samples.length - 1))], a = k * 2.4, d = 7 + k % 3 * 3, gros = k % 3 === 0; bancs.push({ x: p.x + Math.cos(a) * d, z: p.z + Math.sin(a) * d, y: gros ? 3.4 + k % 4 : 2.2 + k % 5 * 1.1, R: 5 + k % 4 * 3, n: gros ? 9 : 22, s: gros ? 1.55 : 0.75, c: cols[k % 7], v: (0.14 + k % 4 * 0.05) * (k % 2 ? 1 : -1) }); }
+    poissons(scene, bancs, anim, () => scene.visible, W.R.camera.position);
+    // méduses, et tortues qui planent au-dessus du chemin
+    const Q = []; for (let k = 0; k < 26; k++) { const p = samples[(k * 19 + 9) % samples.length], a = k * 1.9, d = 10 + k % 4 * 4, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; Q.push({ x, y: Math.max(0, land.at(x, z)) + 6 + k % 5 * 1.6, z, s: 0.9 + k % 3 * 0.45, c: [0xff9ad8, 0x9fb4ff, 0xffc890, 0xa8fff0][k % 4] }); } meduses(scene, Q);
+    for (let k = 0; k < 3; k++) { const t = place('tortue_l', scene, 0, 0, 0, { s: 1.5 }), a0 = k * 2.1, x0 = cx + (k - 1) * 58, z0 = cz + (k % 2 ? 18 : -20); let u = 0; anim.push((dt) => { if (!scene.visible) return; u += dt * 0.13; const a = u + a0; t.position.set(x0 + Math.cos(a) * 20, 9 + Math.sin(a * 2) * 1.4, z0 + Math.sin(a) * 20); t.rotation.set(Math.sin(a * 3) * 0.08, -a, 0.18); }); }
     // une grande baleine au loin
     const whale = new THREE.Group();
     const fl = place('baleine', whale, 0, 0, 0, { s: 1.9 });
     scene.add(whale);
-    const mm = new THREE.Matrix4(), qq = new THREE.Quaternion(), e = new THREE.Euler(), s1 = new THREE.Vector3(1, 1, 1), pp = new THREE.Vector3();
-    let t = 0;
+        let t = 0;
     anim.push((dt) => {
       t += dt;
-      for (const S of schools) {
-        const a = t * S.sp + S.ph;
-        const bx = S.ox + Math.cos(a) * S.R, bz = S.oz + Math.sin(a) * S.R, by = S.y + Math.sin(a * 2) * 1.5;
-        const head = Math.atan2(-Math.sin(a) * S.sp, Math.cos(a) * S.sp);
-        S.offs.forEach(([x, y, z, ph], i) => { e.set(0, Math.atan2(-Math.sin(a), Math.cos(a)) * Math.sign(S.sp) + Math.sin(t * 6 + ph) * 0.15, 0); qq.setFromEuler(e); pp.set(bx + x + Math.sin(t + ph) * 0.4, by + y, bz + z); S.im.setMatrixAt(i, mm.compose(pp, qq, s1)); });
-        void head;
-        S.im.instanceMatrix.needsUpdate = true;
-      }
       const wa = t * 0.03;
       whale.position.set(cx + Math.cos(wa) * 110, 30 + Math.sin(t * 0.2) * 2, cz + Math.sin(wa) * 110);
       whale.rotation.y = -wa; fl.rotation.x = Math.sin(t * 0.8) * 0.06;
@@ -374,17 +418,11 @@ export function buildOcean(scene, W) {
   }
   // bulles qui montent
   {
-    const N = 500; const geo = new THREE.BufferGeometry(); const p = new Float32Array(N * 3);
-    for (let i = 0; i < N; i++) { p[i * 3] = cx + Math.random() * 300 - 150; p[i * 3 + 1] = Math.random() * 45; p[i * 3 + 2] = cz + Math.random() * 300 - 150; }
-    geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
-    const b = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xe1f5fe, size: 0.28, transparent: true, opacity: 0.7, depthWrite: false }));
-    b.frustumCulled = false; scene.add(b);
-    anim.push((dt) => { for (let i = 0; i < N; i++) { p[i * 3 + 1] += dt * (1 + (i % 5) * 0.4); p[i * 3] += Math.sin(p[i * 3 + 1] + i) * dt * 0.3; if (p[i * 3 + 1] > 45) p[i * 3 + 1] = 0; } geo.attributes.position.needsUpdate = true; });
+    const P = []; for (let k = 0; k < 260; k++) P.push([cx + Math.random() * 300 - 150, Math.random() * 45, cz + Math.random() * 300 - 150]);
+    for (let k = 0; k < 26; k++) { const p = samples[(k * 19 + 3) % samples.length], a = k * 2.7, d = 5 + k % 3 * 2, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; for (let j = 0; j < 16; j++) P.push([x + Math.random() * 0.6, Math.random() * 45, z + Math.random() * 0.6]); } // petites sources de bulles
+    bulles(scene, P, { taille: 0.42 });
     // rayons de lumière
-    const rayM = new THREE.MeshBasicMaterial({ color: 0xb3ecff, transparent: true, opacity: 0.06, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-    const rays = [];
-    for (let i = 0; i < 30; i++) { const r = mesh(new THREE.CylinderGeometry(1, 4, 40, 10, 1, true), rayM, cx + Math.random() * 280 - 140, 28, cz + Math.random() * 280 - 140, 1, 1, 1, scene); r.rotation.z = 0.25; r.castShadow = r.receiveShadow = false; rays.push(r); }
-    let t = 0; anim.push((dt) => { t += dt; rayM.opacity = 0.05 + Math.sin(t * 0.7) * 0.02; });
+    const L = []; for (let i = 8, k = 0; i < samples.length - 8; i += 15, k++) { const p = samples[i], a = k * 2.4, d = 8 + k * 37 % 12, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; L.push([x, land.at(x, z) - 0.5, z, 4 + k % 3 * 2, 38]); } rayons(scene, L, 0xa8f0ff, 0.2);
   }
   return { samples, stations, land, subArrive: new THREE.Vector3(cx - 118, 0, cz - 108), subFace: Math.PI * 0.25, lift: new THREE.Vector3(cx + 80, 0, cz + 101), liftFace: Math.atan2(-6, -7) };
 }
