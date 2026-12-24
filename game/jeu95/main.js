@@ -24,8 +24,8 @@ body.classList.add('ecran');
 let sauve = { med: {}, temps: {}, etoiles: {}, cachees: [], fete: 0 }; try { sauve = { ...sauve, ...JSON.parse(localStorage.getItem('jeu95.save') || '{}') }; } catch (e) { /* première partie */ }
 const garde = () => { try { localStorage.setItem('jeu95.save', JSON.stringify(sauve)); } catch (e) { /* rien */ } };
 
-const ENTREE = new URLSearchParams(location.search).has('entree'); let AVANT = null; if (ENTREE) { document.title = 'Game Center Yifeng'; $('voile').querySelector('b').textContent = document.title; }
-const E = entete(await ouvre(ENTREE ? 'Game Center Yifeng' : undefined)), HUBP = await prive('carrefour'); if (HUBP) ajoutePrive(HUBP);
+const ENTREE = new URLSearchParams(location.search).has('entree'); let AVANT = null; if (ENTREE) { document.title = 'Game Center Yifeng'; }
+const E = entete(await ouvre()), HUBP = await prive('carrefour'); if (HUBP) ajoutePrive(HUBP);
 const G = await charge($('view'), (k) => { $('voile').querySelector('u').style.width = 6 + k * 90 + '%'; }, E);
 const { W, R, camera, bleuet: B, citron: C, scene } = G;
 
@@ -264,7 +264,7 @@ function image(dt) {
   if (W.train) W.train.joueur = J.moi || moi; klaxon(); GPS?.dessine(dt); decor(dt); affiche(dt); J.P.maj(dt, R.r.domElement.height * R.scale); G.image(etat === 'menu' ? 0 : dt, t, V.set(B.root.position.x, B.root.position.y + 1.4, B.root.position.z), etat !== 'fin' && etat !== 'titre');
 }
 R.fusion.prepare(); poseCachees(); image(0.016); R.render();
-carte('<h1>Le Jeu du 95</h1><p>Deux écoles, un village et toute la ville entre les deux. En kart ou en patins, à toi de rouler&nbsp;!</p><div class="b"><button class="p" data-f="jouer">' + (retour() ? 'Continuer' : 'Jouer') + '</button>' + (retour() ? '<button data-f="depart">Revenir au départ</button>' : '') + '<button data-f="aide0">Commandes</button></div>', 'titre'); FAIS.aide0 = aide;
+carte('<h1>Game Center Yifeng</h1><p>Deux écoles, un village et toute la ville entre les deux. En kart ou en patins, à toi de rouler&nbsp;!</p><div class="b"><button class="p" data-f="jouer">' + (retour() ? 'Continuer' : 'Jouer') + '</button>' + (retour() ? '<button data-f="depart">Revenir au départ</button>' : '') + '<button data-f="aide0">Commandes</button></div>', 'titre'); FAIS.aide0 = aide;
 $('voile').querySelector('u').style.width = '100%'; setTimeout(() => $('voile').classList.add('non'), 250);
 // entrée du site (?entree) : pas de page de titre, on est tout de suite au carrefour, près du véhicule dont on revient
 if (ENTREE && CARR) {
