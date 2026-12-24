@@ -11,6 +11,18 @@ import { loadKit, updateFlora, setFloraQuality } from '../js/gfx/flora.js';
 import { jourP } from './effets.js';
 import { construit } from './monde.js';
 
+// ---------- la lampe de Bleuet : phares, lampe frontale ou lanterne. Une petite lumière calculée dans les matériaux, sans ombre ----------
+U.uLampe = { value: new THREE.Vector4(0, -999, 0, 0) }; U.uLampeD = { value: new THREE.Vector4(0, 0, 1, -1) }; U.uLampeC = { value: new THREE.Color(0) }; // place et portée ; direction et bord du cône (-2 : tout autour) ; couleur
+{ const SC = THREE.ShaderChunk; SC.fog_pars_fragment = SC.fog_pars_fragment.replace('uniform vec4 uFogP;', 'uniform vec4 uFogP; uniform vec4 uLampe, uLampeD; uniform vec3 uLampeC;');
+  SC.lights_fragment_end += `
+#if defined(USE_FOG) && defined(STANDARD)
+ if (uLampe.w > 0.) { vec3 lv = uLampe.xyz - vFogW; float ld = length(lv); if (ld < uLampe.w) { lv /= ld; float lk = 1. - ld / uLampe.w; lk *= lk * smoothstep(uLampeD.w, uLampeD.w + .22, dot(-lv, uLampeD.xyz)) * (.35 + .65 * max(0., dot(normal, (viewMatrix * vec4(lv, 0.)).xyz)));
+   reflectedLight.directDiffuse += material.diffuseColor * uLampeC * lk; } }
+#endif`; }
+const N0 = new THREE.Vector3(); export const lampe = (p, dir, portee, couleur, force = 1, cone = -2) => { U.uLampe.value.set(p.x, p.y, p.z, portee); N0.copy(dir || p).normalize(); U.uLampeD.value.set(N0.x, N0.y, N0.z, cone); U.uLampeC.value.set(couleur).multiplyScalar(force); }; export const eteint = () => { U.uLampe.value.w = 0; };
+// matériau qui s’ouvre en cône devant la caméra : un gros tronc ou une île ne cachent plus jamais Bleuet
+const PERCES = new Map(); export const perce = (m) => { if (PERCES.has(m)) return PERCES.get(m); const c = m.clone(), av = m.onBeforeCompile; c.name = m.name; c.defines = { ...m.defines }; delete c.defines.NO_FADE; c.onBeforeCompile = function (sh, r) { av.call(this, sh, r); const t = THREE.ShaderChunk.clipping_planes_fragment, a = 'float R = mix(1.1, 2.7, t / L); if (smoothstep(R * .55, R,'; if (!t.includes(a)) return; sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', t.replace(a, 'float R = min(1.7 + .4 * (L - t), 6.5); if (smoothstep(R * .7, R,')); }; c.customProgramCacheKey = () => 'perce' + m.customProgramCacheKey(); PERCES.set(m, c); return c; };
+
 export async function charge(canvas, avance = () => {}) {
   const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xc9dbe6, 140, 520);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.3, 3000);
@@ -50,6 +62,6 @@ export async function charge(canvas, avance = () => {}) {
   for (const d of [bleuet, citron]) { if (d === bleuet) entier(d.root); scene.add(d.root); d.ring.visible = false; }
   // l’ombre suit ce que l’on regarde, par petits pas pour ne pas trembler
   const f = new THREE.Vector3(), soleil = (p) => { f.set(Math.round(p.x / pas) * pas, Math.round(p.y / pas) * pas, Math.round(p.z / pas) * pas); sun.target.position.copy(f); sun.position.copy(f).add(off); };
-  const image = (dt, t, focus, libre = true) => { U.uTime.value = t; if (libre) U.uHero.value.copy(focus); else U.uHero.value.copy(camera.position).setY(camera.position.y - 0.5); coupe(camera, U.uHero.value, (x, z, r) => libre && !!W.murs2(x, z, r), dt, 1, -0.35); for (const a of W.anim) a(dt, t); soleil(focus); loin(); grass.update(camera, [bleuet, citron], focus); updateFlora(camera); };
+  const image = (dt, t, focus, libre = true) => { U.uTime.value = t; if (libre) { U.uHero.value.copy(focus); if (libre === 'haut') U.uHero.value.y += 2.2; } else U.uHero.value.copy(camera.position).setY(camera.position.y - 0.5); coupe(camera, U.uHero.value, (x, z, r) => libre === true && focus.y < W.marche(x, z) + 9 && !!W.murs2(x, z, r), dt, 1, -0.35); for (const a of W.anim) a(dt, t); soleil(focus); loin(); grass.update(camera, [bleuet, citron], focus); updateFlora(camera); };
   return { ambiance, get moment() { return actuelle; }, scene, camera, R, W, sun, grass, bleuet, citron, image, cadre, fit };
 }

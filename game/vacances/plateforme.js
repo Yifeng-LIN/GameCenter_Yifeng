@@ -7,7 +7,8 @@ import { pieces, place, material } from '../js/gfx/flora.js';
 import { sfx } from '../js/audio.js';
 import { rng } from '../js/gfx/shared.js';
 import { peinture } from './monde.js';
-import { posture, POSE, clamp, mix, doux, ecart, confetti, son, NEIGE } from './effets.js';
+import { perce } from './scene.js';
+import { posture, POSE, clamp, mix, doux, ecart, confetti, son, NEIGE, ECUME } from './effets.js';
 
 const V3 = THREE.Vector3, v = new V3(), w = new V3(), TAU = Math.PI * 2, PASSE = Math.PI;
 const G0 = 38, SAUT = 15.4, SAUT2 = 13.2, VIT = 9.6;
@@ -17,9 +18,10 @@ export const FORMES = {
   dalleroc: { r: 2.65 }, plancherm: { w: 2.1, d: 4.4 }, plateaub: { r: 3.4 }, rondinl: { w: 0.85, d: 4.4 }, nenuphar: { r: 2.15 }, wagonnet: { w: 1.4, d: 1.7 }, radeau: { w: 1.8, d: 2.2, dy: 0.4 },
 };
 // objets répétés, dessinés ensemble ; .set(i, it) en déplace un (rotation dans l’ordre lacet, tangage, roulis)
+export const PERCE = {}; // à donner comme « mats » : l’objet s’efface largement quand il passe entre la caméra et Bleuet
 export function lot(nom, parent, items, mats = {}, ombre = true) {
   const g = new THREE.Group(), m = new THREE.Matrix4(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), p = new V3(), s = new V3(); parent.add(g);
-  const L = pieces(nom).map((o) => { const im = new THREE.InstancedMesh(o.geo, mats[o.mat] || material(o.mat), items.length); im.castShadow = ombre && o.mat !== 'lueur'; im.receiveShadow = true; im.userData.mx = o.matrix; im.frustumCulled = items.length > 1 && items.every((q) => q.y > -350 && (q.y || q.x || q.z) && q.y !== -99); g.add(im); return im; });
+  const L = pieces(nom).map((o) => { const im = new THREE.InstancedMesh(o.geo, mats[o.mat] || (mats === PERCE ? perce(material(o.mat)) : material(o.mat)), items.length); im.castShadow = ombre && o.mat !== 'lueur'; im.receiveShadow = true; im.userData.mx = o.matrix; im.frustumCulled = items.length > 1 && items.every((q) => q.y > -350 && (q.y || q.x || q.z) && q.y !== -99); g.add(im); return im; });
   g.set = (i, it) => { q.setFromEuler(e.set(it.rx || 0, it.ry || 0, it.rz || 0, 'YXZ')); const k = it.s ?? 1; m.compose(p.set(it.x, it.y || 0, it.z), q, s.set(k * (it.sx ?? 1), k * (it.sy ?? 1), k)); for (const im of L) { im.setMatrixAt(i, M.multiplyMatrices(m, im.userData.mx)); im.instanceMatrix.needsUpdate = true; } };
   items.forEach((it, i) => g.set(i, it)); L.forEach((im) => { im.computeBoundingSphere(); im.boundingSphere.radius += 12; }); return g;
 }
@@ -44,15 +46,16 @@ export function trace(def) {
 export function aventure(J, cfg) {
   const { G } = J, B = G.bleuet, C = G.citron, NIV = [];
   const ombre = new THREE.Mesh(new THREE.CircleGeometry(1.15, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0a1630, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, fog: false })); ombre.visible = false; ombre.renderOrder = 4; G.scene.add(ombre);
-  const bulles = [B, C].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(3.1, 28, 20), new THREE.MeshPhysicalMaterial({ color: 0xdff6ff, roughness: 0.03, transparent: true, opacity: 0.28, envMapIntensity: 2.2, clearcoat: 1, depthWrite: false })); m.visible = false; m.renderOrder = 6; G.scene.add(m); return m; });
-  let N, P, e, c, T, phase, camA, yc, dep;
+  const bulles = [B, C].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(3.1, 28, 20), new THREE.MeshPhysicalMaterial({ color: 0xdff6ff, roughness: 0.03, transparent: true, opacity: 0.28, envMapIntensity: 2.2, clearcoat: 1, depthWrite: false })); m.material.defines = { ...m.material.defines, NO_FADE: 1 }; m.visible = false; m.renderOrder = 6; G.scene.add(m); return m; });
+  const percee = (k) => { const m = peinture(k); delete m.defines.NO_FADE; return perce(m); };
+  let N, P, e, c, T, phase, camA, yc, vb = 0;
 
   // ---------- construction d’un niveau (une seule fois) ----------
   const construit = (n) => {
     const def = cfg.niveaux[n](G.W), { P: Q, L } = trace(def), gr = new THREE.Group(), R = rng(n * 7 + 3); G.scene.add(gr); const K = { def, P: Q, L, gr, etoiles: [], jalons: [], ennemis: [], barres: [], portes: [], cles: [], murs: [], maj: [] };
     // plateformes d’une même forme : un seul dessin
     const lots = new Map(); Q.forEach((p) => { if (p.liane) return; const k = p.forme + (p.coul ?? ''); if (!lots.has(k)) lots.set(k, []); lots.get(k).push(p); });
-    for (const [k, l] of lots) { const p0 = l[0]; const b = lot(p0.forme, gr, l.map((p) => ({ x: p.x, y: p.y - (p.F.dy || 0) * p.s, z: p.z, ry: p.a + (p.rot || 0), s: p.s })), p0.coul !== undefined ? { carros: peinture(def.couleurs[p0.coul]) } : {}); l.forEach((p, i) => { p.lot = b; p.li = i; }); void k; }
+    for (const [k, l] of lots) { const p0 = l[0]; const b = lot(p0.forme, gr, l.map((p) => ({ x: p.x, y: p.y - (p.F.dy || 0) * p.s, z: p.z, ry: p.a + (p.rot || 0), s: p.s })), p0.coul !== undefined ? { carros: percee(def.couleurs[p0.coul]) } : PERCE); l.forEach((p, i) => { p.lot = b; p.li = i; }); void k; }
     Q.forEach((p, i) => {
       if (p.liane) { if (p.i % 2 === 0) K.etoiles.push({ x: p.x, y: p.sol + 3.6, z: p.z, h: 4 }); return; }
       const f = Math.sin(p.a), g = Math.cos(p.a), sur = (av, la, dy = 0) => ({ x: p.x + f * av - g * la, y: p.y + dy, z: p.z + g * av + f * la }), der = i === Q.length - 1, pr = Q[i - 1];
@@ -106,7 +109,7 @@ export function aventure(J, cfg) {
 
   return {
     point: () => phase === 'jeu' && e && { i: e.sur.i, cles: N.cles.map((q) => +!!q.pris) },
-    nom: cfg.nom, fin: cfg.fin, voir: cfg.voir, moments: cfg.moments, niv: NIV,
+    nom: cfg.nom, fin: cfg.fin, voir: 'haut', moments: cfg.moments, niv: NIV,
     debut() {
       N = NIV[J.niv] ||= construit(J.niv); P = N.P; N.gr.visible = true; T = 0; phase = 'jeu'; J.temps = 0; J.chrono = true; e = null; if (cfg.entre) cfg.entre(G, J.niv, true);
       for (const p of P) { if (p.liane) { p.th = 0; continue; } p.etat = 0; p.t = 0; p.s0 = 0; p.vv = 0; p.x = p.x0; p.y = p.y0; p.z = p.z0; p.sale = true; } N.ennemis.forEach((q) => { q.vie = true; }); N.cles.forEach((q) => { q.pris = false; }); N.portes.forEach((q) => { q.k = 0; q.att = 0; }); N.jalons.forEach((q) => { if (q.p.i < P.length - 1) { q.vu = false; q.m.color.set(0x9aa5ae); } });
@@ -123,7 +126,7 @@ export function aventure(J, cfg) {
       // ---------- Bleuet ----------
       const ya = J.camera.ya ?? camA, s = Math.sin(ya), k = Math.cos(ya); let mx = 0, mz = 0; if (phase === 'jeu' && !e.bulle) { mx = -k * I.x - s * I.y; mz = s * I.x - k * I.y; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; } }
       if (e.bulle) {
-        const b = e.bulle, q = b.b; b.t += dt; const D = 1.5, u = clamp((b.t - 0.15) / D, 0, 1), m = u * u * (3 - 2 * u), [X, Y, Z] = surPlace(q); e.x = mix(b.x, X, m); e.z = mix(b.z, Z, m); e.y = mix(Math.max(b.y, q.y - 16), Y + 3.4, m) + Math.sin(u * PASSE) * 5; e.yaw += ecart(vers(q) - e.yaw) * doux(4, dt); bulles[0].visible = true; bulles[0].position.set(e.x, e.y + 2.1, e.z); bulles[0].scale.setScalar(clamp(b.t * 5, 0.2, 1) * (1 + Math.sin(t * 5) * 0.03));
+        const b = e.bulle, q = b.b; b.t += dt; const D = 1.5, u = clamp((b.t - 0.1) / D, 0, 1), ss = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, m = ss((u - 0.38) / 0.62), h = ss(u / 0.6), [X, Y, Z] = surPlace(q); e.x = mix(b.x, X, m); e.z = mix(b.z, Z, m); e.y = mix(Math.max(b.y, q.y - 16), Y + 3.4, h) + Math.sin(ss((u - 0.3) / 0.7) * PASSE) * 2.6; e.yaw += ecart(vers(q) - e.yaw) * doux(4, dt); bulles[0].visible = true; bulles[0].position.set(e.x, e.y + 2.1, e.z); bulles[0].scale.setScalar(clamp(b.t * 5, 0.2, 1) * (1 + Math.sin(t * 5) * 0.03));
         if (u >= 1) { e.bulle = null; bulles[0].visible = false; e.vx = e.vy = e.vz = 0; e.sur = q; e.i = Math.max(e.i, q.i); if (q.i < e.i) e.i = q.i; e.dbl = 0; J.P.boum(e.x, e.y + 2, e.z, 16, { vie: 0.5, taille: 0.35, croit: 0, g: 4, c: [0.85, 0.96, 1], a: 0.9 }, 6); }
       } else if (e.liane) {
         const q = e.liane; e.m = 0; e.x = mix(e.x, q.bx, doux(16, dt)); e.z = mix(e.z, q.bz, doux(16, dt)); e.y = mix(e.y, q.by - 3.5, doux(16, dt)); e.yaw += ecart(q.a - e.yaw) * doux(8, dt); e.tl += dt;
@@ -143,7 +146,7 @@ export function aventure(J, cfg) {
         for (const m of N.murs) { const dx = e.x - m.x, dz = e.z - m.z, d = Math.hypot(dx, dz), r = m.r + 0.8; if (d < r && e.y < m.h) { e.x = m.x + dx / d * r; e.z = m.z + dz / d * r; } }
         // lianes : on s’accroche tout seul
         e.repos -= dt; if (!e.sol && !e.liane) for (const q of N.L) { if (q === e.libre && e.repos > 0) continue; if (e.repos > 0.3) continue; const h = e.y + 3.4 - q.by; if (h > -1.6 && h < 5 && Math.hypot(q.bx - e.x, q.bz - e.z) < 2.3) { e.liane = q; e.tl = 0; e.libre = q; q.w = Math.max(q.w, (e.vx * Math.sin(q.a) + e.vz * Math.cos(q.a)) / q.L * 0.9); e.i = q.i; sfx.move(); if (!e.dit) { e.dit = 1; J.msg(J.tactile ? 'Appuie quand la liane va vers l’avant !' : 'Espace quand la liane va vers l’avant !', 3); } break; } }
-        const bas = Math.min(e.sur.y, (P[e.i + 1]?.sol ?? P[e.i + 1]?.y0) ?? e.sur.y) - 13; if (e.y < bas) reviens();
+        const bas = Math.min(e.sur.y, (P[e.i + 1]?.sol ?? P[e.i + 1]?.y0) ?? e.sur.y) - 7, eau = !e.sol && !e.liane && N.eau ? N.eau(e.x, e.z) + 0.4 : -1e9; if (e.y < Math.max(bas, eau)) { if (e.y < eau) J.P.boum(e.x, eau, e.z, 34, { ...ECUME, c: N.gerbe || ECUME.c }, 8); reviens(); }
       }
       // ---------- portes, clés, ennemis, barres ----------
       N.cles.forEach((q, i) => { if (!q.pris && Math.hypot(q.x - e.x, q.z - e.z) < 3 && Math.abs(q.y - e.y - 2) < 4.5) { q.pris = true; J.bonus(2); sfx.good(); J.P.boum(q.x, q.y, q.z, 30, { vie: 0.8, taille: 0.5, croit: 0, g: 4, c: [1, 0.75, 0.2], a: 1 }, 7); const r = N.cles.filter((o) => !o.pris).length; J.msg(r ? `Cristal doré ! Encore ${r}.` : 'Tous les cristaux dorés ! La porte s’ouvre.', 2); } N.bK.set(i, { x: q.x, y: q.y - 1 + Math.sin(t * 2 + i) * 0.2, z: q.z, ry: t * 1.5, s: q.pris ? 0.001 : 0.75 }); });
@@ -159,8 +162,9 @@ export function aventure(J, cfg) {
       pose(B, 0, e.x, e.y, e.z, e.yaw); const vit = Math.hypot(e.vx, e.vz) / VIT; e.tour = Math.max(0, (e.tour || 0) - dt * 2.4);
       if (e.liane) { posture(B, { ...POSE.pend, regard: 0 }, t); B.root.rotation.x = -e.liane.th * 0.8; } else if (e.bulle) posture(B, { hanche: 0.6, genou: 1.0, balance: true }, t); else if (!e.sol) { posture(B, { hanche: e.vy > 0 ? 0.35 : 0.7, genou: e.vy > 0 ? 0.6 : 1.1, avant: 0.12, bec: 0.25 }, t); if (e.tour > 0.02) { const f = (1 - e.tour) * TAU; B.root.rotation.x = f; B.root.position.set(e.x - Math.sin(e.yaw) * 2 * Math.sin(f), e.y + 2 - 2 * Math.cos(f), e.z - Math.cos(e.yaw) * 2 * Math.sin(f)); } } else { posture(B, { hanche: 0.18 + (e.ecr || 0) * 0.6, genou: 0.32 + (e.ecr || 0) * 1.1, avant: vit * 0.1 }, t); if (vit > 0.12) MARCHE(B, e.m, Math.min(1, vit)); } e.ecr = Math.max(0, (e.ecr || 0) - dt * 5); if (phase === 'fin') B.model.position.y = Math.abs(Math.sin(T * 6)) * 0.9;
       { let y = -1e9, q0 = null; for (const q of P) if (libre(q) && q.y <= e.y + 0.6 && q.y > y && dedans(q, e.x, e.z, 0.3)) { y = q.y; q0 = q; } ombre.visible = !!q0 && !e.bulle; if (q0) { ombre.position.set(e.x, y + 0.05, e.z); const h = clamp((e.y - y) / 14, 0, 1); ombre.scale.setScalar(1 - h * 0.35); } }
-      { const p = P[e.i], q = P[Math.min(P.length - 1, e.i + 1)], q2 = P[Math.min(P.length - 1, e.i + 2)]; let a = e.sol && e.sol.via ? e.sol.a : e.i >= P.length - 1 ? p.a + (phase === 'fin' ? 2.6 : 0) : Math.atan2((q.x0 ?? q.x) * 0.7 + (q2.x0 ?? q2.x) * 0.3 - (e.x * 0.5 + (p.x0 ?? p.x) * 0.5), (q.z0 ?? q.z) * 0.7 + (q2.z0 ?? q2.z) * 0.3 - (e.z * 0.5 + (p.z0 ?? p.z) * 0.5)); if (e.sol && e.sol.via && e.sol.s0 <= 0) a = p.a; camA += ecart(a - camA) * doux(2.2, dt); yc = mix(yc, e.y, doux(e.sol || e.liane ? 7 : e.vy < -14 ? 6 : 2.4, dt)); yc = clamp(yc, e.y - 4.5, e.y + 5); const O = cfg.cam || {};
-        J.camera.suit(v.set(e.x, yc, e.z), camA, { dist: O.dist || 15, haut: O.haut || 8.6, regard: 2.2, avant: 5.5, fov: 52 + (e.sol && e.sol.via ? clamp((e.sol.vv || 0) - 8, 0, 14) : 0), vite: 4.5, libre: true }); }
+      { const p = P[e.i], q = P[Math.min(P.length - 1, e.i + 1)], q2 = P[Math.min(P.length - 1, e.i + 2)]; let a = e.sol && e.sol.via ? e.sol.a : e.i >= P.length - 1 ? p.a + (phase === 'fin' ? 2.6 : 0) : Math.atan2((q.x0 ?? q.x) * 0.7 + (q2.x0 ?? q2.x) * 0.3 - (e.x * 0.5 + (p.x0 ?? p.x) * 0.5), (q.z0 ?? q.z) * 0.7 + (q2.z0 ?? q2.z) * 0.3 - (e.z * 0.5 + (p.z0 ?? p.z) * 0.5)); if (e.sol && e.sol.via && e.sol.s0 <= 0) a = p.a; camA += ecart(a - camA) * doux(2.2, dt); yc = mix(yc, e.y, doux(e.sol || e.liane ? 7 : e.vy < -14 ? 6 : 2.4, dt)); yc = clamp(yc, e.y - 4.5, e.y + 5); const O = cfg.cam || {}; // une chute : la caméra reste en haut et regarde Bleuet d’en haut, elle ne plonge jamais sous une île
+        if (e.bulle || !e.sol && !e.liane && e.y < e.sur.y - 1.5) { yc = Math.max(yc, Math.min(e.sur.y, e.bulle ? e.bulle.b.y : 1e9) - 2.5); } const bas2 = clamp(yc - e.y - 2, 0, 9); vb = mix(vb, bas2, doux(9, dt));
+        J.camera.suit(v.set(e.x, yc, e.z), camA, { dist: (O.dist || 15) - vb * 0.35, haut: (O.haut || 8.6) + vb * 0.4, regard: 2.2 - vb * 0.75, avant: 5.5 - vb * 0.5, fov: 52 + (e.sol && e.sol.via ? clamp((e.sol.vv || 0) - 8, 0, 14) : 0), vite: 4.5, libre: true }); }
       son(e.sol && e.sol.via ? clamp((e.sol.vv || 0) / 24, 0, 1) : e.liane ? Math.abs(e.liane.w) * 0.3 : 0.05, 0);
       w.set(e.x, e.y + 2.2, e.z); J.E.maj(dt, [w], 2.5, (q) => J.gagne(q));
       J.tour = `${Math.min(P.length, e.i + 1)}/${P.length}`;

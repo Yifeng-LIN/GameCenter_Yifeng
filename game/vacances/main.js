@@ -155,7 +155,7 @@ function commandes(dt) {
   I.rot = (p.usingPad || players[0].padIndex !== null ? p.rot : (touches.has('KeyR') ? 1 : 0) - (touches.has('KeyQ') ? 1 : 0)); if (etat !== 'jeu' && I.rot) { cam.yaw -= I.rot * dt * 2.1; cam.calme = 0; } else if (I.rot && p.usingPad) { cam.dy -= I.rot * dt * 2.4; cam.calme = 0; } if (p.zoom) cam.zoom = clamp(cam.zoom * (1 + p.zoom * dt), 0.5, 2.2);
   if (etat === 'titre' || etat === 'menu' || etat === 'fin') { const L = [...$('carte').querySelectorAll('button')], i = L.indexOf(document.activeElement), d = (n) => p.pressed[n] || q.pressed[n]; if (d('down') || d('right')) L[(i + 1) % L.length]?.focus(); if (d('up') || d('left')) L[(i - 1 + L.length) % L.length]?.focus(); const cl = touches.has('Enter') || touches.has('Space'); if ((p.pressed.confirm || p.pressed.start) && !cl) document.activeElement?.click?.(); else if (I.menu && etat === 'menu') FAIS.reprend(); }
   else if (I.menu && !RP.ouvert) menu();
-  if (window.__vac?.pilote) [I.x, I.y] = window.__vac.pilote; // tests
+  if (window.__vac?.pilote) { [I.x, I.y] = window.__vac.pilote; I.tenu = !!window.__vac.pilote[3]; } // tests
   if (RP.ouvert) { I.x = I.y = 0; I.a = I.saute = I.ok = I.tenu = false; }
 }
 
@@ -218,7 +218,7 @@ function image(dt) {
   if (RP.pause(dt)) { son(); return; } pas = dt; t += dt; commandes(dt); if ((noteT += dt) > 2) { noteT = 0; if (etat === 'marche' || etat === 'jeu') note(); }
   if (etat === 'titre') { const a = Math.sin(t * 0.2) * 1.6; camera.position.set(-3 + a, 7.6, 62); camera.lookAt(-4 + a * 0.4, 8.2, 20); C.root.rotation.y = 0.1; posture(B, { hanche: 0.15, genou: 0.3 }, t); B.root.position.set(B.pos.x, W.marche(B.pos.x, B.pos.z), B.pos.z); C.root.position.set(C.pos.x, W.marche(C.pos.x, C.pos.z), C.pos.z); }
   else if (etat === 'marche') marche(dt); else if (etat === 'jeu' && jeu) A[jeu].maj(dt, t, I); else if (jeu && etat === 'fin') { /* image arrêtée derrière la carte */ }
-  decor(dt); affiche(dt); J.P.maj(dt, R.r.domElement.height * R.scale); G.image(etat === 'menu' ? 0 : dt, t, etat === 'titre' ? V.set(0, 2.7, 20) : B.root.position, etat === 'marche' || !!(jeu && A[jeu].voir));
+  decor(dt); affiche(dt); J.P.maj(dt, R.r.domElement.height * R.scale); G.image(etat === 'menu' ? 0 : dt, t, etat === 'titre' ? V.set(0, 2.7, 20) : B.root.position, etat === 'marche' || !!jeu && A[jeu].voir);
 }
 R.fusion.prepare(); poseCachees(); image(0.016); R.render();
 carte('<h1>La Base de Vacances</h1><p>Treize activités, trois niveaux chacune : ski, luge, fête foraine, grotte, îles du ciel… En route avec Bleuet et Citron !</p><div class="b">' + (sauve.encours && A[sauve.encours.id] ? `<button class="p" data-f="reprendre">Reprendre : ${A[sauve.encours.id].nom} ${NIV[sauve.encours.niv][0]}</button><button data-f="jouer">Le village</button>` : `<button class="p" data-f="jouer">${sauve.ici ? 'Continuer' : 'Jouer'}</button>`) + '<button data-f="aide0">Commandes</button><button data-f="accueil">Carrefour des jeux</button></div>', 'titre'); FAIS.aide0 = aide;
@@ -226,6 +226,6 @@ carte('<h1>La Base de Vacances</h1><p>Treize activités, trois niveaux chacune :
 { const id = new URLSearchParams(location.search).get('jeu'), l = LIEUX.find((q) => q.id === id); if (l) { history.replaceState(null, '', location.pathname); const m = sauve.niv[id] || [], q = sauve.encours; ferme(); place(...l.arr); if (q && q.id === id) lance(id, q.niv, q); else lance(id, m.length ? Math.max(0, [0, 1, 2].findIndex((n) => !m[n])) : 0); } }
 $('voile').querySelector('u').style.width = '100%'; setTimeout(() => $('voile').classList.add('non'), 250);
 const h = new THREE.Timer(); let arret = false;
-window.__vac = { J, A, G, cam, image, B, C, I, lance, get etat() { return etat; }, set arret(v) { arret = v; }, get jeu() { return jeu; }, FAIS, RP, marchable, suivant, souris, place, menu, get cible() { return cible; } };
+window.__vac = { J, A, G, cam, image, B, C, I, lance, get etat() { return etat; }, get t() { return t; }, set arret(v) { arret = v; }, get jeu() { return jeu; }, FAIS, RP, marchable, suivant, souris, place, menu, get cible() { return cible; } };
 (function boucle() { requestAnimationFrame(boucle); if (arret) return; h.update(); const d = h.getDelta(); R.rythme(d); image(Math.min(0.05, d)); R.render(); })();
 void VILLAGE;

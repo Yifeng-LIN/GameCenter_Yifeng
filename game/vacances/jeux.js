@@ -157,7 +157,7 @@ export function bateau(J) {
       if (course) { const p = P[suiv]; J.cible.set(p.x, 4.5, p.z); if (Math.hypot(p.x - e.x, p.z - e.z) < 9.5) { p.vu = true; suiv++; sfx.click(); J.bonus(1); turbo = Math.max(turbo, 0.5); J.P.boum(p.x, 2, p.z, 24, ECUME, 8); if (suiv >= P.length) { phase = 'fini'; T = 0; J.chrono = false; sfx.win(); J.gros('Bravo !'); J.P.boum(e.x, 5, e.z, 90, confetti, 12); } } J.tour = `${suiv}/${P.length}`; }
       if (phase === 'fini') { J.cible.y = -99; if (T > 2.4) J.fini({}); }
     },
-    _etat: () => ({ phase, e, u, but: P[suiv] }), P,
+    _etat: () => ({ phase, e, u, but: P[suiv], X }), P,
   };
 }
 
