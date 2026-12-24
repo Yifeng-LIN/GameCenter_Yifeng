@@ -1,6 +1,6 @@
 """Prépare le quartier de Wanxiang Fu, à Huizhou (Chine) : python tools/huizhou/prep.py /tmp/hz game/huizhou/data
-Routes, eau, parcs, école, centre commercial et stade : OpenStreetMap (ODbL). Collines : Terrain Tiles.
-Ce qu’OpenStreetMap ne connaît pas (les 9 tours, la rue Wenzhu 5, les tours voisines, les arbres) est placé à la main ou au hasard réglé, à peu près.
+Routes, eau, parcs, école, centre commercial et stade : OpenStreetMap (ODbL). Contours des maisons : bat.geojson d’Overture Maps (OpenStreetMap, et « East Asian buildings » de Shi et autres, CC BY 4.0). Collines : Terrain Tiles.
+Ce que les données libres ne connaissent pas (les onze immeubles de la résidence, ses boutiques, la rue Wenzhu 5, le quartier d’en face) est placé à la main, à l’œil, d’après des photos regardées en ligne. Les hauteurs hors de la résidence sont devinées d’après la forme et le quartier.
 Mètres : x vers l’est, z vers le sud, origine près de la résidence."""
 import sys, json, math, random
 import numpy as np
@@ -12,22 +12,38 @@ from shapely.prepared import prep as pr
 S, OUT = sys.argv[1:3]; LA, LO = 23.0390, 114.4373; KX = 111320 * math.cos(math.radians(LA)); KY = 110750
 E = json.load(open(S + '/zone.json', encoding='utf8'))['elements']; R = random.Random(8)
 P = lambda p: ((p['lon'] - LO) * KX, (LA - p['lat']) * KY)
-X0, Z0, X1, Z1 = -640, -1220, 920, 640; CADRE = box(X0, Z0, X1, Z1)
+X0, Z0, X1, Z1 = -1060, -1420, 1560, 900; CADRE = box(X0, Z0, X1, Z1)
 W = [e for e in E if e['type'] == 'way' and e.get('geometry') and len(e['geometry']) > 1]
 ligne = lambda e: LineString([P(p) for p in e['geometry']])
 def poly(e):
     q = [P(p) for p in e['geometry']]; return Polygon(q).buffer(0) if len(q) > 3 else Polygon()
 nom = lambda s: [e for e in W if e.get('tags', {}).get('name') == s]
-AP = lambda L: [(30 + x, -206 + z) for x, z in L]        # repère : la pointe nord de la résidence
 # ---------- la résidence et ses voisins immédiats (placés à la main) ----------
-RES = Polygon(AP([(0, 4), (-187, 98), (-191, 112), (-146, 170), (-61, 222), (51, 254), (120, 236), (222, 200), (232, 176), (214, 150), (160, 95), (96, 38), (30, 4)])).buffer(-4).buffer(4)
-JARDIN = Polygon(AP([(-10, 52), (-120, 104), (-128, 116), (-96, 150), (-30, 184), (60, 206), (150, 180), (170, 160), (118, 92), (56, 46)])).buffer(-10).buffer(10)
-WENZHU = LineString(AP([(-96, -345), (-60, -230), (-45, -192), (-8, -72), (18, -33), (63, 19), (134, 73), (209, 141), (260, 209), (293, 277), (322, 332)]))
-SUD = LineString(AP([(-200, 116), (-150, 178), (-62, 232), (53, 266), (130, 246), (256, 206)]))
-PLACE = Polygon(AP([(20, 276), (128, 258), (250, 216), (282, 280), (300, 322), (180, 338), (60, 366), (10, 350)]))
-# numéro : (x, z, angle, étages) ; dimensions communes, plus loin
-TOURS = [(n, 30 + x, -206 + z, a, e) for n, x, z, a, e in (
-    (1, -150, 114, 32, 33), (2, -98, 160, 24, 33), (3, -38, 194, 14, 33), (4, 34, 216, 6, 45), (5, 112, 208, -14, 45), (6, 186, 178, -24, 45), (7, 160, 134, 40, 33), (8, 104, 82, 40, 31), (9, 42, 42, 34, 33))]
+RES = Polygon([(26, -205), (-12, -196), (-128, -137), (-136, -128), (-134, -115), (-97, -72), (-77, -52), (4, -13), (48, 7), (74, 13), (103, 9), (226, -38), (229, -46), (223, -60), (202, -90), (160, -126), (108, -165), (56, -198)]).buffer(-4).buffer(4)
+# les portes : la grande sur Cuizhu 4, deux sur Wenzhu 5, une au sud ; et la largeur du passage
+PORTES = [(-42, -181, 30), (131, -148, 17), (171, -117, 17), (3, -13, 17)]
+def ouvre(x, z, l):
+    b = RES.exterior; s = b.project(Point(x, z)); p, q = b.interpolate(s - 2), b.interpolate(s + 2); a = math.degrees(math.atan2(q.y - p.y, q.x - p.x)); m = b.interpolate(s)
+    return affinity.translate(affinity.rotate(box(-l / 2, -45, l / 2, 45), a, origin=(0, 0)), m.x, m.y)
+PASSAGES = unary_union([ouvre(*p) for p in PORTES])
+# les boutiques : un anneau de deux étages tout autour, ouvert aux portes
+GALERIE = [g for g in RES.buffer(-.5).difference(RES.buffer(-21)).difference(PASSAGES).geoms if g.area > 60]
+JARDIN = RES.buffer(-24).buffer(-6).buffer(6)
+WENZHU = LineString([(-66, -551), (-30, -436), (-15, -398), (22, -278), (42, -235), (77, -202), (121, -167), (163, -137), (207, -100), (237, -64), (259, -22), (276, 22), (294, 63), (312, 104)])
+SUD = LineString([(-159, -140), (-143, -118), (-103, -64), (-83, -46), (0, -5), (44, 15), (72, 21), (105, 18), (250, -38)])
+SUD2 = LineString([(44, 15), (12, 134), (24, 143), (72, 148), (128, 134)])
+PLACE = Polygon([(56, 28), (106, 27), (243, -26), (263, 20), (282, 66), (272, 80), (190, 103), (74, 141), (20, 129)])
+FRICHE = Polygon([(-255, -92), (-162, -126), (-84, -40), (-6, 4), (32, 20), (2, 118), (-131, 88), (-189, 60)]).buffer(-3)
+# numéro, x, z, angle, étages ; le plan en T (barre au nord, pied au sud) est dans monde.js
+TOURS = [(1, -104, -113, 30, 33), (2, -56, -66, 27, 33), (3, -9, -43, 25, 33), (4, 42, -20, 22, 45), (5, 98, -14, 8, 45), (6, 198, -52, 20, 45), (7, 170, -83, 20, 33), (8, 125, -112, 15, 31), (9, 77, -139, 12, 33), (10, 41, -167, 8, 33), (10, 3, -166, -17, 33), (11, -52, -138, -28, 33)]
+EN_T = unary_union([box(-18, -14, 18, -2.5), box(-8.5, -3, 8.5, 14.5)]); TT = []
+for i, (n, x, z, a, e) in enumerate(TOURS):     # aucun immeuble ne dépasse de la résidence
+    for k in range(60):
+        g = affinity.translate(affinity.rotate(EN_T, a, origin=(0, 0)), x, z)
+        if g.within(RES.buffer(-1.5)): break
+        d = math.hypot(45 - x, -90 - z); x += (45 - x) / d * .5; z += (-90 - z) / d * .5
+    TOURS[i] = (n, x, z, a, e); TT.append(g)
+print('tours', [(t[0], round(t[1]), round(t[2])) for t in TOURS])
 # ---------- routes ----------
 L0 = {'trunk': 15, 'primary': 14.5, 'secondary': 11, 'tertiary': 9.5, 'unclassified': 7, 'residential': 7, 'service': 5, 'living_street': 5, 'construction': 9, 'trunk_link': 7, 'primary_link': 6.5, 'secondary_link': 6.5, 'tertiary_link': 6}
 routes, pietons, axes = [], [], []
@@ -39,8 +55,8 @@ for e in W:
     l = L0[h]; n = int(t['lanes']) if t.get('lanes', '').isdigit() else 0
     if n and 'link' not in h: l = max(6, n * 3.6)
     routes.append(g.buffer(l / 2, cap_style='flat', join_style='round')); routes += [Point(q).buffer(l / 2) for q in (g.coords[0], g.coords[-1])]; axes.append((h, l, g, t.get('oneway') == 'yes', t.get('name', '')))
-for g, l, h, n in ((WENZHU, 13, 'tertiary', '文竹五路'), (SUD, 7, 'service', '')): routes.append(g.buffer(l / 2)); axes.append((h, l, g, False, n))
-rond = Point(*AP([(18, -33)])[0]).buffer(13); routes.append(rond)
+for g, l, h, n in ((WENZHU, 13, 'tertiary', '文竹五路'), (SUD, 7, 'service', ''), (SUD2, 6, 'service', '')): routes.append(g.buffer(l / 2)); axes.append((h, l, g, False, n))
+rond = Point(42, -235).buffer(13); routes.append(rond)
 ROUTE = unary_union(routes).buffer(1.2).buffer(-1.2).intersection(CADRE)
 # terre-pleins : les vides étroits entre deux chaussées
 MEDIAN = ROUTE.buffer(9).buffer(-9).difference(ROUTE).intersection(CADRE); MEDIAN = unary_union([g for g in getattr(MEDIAN, 'geoms', [MEDIAN]) if g.area > 40])
@@ -55,43 +71,59 @@ for e in W:
 EAU = unary_union(eau).buffer(2).buffer(-2).intersection(CADRE)
 # ---------- bâtiments ----------
 B = []; bat = lambda g, h, s, **k: B.append({'g': g, 'h': h, 's': s, **k})
-MALL = poly(nom('惠州印象城')[0]); bat(MALL, 25, 'mall', n='印象城')
+MALL = poly(nom('惠州印象城')[0]); bat(MALL, 25, 'mallo', n='印象城')
 ECOLE = poly(nom('惠州市惠城区金山湖小学')[0])
 STADE = Point(poly(nom('惠州奥林匹克体育场')[0]).centroid); STC = (STADE.x, STADE.y)
 for dx, dz, l, p, a, h in ((-10, -42, 88, 15, 20, 17), (18, 8, 74, 15, 20, 17), (-68, -26, 15, 58, 20, 14)):
     g = affinity.rotate(box(-l / 2, -p / 2, l / 2, p / 2), -a); g = affinity.translate(g, ECOLE.centroid.x + dx, ECOLE.centroid.y + dz)
     if g.within(ECOLE.buffer(4)): bat(g, h, 'ecole')
-MIXC = affinity.translate(affinity.rotate(box(-88, -34, 88, 34), 15), 178, 90).intersection(PLACE.buffer(-6)); bat(MIXC, 22, 'mall', n='万象汇')
-bat(affinity.translate(affinity.rotate(box(-17, -17, 17, 17), 15), 64, 122), 118, 'bureau', n='万象国际')
+boite = lambda x, z, l, p, a: affinity.translate(affinity.rotate(box(-l / 2, -p / 2, l / 2, p / 2), a, origin=(0, 0)), x, z)
+MIXC = boite(118, 48, 104, 30, -18); bat(MIXC, 15, 'mall', n='万象天汇'); bat(boite(88, 112, 54, 34, -17), 14, 'mall')
+bat(boite(191, 78, 62, 20, -18), 100, 'tour'); bat(boite(238, 28, 26, 36, 22), 100, 'tour')
+# le quartier d’en face, de l’autre côté du ruisseau : barres vues sur les photos, absentes des données
+for x, z, a in ((194, -268, 8), (291, -227, 8), (331, -181, 8), (367, -147, 30), (396, -90, 28), (376, -45, 28), (427, 20, 15), (500, -10, 12)): bat(boite(x, z, 30, 15, a), 96, 'tour')
+AIRE = affinity.translate(affinity.rotate(box(-14, -100, 14, 100), -26, origin=(0, 0)), -180, 84)
 pris = unary_union([ROUTE, EAU, RES.buffer(8), PLACE])
-FAIT = [e for e in W if 'building' in e.get('tags', {}) and poly(e).intersects(CADRE)]
-for e in FAIT:
-    t = e['tags']; g = poly(e)
-    if t.get('name') in ('惠州印象城',) or t.get('leisure') == 'stadium' or g.area < 30: continue
-    f = t.get('building:levels', ''); bat(g, (int(f) if f.isdigit() else 5) * 3.2, 'bas')
-QUART = [e for e in W if e.get('tags', {}).get('landuse') == 'residential' and poly(e).intersects(CADRE)]
-for e in QUART:
-    n = e['tags'].get('name', ''); g = poly(e).intersection(CADRE).buffer(-13)
-    if n == '天汇' or g.is_empty: continue
+MAIN = unary_union([b['g'] for b in B])
+STAD = Point(*STC).buffer(178); QUART = [e for e in W if e.get('tags', {}).get('landuse') == 'residential' and poly(e).intersects(CADRE) and e['tags'].get('name') != '天汇']
+VILLAS = unary_union([poly(e) for e in QUART if e['tags'].get('name') in ('凯旋城一期', '凯旋城三期')]); HAUTS = unary_union([poly(e) for e in QUART if e['tags'].get('name') not in ('凯旋城一期', '凯旋城三期')]).buffer(30)
+libre = pr(unary_union([ROUTE.buffer(.5), EAU.buffer(1), RES.buffer(9), PLACE, STAD, AIRE.buffer(16), MAIN.buffer(4), WENZHU.buffer(12)])); LOIN = []; LB = box(-2600, -3000, 3100, 2500)
+def genre(g):
+    c = g.centroid; m = g.minimum_rotated_rectangle.exterior.coords; a, b = sorted((math.dist(m[0], m[1]), math.dist(m[1], m[2])))
+    if VILLAS.contains(c): return R.choice((10, 10, 12)), 'villa'
+    if HAUTS.contains(c) and g.area > 170: return (3 * R.choice((11, 11, 17)) if b / max(a, 1) > 3.6 else 3 * R.choice((18, 26, 30, 32, 33))), 'tour'
+    if g.area < 230: return R.choice((7, 10, 10, 13, 13, 16)), 'village'
+    if g.area < 850: return R.choice((10, 13, 16, 19)), 'bas'
+    return R.choice((8, 9, 11)), 'hangar'
+for e in json.load(open(S + '/bat.geojson', encoding='utf8'))['features']:
+    q = e['geometry']; p = e['properties']
+    for r in ([q['coordinates']] if q['type'] == 'Polygon' else q['coordinates']):
+        g = Polygon([((x - LO) * KX, (LA - y) * KY) for x, y in r[0]]).buffer(0)
+        if g.geom_type != 'Polygon' or g.area < 28 or not LB.contains(g): continue
+        h, k = genre(g); f = p.get('num_floors'); h = f * 3.2 if f else h
+        if g.within(CADRE.buffer(-3)):
+            if not libre.intersects(g): bat(g.simplify(.4), h, k)
+        elif g.area > 90 and not g.intersects(CADRE):
+            m = list(g.minimum_rotated_rectangle.exterior.coords); u, v = math.dist(m[0], m[1]), math.dist(m[1], m[2]); c = g.centroid; LOIN += [round(c.x), round(c.y), round(u), round(v), round(math.degrees(math.atan2(m[1][1] - m[0][1], m[1][0] - m[0][0]))), round(h)]
+# quartiers récents que les contours ne montrent pas encore : tours rangées, au hasard réglé
+for e in QUART + [e for e in W if e.get('tags', {}).get('name') == '天御花园五期']:
+    g = poly(e).intersection(CADRE).buffer(-13)
+    if g.is_empty or VILLAS.contains(g.centroid): continue
+    deja = unary_union([b['g'] for b in B if b['g'].intersects(g)] or [Polygon()])
     mr = np.array(g.minimum_rotated_rectangle.exterior.coords); d = mr[1:] - mr[:-1]; a = min((math.degrees(math.atan2(v[1], v[0])) for v in d), key=lambda q: abs((q + 90) % 180 - 90)); a = (a + 90) % 180 - 90
     c = g.centroid; k = 0; gr = affinity.rotate(g, -a, origin=c); x0, z0, x1, z1 = gr.bounds; z = z0 + 9
     while z < z1:
         x = x0 + 16 + (k % 2) * 14
         while x < x1:
             t = affinity.rotate(box(x - 14, z - 7.5, x + 14, z + 7.5), a, origin=c)
-            if t.within(g) and not t.intersects(pris): bat(t, 3 * R.choice((26, 28, 30, 32, 33)), 'tour')
-            x += 42
-        z += 47; k += 1
+            if t.within(g) and not t.intersects(pris) and t.distance(deja) > 24 : bat(t, 3 * R.choice((26, 28, 30, 32, 33)), 'tour')
+            x += 46
+        z += 52; k += 1
 HOP = next((poly(e) for e in W if '中心人民医院（金山湖' in e.get('tags', {}).get('name', '')), None)
 if HOP is not None:
     c = HOP.centroid
     for dx, dz, l, p, h in ((0, -70, 150, 26, 62), (0, 0, 170, 60, 20), (-20, 78, 90, 24, 50)): bat(affinity.translate(box(-l / 2, -p / 2, l / 2, p / 2), c.x + dx, c.y + dz), h, 'hopital')
-# le vieux village à l’ouest de l’avenue : petites maisons serrées
-VIL = Polygon([(-560, -330), (-420, -360), (-395, -200), (-370, -60), (-300, 80), (-380, 150), (-520, 60), (-590, -120)]).difference(pris.buffer(9))
-for i in range(4200):
-    x0, z0, x1, z1 = VIL.bounds; x, z = R.uniform(x0, x1), R.uniform(z0, z1); g = affinity.rotate(box(x - R.uniform(4.5, 7), z - R.uniform(4.5, 6), x + 5.5, z + 5.5), R.choice((12, 14, 102)))
-    if g.within(VIL) and all(g.distance(b['g']) > 2.6 for b in B if b['s'] == 'village'): bat(g, R.choice((7, 10, 10, 13, 16)), 'village')
-B = [b for b in B if not b['g'].is_empty and b['g'].intersects(CADRE) and (b['s'] in ('mall', 'bureau') or not b['g'].buffer(2).intersects(ROUTE))]
+B = [b for b in B if not b['g'].is_empty and b['g'].intersects(CADRE) and (b['s'] in ('mall', 'mallo') or not b['g'].buffer(2).intersects(ROUTE))]
 # ---------- sols, du plus fort au plus faible ----------
 BORD = [g for h, l, g, o, n in axes if h != 'trunk' and 'link' not in h]
 TROT = unary_union([g.buffer(l / 2 + 4) for h, l, g, o, n in axes if h in ('primary', 'secondary', 'tertiary', 'service', 'unclassified', 'residential')]).difference(ROUTE)
@@ -121,9 +153,11 @@ a_st = 0; terrain = box(-36, -54, 36, 54); piste = unary_union([affinity.scale(P
 stad = lambda r, l: LineString([(0, -l), (0, l)]).buffer(r, 48)
 PELOUSE = affinity.translate(box(-35, -53, 35, 53), *STC); PISTE = affinity.translate(stad(47, 44), *STC).difference(affinity.translate(stad(37.5, 44), *STC)); INTER = affinity.translate(stad(47, 44), *STC)
 parvis = Point(*STC).buffer(172, 64)
-ALLEE = unary_union([JARDIN.exterior.buffer(2.4), LineString(AP([(-86, 44), (-70, 78)])).buffer(3.6), LineString(AP([(30, 90), (-60, 130), (-30, 150), (60, 170), (100, 150), (60, 110), (30, 90)])).buffer(1.7), LineString(AP([(-70, 78), (-40, 105), (20, 128), (80, 135)])).buffer(1.9), LineString(AP([(20, 128), (10, 168), (30, 200)])).buffer(1.7)])
-BASSIN = affinity.translate(unary_union([affinity.scale(Point(0, 0).buffer(1), 17, 9), affinity.translate(affinity.scale(Point(0, 0).buffer(1), 12, 8), 18, 7)]), *AP([(18, 142)])[0]).buffer(3).buffer(-3)
-AIRE = affinity.rotate(box(-14, -100, 14, 100), -26, origin=(0, 0)); AIRE = affinity.translate(AIRE, -180, 84)
+CJ = lambda x, z: (40 + (x - 20) * .8, -88 + (z - 128) * .72)      # le jardin : même repère que W.jardin dans monde.js
+CJL = lambda L: LineString([CJ(*p) for p in L])
+ALLEE = unary_union([JARDIN.exterior.buffer(2.2), PASSAGES.intersection(RES.difference(JARDIN)), LineString([(-42, -181), (-22, -145), CJ(-40, 105)]).buffer(3.4), LineString([(131, -148), CJ(100, 92)]).buffer(3), LineString([(171, -117), CJ(140, 128)]).buffer(3), LineString([(3, -13), CJ(20, 180)]).buffer(3), CJL([(30, 90), (-60, 130), (-30, 150), (60, 170), (100, 150), (60, 110), (30, 90)]).buffer(1.7), CJL([(-70, 78), (-40, 105), (20, 128), (80, 135)]).buffer(1.9), CJL([(20, 128), (10, 168), (20, 190)]).buffer(1.7)])
+BASSIN = affinity.translate(unary_union([affinity.scale(Point(0, 0).buffer(1), 15, 8), affinity.translate(affinity.scale(Point(0, 0).buffer(1), 11, 7), 16, 6)]), *CJ(18, 142)).buffer(3).buffer(-3)
+VELO = WENZHU.buffer(10.4, cap_style='flat').difference(WENZHU.buffer(8, cap_style='flat')).difference(ROUTE)
 SEN = unary_union(pietons).intersection(CADRE)
 RIVE = LineString(WENZHU.coords[4:]).buffer(60, single_sided=False)
 riv = unary_union([ligne(e) for e in nom('莲塘布水')]); PROM = riv.parallel_offset(15, 'right') if hasattr(riv, 'parallel_offset') else riv
@@ -131,10 +165,11 @@ PROMENADE = unary_union([riv.buffer(17).difference(riv.buffer(13.6))]).intersect
 QUAI = rings['outer'].boundary.buffer(9).difference(rings['outer']).union(rings['inner'].boundary.buffer(7).intersection(rings['inner'])).intersection(CADRE)
 PONTON = affinity.translate(affinity.rotate(box(-3, -17, 3, 17), 20, origin=(0, 0)), -104, -712)
 ACCES = LineString([(-66, -551), (-84, -620), (-99, -697)]).buffer(2.4)
-dalle = unary_union([RES, PLACE, MALL.buffer(7), MIXC.buffer(9), parvis])
-herbe = unary_union([JARDIN, MEDIAN, unary_union([riv.buffer(46)]), rings['outer'].boundary.buffer(52)] + [poly(e) for e in W if e.get('tags', {}).get('leisure') == 'park' or e.get('tags', {}).get('landuse') in ('grass', 'forest')] + [poly(e) for e in QUART if e['tags'].get('name') != '天汇'])
+RUELLES = unary_union([b['g'].buffer(6) for b in B if b['s'] in ('village', 'hangar', 'bas', 'villa')]).buffer(-3.5).simplify(.5)      # le sol cimenté entre les maisons serrées
+dalle = unary_union([RUELLES, RES.buffer(13), PLACE.buffer(7), MALL.buffer(7), MIXC.buffer(9), parvis])
+herbe = unary_union([JARDIN, MEDIAN, unary_union([riv.buffer(46)]), rings['outer'].boundary.buffer(52)] + [poly(e) for e in W if e.get('tags', {}).get('leisure') == 'park' or e.get('tags', {}).get('landuse') in ('grass', 'forest')] + [poly(e) for e in QUART])
 # (nom, forme) : chaque forme perd ce qui est déjà pris par les précédentes → un sol sans superposition
-ORDRE = [('marq', MARQ), ('bois', unary_union([PONTON, affinity.translate(BASSIN.buffer(2.6).difference(BASSIN), 0, 0)])), ('route', ROUTE), ('eau', BASSIN), ('piste', PISTE), ('gazon', PELOUSE.union(INTER)), ('eau2', EAU), ('aire', AIRE), ('dallejardin', ALLEE), ('trot', unary_union([TROT, SEN, PROMENADE, QUAI, ACCES])), ('herbe', JARDIN), ('dalle', dalle), ('herbe', herbe), ('terre', CADRE)]
+ORDRE = [('marq', MARQ), ('bois', unary_union([PONTON, affinity.translate(BASSIN.buffer(2.6).difference(BASSIN), 0, 0)])), ('route', ROUTE), ('eau', BASSIN), ('piste', PISTE), ('gazon', PELOUSE.union(INTER)), ('eau2', EAU), ('aire', AIRE), ('velo', VELO.difference(RES)), ('dallejardin', ALLEE), ('trot', unary_union([TROT, SEN, PROMENADE, QUAI, ACCES])), ('herbe', JARDIN), ('friche', FRICHE), ('dalle', dalle), ('herbe', herbe), ('terre', CADRE)]
 SOLS, pris2 = {}, Polygon()
 for n, g in ORDRE:
     g = g.intersection(CADRE).difference(pris2); SOLS.setdefault(n, []).append(g.simplify(.12 if n != 'marq' else .02)); pris2 = pris2.union(g)
@@ -157,7 +192,7 @@ for g in SOLS['eau']:
                 if not CADRE.contains(o): continue
                 BORDS[int(PLEIN.contains(o))] += [int(round(v * 10)) for v in (x0, z0, x1, z1)]
 # ---------- arbres : [genre, x, z, taille] ----------
-A = []; BATS = unary_union([b['g'] for b in B] + [affinity.translate(affinity.rotate(box(-19, -12, 19, 12), a, origin=(0, 0)), x, z) for n, x, z, a, e in TOURS]); non = unary_union([ROUTE.buffer(1.4), EAU.buffer(1.5), BATS.buffer(4), BASSIN.buffer(3), PONTON.buffer(6), ACCES.buffer(2), Point(*STC).buffer(160), AIRE.buffer(16), ALLEE.buffer(.8), LineString([(-46, -166), (-60, -190)]).buffer(9)])
+A = []; BATS = unary_union([b['g'] for b in B] + TT + GALERIE); non = unary_union([ROUTE.buffer(1.4), EAU.buffer(1.5), BATS.buffer(4), BASSIN.buffer(3), PONTON.buffer(6), ACCES.buffer(2), Point(*STC).buffer(160), AIRE.buffer(16), ALLEE.buffer(.8), PASSAGES, FRICHE])
 pn = pr(non); pc = pr(CADRE.buffer(-4)); grille = {}
 def arbre(k, x, z, t, d=5.5):
     p = Point(x, z)
@@ -178,13 +213,13 @@ def seme(z, n, genres, d, t=1):
     for i in range(n):
         x, y = R.uniform(a, c), R.uniform(b, e)
         if pz.contains(Point(x, y)): arbre(R.choice(genres), x, y, t, d)
-seme(JARDIN.buffer(-3), 420, ['palmier', 'rue', 'litchi', 'litchi', 'buisson'], 5, .8)
-seme(unary_union([riv.buffer(44)]).intersection(box(-120, -720, 700, 330)), 2600, ['rue', 'saule', 'litchi', 'buisson', 'buisson'], 7)
-seme(rings['outer'].boundary.buffer(48).intersection(CADRE), 5200, ['rue', 'saule', 'palmier', 'buisson'], 9)
+seme(JARDIN.buffer(-3), 420, ['palmier', 'rue', 'litchi', 'litchi', 'buisson'], 8.5, .8)
+seme(unary_union([riv.buffer(44)]).intersection(box(-420, -720, 700, 900)), 3800, ['rue', 'saule', 'litchi', 'buisson', 'buisson'], 7)
+seme(rings['outer'].boundary.buffer(48).intersection(CADRE), 6500, ['rue', 'saule', 'palmier', 'buisson'], 9)
 seme(rings['inner'].intersection(CADRE), 1500, ['rue', 'saule'], 11)
 for e in QUART: 
-    if e['tags'].get('name') != '天汇': seme(poly(e).intersection(CADRE), 260, ['rue', 'palmier', 'buisson'], 9)
-seme(PLACE, 60, ['rue', 'palmier'], 12, .8); seme(ECOLE, 60, ['rue'], 10); seme(CADRE.difference(unary_union([dalle, herbe])), 1600, ['buisson', 'buisson', 'rue', 'litchi'], 9)
+    seme(poly(e).intersection(CADRE), 300, ['rue', 'palmier', 'buisson'], 10)
+seme(PLACE, 60, ['rue', 'palmier'], 12, .8); seme(ECOLE, 60, ['rue'], 10); seme(CADRE.difference(unary_union([dalle, herbe])), 4200, ['buisson', 'buisson', 'rue', 'litchi'], 13)
 # ---------- collines au loin ----------
 def alt():
     T = {}; n = 2 ** 11
@@ -202,21 +237,21 @@ N, pas, H = alt(); base = float(np.median(H[N // 2 - 3:N // 2 + 4, N // 2 - 3:N 
 print('base', base, 'plus haute colline', H.max())
 bats = [{'p': Q(q.exterior.coords), 'h': round(b['h'], 1), 's': b['s'], **({'n': b['n']} if 'n' in b else {})} for b in B for q in polys(b['g'].simplify(.2))]
 G = ['rue', 'palmier', 'saule', 'litchi', 'buisson']
-D = {'cadre': [X0, Z0, X1, Z1], 'bords': BORDS, 'portes': [[round(v, 1) for v in p] for p in AP([(-78, 43), (-5, 238), (128, 66)])], 'aire': [-180, 84, round(-math.sin(math.radians(-26)), 4), round(math.cos(math.radians(-26)), 4)], 'sols': sols, 'bats': bats, 'tours': [[n, round(x, 1), round(z, 1), a, e] for n, x, z, a, e in TOURS], 'arbres': {g: [int(round(v * 10)) for k, x, z, t in A if k == g for v in (x, z, t)] for g in G},
+D = {'cadre': [X0, Z0, X1, Z1], 'bords': BORDS, 'portes': [list(p) for p in PORTES], 'galerie': [Q(g.exterior.coords) for g in GALERIE], 'loin': LOIN, 'aire': [-180, 84, round(-math.sin(math.radians(-26)), 4), round(math.cos(math.radians(-26)), 4)], 'sols': sols, 'bats': bats, 'tours': [[n, round(x, 1), round(z, 1), a, e] for n, x, z, a, e in TOURS], 'arbres': {g: [int(round(v * 10)) for k, x, z, t in A if k == g for v in (x, z, t)] for g in G},
      'stade': [round(v, 1) for v in STC], 'res': Q(RES.exterior.coords), 'collines': {'n': N, 'pas': pas, 'h': H.flatten().tolist()},
      'axes': [[h, round(l, 1), Q(list(g.coords) + [(0, 0)]), int(o)] for h, l, g, o, n in axes if g.length > 60 and h in ('primary', 'secondary', 'tertiary', 'trunk')], 'rives': [Q(q.exterior.coords) for q in polys(rings['inner'].intersection(CADRE))]}
 f = OUT + '/quartier.json'; json.dump(D, open(f, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
 import os, collections; print(os.path.getsize(f) / 1e3, 'ko', {k: len(v) for k, v in sols.items()}, collections.Counter(b['s'] for b in bats), {k: len(v) // 3 for k, v in D['arbres'].items()})
 # aperçu
 from PIL import ImageDraw
-k = .8; im = Image.new('RGB', (int((X1 - X0) * k), int((Z1 - Z0) * k))); g = ImageDraw.Draw(im); C = dict(marq='#fff', bois='#a5713d', route='#555a62', eau='#6db6dd', piste='#c4553a', gazon='#4caf50', aire='#e8c04a', dallejardin='#e5d6b8', trot='#c9c3b8', herbe='#8fca72', dalle='#ddd3c2', terre='#b8cf96')
-for n in ('terre', 'herbe', 'dalle', 'trot', 'dallejardin', 'aire', 'eau', 'gazon', 'piste', 'route', 'bois', 'marq'):
+k = .9; im = Image.new('RGB', (int((X1 - X0) * k), int((Z1 - Z0) * k))); g = ImageDraw.Draw(im); C = dict(marq='#fff', bois='#a5713d', route='#555a62', eau='#6db6dd', piste='#c4553a', gazon='#4caf50', aire='#e8c04a', dallejardin='#e5d6b8', trot='#c9c3b8', herbe='#8fca72', dalle='#ddd3c2', terre='#b8cf96', velo='#c4553a', friche='#cdb48a')
+for n in ('terre', 'friche', 'herbe', 'dalle', 'velo', 'trot', 'dallejardin', 'aire', 'eau', 'gazon', 'piste', 'route', 'bois', 'marq'):
     for q in sols[n]: 
         c = [((q[0][i] / 10 - X0) * k, (q[0][i + 1] / 10 - Z0) * k) for i in range(0, len(q[0]), 2)]
         if len(q) == 1: g.polygon(c, fill=C[n])
         else:
             m = Image.new('1', im.size); d = ImageDraw.Draw(m); d.polygon(c, fill=1); [d.polygon([((r[i] / 10 - X0) * k, (r[i + 1] / 10 - Z0) * k) for i in range(0, len(r), 2)], fill=0) for r in q[1:]]; im.paste(C[n], mask=m)
 for b in bats: g.polygon([((b['p'][i] / 10 - X0) * k, (b['p'][i + 1] / 10 - Z0) * k) for i in range(0, len(b['p']), 2)], fill='#a0522d')
-for n, x, z, a, e in TOURS: g.polygon([((q[0] - X0) * k, (q[1] - Z0) * k) for q in affinity.translate(affinity.rotate(box(-19, -12, 19, 12), a, origin=(0, 0)), x, z).exterior.coords], fill='#d1495b')
+for t in TT + GALERIE: g.polygon([((q[0] - X0) * k, (q[1] - Z0) * k) for q in t.exterior.coords], fill='#d1495b' if t in TT else '#e9a03b')
 for gk, x, z, t in A: x, z = (x - X0) * k, (z - Z0) * k; g.ellipse([x - 2, z - 2, x + 2, z + 2], fill='#2e7d32')
 im.save(S + '/apercu.png')

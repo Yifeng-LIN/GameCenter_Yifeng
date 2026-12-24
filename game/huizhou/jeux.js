@@ -39,7 +39,7 @@ export function lampions(J) {
 
 // ==================== 2. la livraison des raviolis ====================
 export function raviolis(J) {
-  const { W, B } = J, SUITE = [[1, 4, 7, 2], [3, 6, 9, 2, 5], [8, 1, 5, 9, 3, 6]]; let i = 0, chaud = 1, vie = 40, cible = null, choc = 0; const R0 = W.mur.pres(-66 * K, -178 * K, 3);
+  const { W, B } = J, SUITE = [[1, 4, 7, 2], [3, 6, 9, 2, 5], [8, 1, 5, 9, 3, 6]]; let i = 0, chaud = 1, vie = 40, cible = null, choc = 0; const R0 = W.mur.pres(-72 * K, -169 * K, 3);
   const suivant = () => { const n = SUITE[J.niv][i], T = W.tours.find((q) => q.n === n), [x, z] = W.mur.pres(T.px, T.pz, 2.4); cible = { x, z, n }; const C = J.RP.chemin.cherche(B.pos.x, B.pos.z, x, z) || [[B.pos.x, B.pos.z], [x, z]]; let l = 0; const E = []; let s = 34; for (let k = 1; k < C.length; k++) { const d = Math.hypot(C[k][0] - C[k - 1][0], C[k][1] - C[k - 1][1]); while (s < l + d) { const f = (s - l) / d; E.push({ x: C[k - 1][0] + (C[k][0] - C[k - 1][0]) * f, z: C[k - 1][1] + (C[k][1] - C[k - 1][1]) * f, y: 1.7, h: 5 }); s += 42; } l += d; } J.E.pose(E.slice(0, 14)); J.total += J.E.total + 3; vie = (l / 20 + 3) * [2.6, 2.1, 1.75][J.niv]; chaud = 1; J.msg(`Tour ${n}, vite, tant que c’est chaud !`, 2.6); };
   const A = { nom: 'Les Raviolis tout chauds', moments: ['jour', 'soir', 'nuit'], fin: { x: 0, z: 0, a: 0 },
     debut(q) { i = q?.i || 0; J.score = q?.score || 0; J.total = q?.total || 0; if (q) J.place(q.x, q.z, q.a); else J.place(...R0, 2.2); J.trott(true, true); J.chrono = true; suivant(); },
