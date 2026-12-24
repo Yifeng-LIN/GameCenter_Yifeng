@@ -59,6 +59,11 @@ export function carrefour(J, { sauve, garde, pose, monture, part, carte }, P) {
     const p = W.place(...s.m, 2); A.push({ id: 'va_' + id, type: id, x: p.x, z: p.z, y: W.y(p.x, p.z), a: Math.atan2(x - p.x, z - p.z), ic: d.ic, nom: d.nom, fo: true, hub: true });
   }
   { const [x, z, ry] = P.arche, y = W.y(x, z); place('entree', gros, x, y, z, { ry }); for (const s of [-1, 1]) W.mur.ajoute(x + Math.cos(ry) * 8 * s, z - Math.sin(ry) * 8 * s, x + Math.cos(ry) * 8 * s, z - Math.sin(ry) * 8 * s, 1.2); }
+  { // le nom du site, écrit sur l’arche
+    const [x, z, ry] = P.arche, c = document.createElement('canvas'); c.width = 1024; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#14243d'; g.beginPath(); g.roundRect(4, 4, 1016, 152, 40); g.fill(); g.lineWidth = 8; g.strokeStyle = '#ffd23f'; g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 84px Nunito, "Segoe UI", sans-serif'; g.fillText('Game Center Yifeng', 512, 84);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const mt = new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.4, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.3 });
+    for (const s of [1, -1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 1.5), mt); m.userData.seul = true; m.rotation.y = ry + (s > 0 ? 0 : Math.PI); m.position.set(x + Math.sin(ry) * 0.95 * s, W.y(x, z) + 7.5, z + Math.cos(ry) * 0.95 * s); gros.add(m); }
+  }
   // eau du bassin
   const eau = new THREE.Mesh(new THREE.CircleGeometry(6.85, 40).rotateX(-PI / 2), new THREE.MeshPhysicalMaterial({ color: 0x1b8fb0, roughness: 0.08, transparent: true, opacity: 0.82 })); eau.position.set(N.sousmarin.x, N.sousmarin.y + 1.32, N.sousmarin.z); eau.userData.seul = true; gros.add(eau);
 

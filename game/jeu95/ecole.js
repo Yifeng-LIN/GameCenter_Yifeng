@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { share } from '../js/gfx/shared.js';
 
-const ITER = 150000, N = 256, NL = 24, CLE = 'lyf_pw';
+const ITER = 150000, N = 256, NL = 32, CLE = 'lyf_pw';
 const F = {}, lis = (nom) => (F[nom] ||= fetch(new URL(`./data/${nom}.enc`, import.meta.url)).then((r) => { if (!r.ok) throw new Error('réseau'); return r.arrayBuffer(); }).catch((e) => { F[nom] = null; throw e; })); let MOT = '';
 
 // 'PRV1' + sel (16) + iv (12) + données compressées et chiffrées
@@ -40,7 +40,7 @@ export function entete(b) {
 // Retire de la carte les bâtiments, clôtures, arbres et voitures que le décor remplace
 export function degage(D, E) {
   // le long des rues relevées : couleurs vraies des maisons, clôtures à leur vraie place
-  const Q = E.rue; if (Q) { for (const i in Q.bat) D.bat[i][7] = Q.bat[i]; if (Q.ote) { const o = new Set(Q.ote); D.bat = D.bat.filter((b, i) => !o.has(i)); } const L = [], d = (x, z) => Q.zones.some((P) => dans(P, x, z)) && !Q.trous.some((P) => dans(P, x, z)); for (let i = 0; i < D.clo.length; i += 6) if (!d((D.clo[i] + D.clo[i + 2]) / 20, (D.clo[i + 1] + D.clo[i + 3]) / 20)) L.push(...D.clo.slice(i, i + 6)); D.clo = L.concat(Q.clo); D.bui = D.bui.concat(Q.bui); }
+  const Q = E.rue; if (Q) { for (const i in Q.pas) D.pas_[i] = Q.pas[i]; for (const i in Q.bat) D.bat[i][7] = Q.bat[i]; if (Q.ote) { const o = new Set(Q.ote); D.bat = D.bat.filter((b, i) => !o.has(i)); } const L = [], d = (x, z) => Q.zones.some((P) => dans(P, x, z)) && !Q.trous.some((P) => dans(P, x, z)); for (let i = 0; i < D.clo.length; i += 6) if (!d((D.clo[i] + D.clo[i + 2]) / 20, (D.clo[i + 1] + D.clo[i + 3]) / 20)) L.push(...D.clo.slice(i, i + 6)); D.clo = L.concat(Q.clo); D.bui = D.bui.concat(Q.bui); }
   D.bat = D.bat.filter(([o, rel]) => { let x = o[0], z = o[1], n = 1; for (let i = 0; i < rel.length; i += 2) { x += o[0] + rel[i]; z += o[1] + rel[i + 1]; n++; } return !E.dedans(x / n / 10, z / n / 10); });
   const C = []; for (let i = 0; i < D.clo.length; i += 6) if (!E.dedans((D.clo[i] + D.clo[i + 2]) / 20, (D.clo[i + 1] + D.clo[i + 3]) / 20)) C.push(...D.clo.slice(i, i + 6)); D.clo = C;
   const d = (x, z, r) => E.obs.some(([a, b, c, e, q, plein]) => { const u = c - a, v = e - b, l = u * u + v * v, t = l ? Math.min(1, Math.max(0, ((x - a) * u + (z - b) * v) / l)) : 0; return Math.hypot(x - a - u * t, z - b - v * t) < r + q; }) || E.pleins.some((P) => dans(P, x, z)) || E.libre.some(([a, b, q]) => Math.hypot(x - a, z - b) < q);
