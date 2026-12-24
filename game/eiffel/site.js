@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js';
 import { dehors, dedans, NIVEAUX } from './structure.js';
 import { hauteurJ } from './tour.js';
+import { paris, UD } from './paris.js';
 
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), E = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
 const alea = (s) => () => ((s = s * 16807 % 2147483647) / 2147483647);
@@ -12,40 +13,22 @@ const SX = [-1, 1, 1, -1], SZ = [-1, -1, 1, 1]; // les quatre piliers ; la Seine
 export function site(scene) {
   const r = alea(11), S = {};
   // ---------- ciel ----------
-  const ciel = new THREE.Mesh(new THREE.SphereGeometry(3000, 40, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { t: { value: null }, h: { value: new THREE.Color(0xc4d8e6) }, g: { value: 1 } },
+  const ciel = new THREE.Mesh(new THREE.SphereGeometry(3000, 40, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { t: { value: null }, h: { value: new THREE.Color(0xa3c8ea) }, g: { value: 1 } },
     vertexShader: 'varying vec3 d; void main(){ d = normalize(position); vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
-    fragmentShader: `varying vec3 d; uniform sampler2D t; uniform vec3 h; uniform float g; void main(){ vec3 n = normalize(d); float u = atan(n.z, n.x) / 6.2831853 + .5; float v = clamp(asin(clamp(n.y, -1., 1.)) / 1.5707963, .004, .996); vec3 c = textureGrad(t, vec2(u, v), vec2(.0004, 0.), vec2(0., .0008)).rgb; c = mix(c, h, smoothstep(.2, 0., n.y)); gl_FragColor = vec4(mix(h * .78, c, g), 1.);
+    fragmentShader: `varying vec3 d; uniform sampler2D t; uniform vec3 h; uniform float g; void main(){ vec3 n = normalize(d); float u = atan(n.z, n.x) / 6.2831853 + .5; float v = clamp(asin(clamp(n.y, -1., 1.)) / 1.5707963, .004, .996); vec3 c = textureGrad(t, vec2(u, v), vec2(.0004, 0.), vec2(0., .0008)).rgb; 
+#ifdef TONE_MAPPING
+ vec3 hh = toneMapping(h);
+#else
+ vec3 hh = h;
+#endif
+ c = mix(c, hh, smoothstep(.15, .005, n.y)); gl_FragColor = vec4(mix(hh * .8, c, g), 1.);
 #include <colorspace_fragment>
  }` })); ciel.frustumCulled = false; ciel.renderOrder = -1; scene.add(ciel); S.ciel = ciel;
   S.pret = new THREE.TextureLoader().loadAsync('../assets/monde/ciel.webp').then((t) => { t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; ciel.material.uniforms.t.value = t; });
 
-  // ---------- sol peint ----------
-  const T = 2048, D = 1500, c = document.createElement('canvas'); c.width = c.height = T; const g = c.getContext('2d'), k = T / D, X = (x) => (x + D / 2) * k, R = (x0, z0, x1, z1, col) => { g.fillStyle = col; g.fillRect(X(x0), X(z0), (x1 - x0) * k, (z1 - z0) * k); };
-  R(-750, -750, 750, 750, '#a9a294'); // rues
-  for (let x = -750; x < 750; x += 74) for (let z = -750; z < 750; z += 58) R(x + 7, z + 6, x + 69, z + 53, r() < 0.2 ? '#8fa070' : '#bcb29f');
-  R(-150, -750, 150, 160, '#d6c8a6'); // Champ-de-Mars : allées de sable
-  R(-46, -740, 46, -110, '#7fa552'); R(-120, -740, -62, -110, '#749a4b'); R(62, -740, 120, -110, '#749a4b'); for (const z of [-250, -400, -560]) R(-150, z, 150, z + 16, '#d6c8a6');
-  R(-140, -95, -78, 120, '#779d4e'); R(78, -95, 140, 120, '#779d4e');
-  R(-150, 330, 150, 560, '#86aa58'); R(-30, 330, 30, 560, '#7fb5cc'); R(-36, 326, 36, 332, '#d6c8a6');
-  R(-750, 158, 750, 172, '#8d8a84'); R(-750, 318, 750, 330, '#8d8a84'); R(-750, 172, 750, 180, '#c9bfae'); R(-750, 310, 750, 318, '#c9bfae'); R(-750, 180, 750, 310, '#5d8a92'); // quais et Seine
-  const im = g.getImageData(0, 0, T, T), d = im.data; for (let i = 0; i < d.length; i += 4) { const n = (r() - 0.5) * 16; d[i] += n; d[i + 1] += n; d[i + 2] += n; } g.putImageData(im, 0, 0);
-  const st = new THREE.CanvasTexture(c); st.colorSpace = THREE.SRGBColorSpace; st.anisotropy = 8;
-  const sol = new THREE.Mesh(new THREE.PlaneGeometry(D, D).rotateX(-Math.PI / 2), lam(0xffffff, { map: st })); sol.receiveShadow = true; const loin = new THREE.Mesh(new THREE.CircleGeometry(3200, 48).rotateX(-Math.PI / 2), lam(0xaaa596)); loin.position.y = -1.2; scene.add(sol, loin);
-  const eau = new THREE.Mesh(new THREE.PlaneGeometry(6000, 130).rotateX(-Math.PI / 2).translate(0, 0.12, 245), new THREE.MeshStandardMaterial({ color: 0x3f6f78, roughness: 0.25, metalness: 0.1 })); eau.receiveShadow = true; scene.add(eau);
+  // ---------- Paris ----------
+  const P0 = paris(scene, { uCiel: ciel.material.uniforms.h }), col = new THREE.Color(); S.paris = P0; S.pret = Promise.all([S.pret, P0.pret]); S.epoque = P0.epoque;
   const boite = (w, h, p, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, p), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; return o; };
-  const pierre = lam(0xcfc3aa), pont = new THREE.Group(); pont.add(boite(34, 2.4, 150, 0, 5.2, 245, pierre)); for (const z of [198, 222, 245, 268, 292]) pont.add(boite(36, 5, 5, 0, 2.2, z, pierre)); pont.traverse((o) => { o.castShadow = false; }); scene.add(pont);
-
-  // ---------- immeubles : une seule forme répétée ----------
-  const L = []; for (let x = -1240; x < 1240; x += 74) for (let z = -1180; z < 1180; z += 58) { const cx = x + 38, cz = z + 29.5; if (Math.abs(cx) < 185 && cz < 620) continue; if (cz > 120 && cz < 362) continue; if (Math.hypot(cx, cz) > 1220 || r() < 0.06) continue; L.push([cx, cz, 50 + r() * 10, 36 + r() * 8, 15 + r() * 7]); }
-  const fc = document.createElement('canvas'); fc.width = 64; fc.height = 64; { const q = fc.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, 64, 64); q.fillStyle = '#e4ddcf'; q.fillRect(0, 56, 64, 4); q.fillStyle = '#66707c'; q.fillRect(20, 14, 24, 38); q.fillStyle = '#d9d2c4'; q.fillRect(31, 14, 2, 38); q.fillStyle = '#4a4a4c'; q.fillRect(16, 44, 32, 8); } const ft = new THREE.CanvasTexture(fc); ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.colorSpace = THREE.SRGBColorSpace; ft.anisotropy = 4;
-  const mf = lam(0xffffff, { map: ft }); mf.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n { vec3 e = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vec3 q = position * e; vMapUv = abs(normal.x) > .5 ? vec2(q.z / 3.2, q.y / 3.4) : vec2(q.x / 3.2, q.y / 3.4); }'); };
-  const mur = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), mf, L.length), toit = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.58, 0.7071, 1, 4, 1).rotateY(Math.PI / 4).translate(0, 0.5, 0), lam(0xffffff, { flatShading: true }), L.length), col = new THREE.Color();
-  L.forEach(([x, z, w, p, h], i) => { mur.setMatrixAt(i, M4.compose(V.set(x, 0, z), Q.identity(), E.set(w, h, p))); mur.setColorAt(i, col.setHSL(0.1 + r() * 0.03, 0.22 + r() * 0.1, 0.72 + r() * 0.12)); toit.setMatrixAt(i, M4.compose(V.set(x, h, z), Q, E.set(w + 0.6, 4.6, p + 0.6))); toit.setColorAt(i, col.setHSL(0.58, 0.08, 0.36 + r() * 0.12)); }); scene.add(mur, toit);
-  // ---------- arbres ----------
-  const A = []; for (let z = -730; z < 130; z += 11) for (const x of [-140, -128, 128, 140]) if (r() > 0.08) A.push([x + r() * 3, z + r() * 3]); for (let x = -730; x < 730; x += 13) if (Math.abs(x) > 26) for (const z of [176, 314]) if (r() > 0.1) A.push([x, z]); for (let i = 0; i < 60; i++) A.push([(r() < 0.5 ? -1 : 1) * (86 + r() * 50), -90 + r() * 200]); for (let i = 0; i < 50; i++) A.push([(r() < 0.5 ? -1 : 1) * (45 + r() * 100), 345 + r() * 200]);
-  const ag = new THREE.IcosahedronGeometry(1, 1), ap = ag.attributes.position; for (let i = 0; i < ap.count; i++) { V.fromBufferAttribute(ap, i); const n = 1 + 0.16 * Math.sin(V.x * 7 + V.y * 5) * Math.cos(V.z * 6); ap.setXYZ(i, V.x * n, V.y * n, V.z * n); } ag.computeVertexNormals();
-  const feuille = new THREE.InstancedMesh(ag, lam(0xffffff), A.length), tronc = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.45, 5, 5).translate(0, 2.5, 0), lam(0x5d4a38), A.length);
-  A.forEach(([x, z], i) => { const t = 3.2 + r() * 1.8; feuille.setMatrixAt(i, M4.compose(V.set(x, 5 + t * 0.7, z), Q.setFromAxisAngle(Y, r() * 6), E.set(t, t * 1.15, t))); feuille.setColorAt(i, col.setHSL(0.24 + r() * 0.05, 0.4, 0.27 + r() * 0.1)); tronc.setMatrixAt(i, M4.makeTranslation(x, 0, z)); }); scene.add(feuille, tronc);
 
   // ---------- fondations ----------
   const terre = lam(0x6f5238), beton = lam(0xb9b2a4), taille = lam(0xd8ccb2), fer = lam(0x54606a), bois = lam(0xb98a52), F = []; S.fond = new THREE.Group(); scene.add(S.fond);
@@ -105,6 +88,6 @@ export function site(scene) {
     vent.visible = v > 6; if (vent.visible) { const n = vent.count = Math.round(nV * Math.min(1, v / 60)); Q.setFromAxisAngle(Y, -dir); const cx = Math.cos(dir), sz = Math.sin(dir); for (let i = 0; i < n; i++) { const p = vp[i]; p[0] += v * p[3] * 1.5 * dt; if (p[0] > 210) p[0] -= 420; vent.setMatrixAt(i, M4.compose(V.set(p[0] * cx - p[2] * sz, p[1], p[0] * sz + p[2] * cx), Q, E.set(5 + v * 0.22, 1, 1))); } vent.instanceMatrix.needsUpdate = true; }
   };
   S.anime = (t, sol2) => { for (const { G, head, i } of S.canards) if (G.visible) { G.position.y = Math.max(0, Math.sin(t * 2.2 + i * 2)) * 0.12; head.rotation.y = Math.sin(t * 0.9 + i * 1.3) * 0.35; } };
-  S.monde = [ciel, sol, loin, eau, pont, mur, toit, feuille, tronc, S.fond, trace];
+  S.monde = [ciel, P0.groupe, S.fond, trace];
   return S;
 }
