@@ -99,4 +99,6 @@ export function son(v = 0, m = 0, reg = 0) { // force du vent, volume du moteur,
   if (!ac || !vent) return; const t = ac.currentTime, k = settings.sound && !document.hidden ? 1 : 0; vent.g.gain.setTargetAtTime(v * 0.22 * k, t, 0.1); vent.f.frequency.setTargetAtTime(300 + v * 900, t, 0.1);
   mot.g.gain.setTargetAtTime(m * 0.07 * k, t, 0.08); mot.o.frequency.setTargetAtTime(42 + reg * 95, t, 0.06); mot.o2.frequency.setTargetAtTime(21 + reg * 47, t, 0.06); mot.f.frequency.setTargetAtTime(200 + reg * 520, t, 0.08);
 }
+// une étoile = une note ; chaque étoile de la série fait monter la gamme
+export function note(n = 1) { if (!ac || !settings.sound) return; const G = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24], f = 523.25 * 2 ** (G[Math.min(G.length - 1, n - 1)] / 12), t = ac.currentTime; for (const [k, v] of [[1, 0.13], [2, 0.045]]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f * k; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.24); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.26); } }
 void place; void mix;
