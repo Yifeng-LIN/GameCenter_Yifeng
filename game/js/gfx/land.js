@@ -104,7 +104,7 @@ export class Land {
 }
 
 // ---------- herbe et fleurs : un tapis qui se déplace avec le joueur ----------
-const GV = `uniform sampler2D tField, tLand; uniform vec4 uBox; uniform vec3 uC; uniform float uS, uTall, uWind, uTime; uniform vec4 uPush[2]; attribute vec4 aOff; attribute vec2 aB; varying vec3 vG;`;
+const GV = `uniform sampler2D tField, tLand; uniform vec4 uBox; uniform vec3 uC; uniform float uS, uTall, uWind, uTime, uAlgue; uniform vec4 uPush[2]; attribute vec4 aOff; attribute vec2 aB; varying vec3 vG;`;
 export class Grass {
   constructor(scene) {
     this.group = new THREE.Group(); scene.add(this.group); this.cur = null;
@@ -120,6 +120,7 @@ export class Grass {
        float gust = sin(w.x * .11 + uTime * 1.3 + sin(w.y * .07) * 2.) * .5 + sin(w.x * .23 - w.y * .19 + uTime * 2.1) * .3;
        float sway = (gust * .34 + sin(uTime * 4. + rnd * 40.) * .05) * uWind * t * t;
        p.x += sway; p.z += sway * .6; p.y *= 1. - abs(sway) * .25;
+       if (uAlgue > 0.) { p.x += (sin(t * 5. - uTime * 1.9 + rnd * 6. + w.x * .3) * .2 + sin(uTime * .7 + w.y * .15) * .25) * t * uAlgue; p.z += cos(t * 4. - uTime * 1.5 + rnd * 9.) * .16 * t * uAlgue; }
        vG = mix(base * .60, base * vec3(1.34, 1.30, .98) + vec3(.012, .016, 0.), t) * (.88 + rnd * .24) * (1. + max(gust, 0.) * .22 * t);`, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }));
     // fleurs : tige + 5 pétales + cœur
     const Fl = { p: [], b: [], i: [] };
@@ -137,7 +138,7 @@ export class Grass {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(T.p.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
     const r = rng(tuft ? 11 : 12), off = new Float32Array(N * 4); for (let i = 0; i < N; i++) off.set([r(), r(), r(), r() * 6.283], i * 4);
     g.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 4)); g.instanceCount = N;
-    const own = { uS: { value: S }, uTall: { value: 1 } };
+    const own = { uS: { value: S }, uTall: { value: 1 }, uAlgue: { value: 0 } }; // uAlgue : au fond de la mer, de longs rubans qui ondulent
     mat.defines = { NO_FADE: 1 }; mat.onBeforeCompile = (sh) => {
       share(sh, this.u); Object.assign(sh.uniforms, own); ombreSommet(sh);
       sh.vertexShader = GV + '\n' + sh.vertexShader.replace('#include <begin_vertex>', `
@@ -156,8 +157,10 @@ export class Grass {
     mat.customProgramCacheKey = () => 'grass' + tuft;
     const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; m.userData.full = N; m.userData.own = own; this.group.add(m); return m;
   }
-  use(land) { this.cur = land; this.group.visible = !!land; if (land) { this.u.tField.value = land.tField; this.u.tLand.value = land.tColor; this.u.uBox.value.copy(land.uField.uBox.value); this.tuft.userData.own.uTall.value = land.tall || 1; } }
-  setQuality(q) { const k = { high: 1, medium: 0.6, low: 0.3 }[q]; for (const m of [this.tuft, this.flower]) m.geometry.instanceCount = Math.floor(m.userData.full * k); }
+  use(land) { this.cur = land; this.group.visible = !!land; if (land) { this.u.tField.value = land.tField; this.u.tLand.value = land.tColor; this.u.uBox.value.copy(land.uField.uBox.value); this.tuft.userData.own.uTall.value = land.tall || 1; this.tuft.userData.own.uAlgue.value = land.algue || 0; } this.compte(); }
+  // land.herbe : part des touffes dessinées dans ce monde (1 par défaut)
+  compte() { for (const m of [this.tuft, this.flower]) m.geometry.instanceCount = Math.floor(m.userData.full * (this.kq || 1) * ((this.cur && this.cur.herbe) ?? 1)); }
+  setQuality(q) { this.kq = { high: 1, medium: 0.6, low: 0.3 }[q]; this.compte(); }
   update(cam, ducks, focus) {
     if (!this.cur) return;
     const c = this.u.uC.value, d = this._d || (this._d = new THREE.Vector3()); cam.getWorldDirection(d); d.y = 0; d.normalize();

@@ -15,7 +15,7 @@ import { Renderer } from './render.js';
 import { U } from './gfx/shared.js';
 import { Grass } from './gfx/land.js';
 import { loadHabitants, setHabitantsQuality } from './npc.js';
-import { loadKit, updateFlora, setFloraQuality } from './gfx/flora.js';
+import { loadKit, updateFlora, setFloraQuality, leger } from './gfx/flora.js';
 import { WORLDS, worldAt } from './worlds.js';
 import { cleanScreen } from '../demo/camctl.js';
 import { repere, pleinEcran, photoCiel } from './repere.js';
@@ -45,6 +45,9 @@ scene.add(sun, sun.target);
 const SUN_OFF = R.sunDir.clone().multiplyScalar(120);
 
 await Promise.all([loadKit('nature', 'ville', 'lieux', 'faune'), loadHabitants(), loadDuck()]);
+// versions légères pour le lointain (ce jeu seulement), et petites pierres du bord des chemins
+for (const [n, k] of [['roche1', 9], ['roche2', 9], ['roche3', 9], ['champi1', 11], ['champi2', 10], ['corail1', 15], ['corail2', 9], ['corail3', 10], ['corail4', 12], ['anemone', 10], ['roseau', 16], ['tortue', 16]]) leger(n, k);
+leger('roche1', 5, 'caillou');
 const W = buildWorld(scene, R);
 const grass = new Grass(scene); { const q = (v) => { grass.setQuality(v); setFloraQuality(v); setHabitantsQuality(v); }; q(R.quality); R.onQuality = q; }
 const CR = await loadCreatures();
@@ -124,8 +127,8 @@ function placeDucksAt(i) {
 // ---------- 三个世界的光线和雾 ----------
 const ENV = {
   city: { fog: 0x9cc6ea, fogSun: 0xffdfa8, fogP: [0.00125, 0.006, 40, 0.93], hemi: [0xdff3ff, 0x6f9a52, 0.12], sun: [0xffe9c4, 3.7], env: 0.95, exp: 0.92, ground: 0x7f9a4c, rays: 0.4, sky: 1 },
-  forest: { fog: 0x9cc0a8, fogSun: 0xffe9a8, fogP: [0.0075, 0.02, 14, 0.94], hemi: [0xe0f2d8, 0x3d5c2a, 0.2], sun: [0xffe2a6, 4.0], env: 0.72, exp: 0.98, ground: 0x4a6a2c, rays: 0.75, sky: 0.9 },
-  ocean: { fog: 0x0f6f9c, fogSun: 0x38b6cf, fogP: [0.021, 0.004, 5, 1], hemi: [0x7fdcff, 0x1d5566, 1.35], sun: [0xb8f0ff, 2.3], env: 0.35, exp: 1.0, ground: 0x2a6a7a, rays: 0, sky: 0, bg: 0x0f6f9c, caust: 0.55 },
+  forest: { fog: 0x4f8478, fogSun: 0xf2c46a, fogP: [0.0052, 0.02, 26, 0.9], hemi: [0xd8f0d8, 0x3d5c2a, 0.12], sun: [0xffdf9c, 4.6], env: 0.62, exp: 1.02, ground: 0x4a6a2c, rays: 0.55, sky: 0.8 },
+  ocean: { fog: 0x0f7fae, fogSun: 0x4fd0e0, fogP: [0.0135, 0.004, 17, 1], hemi: [0xbfeaff, 0x9a7a5a, 0.95], sun: [0xfff2d6, 3.0], env: 0.4, exp: 1.0, ground: 0x2a6a7a, rays: 0, sky: 0, bg: 0x0f7fae, caust: 0.6 },
 };
 game.world = 'city';
 function setEnv(w, instant) {
@@ -592,7 +595,7 @@ game.pas = (dt, muet) => {
     // 标记
     const nearDuck = (a) => (!game.twoP || ducks[0].pos.distanceToSquared(a) < ducks[1].pos.distanceToSquared(a) ? ducks[0].pos : ducks[1].pos);
     S.forEach((s, i) => {
-      s.marker.visible = i <= next;
+      s.marker.visible = i === next || (i < next && s.st.world === game.world && s.anchor.distanceTo(ducks[0].pos) < 45);
       s.marker.material.map = i < next ? texDone : texBang;
       s.marker.position.set(s.anchor.x, 5.6 + Math.sin(t * 3 + i) * 0.3, s.anchor.z);
       if (s.npc.userData.tick) s.npc.userData.tick(dt, t + i, i === next, { duck: nearDuck(s.anchor), cam: camera.position.distanceTo(s.npc.position), solved: i < next && t % 20 < 4 + (i % 3) });
