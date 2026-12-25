@@ -1,0 +1,12 @@
+html,body{background:#bcd6ee}
+#voile{background:#1c4f8f}#voile.vide{background:#f4f9ff}
+#carte.titre{background:linear-gradient(90deg,#0b2447c4,#0b244700 66%)}
+#hud{flex-wrap:wrap;max-width:44vw}#hud .pi{display:flex;align-items:center;gap:9px}#hud .pi i{width:20px;height:20px;border-radius:50%;border:3px solid #fff}
+#noms{position:fixed;inset:0;pointer-events:none;overflow:hidden}#noms span{position:absolute;transform:translate(-50%,-100%);background:#0e1d33cc;border-radius:12px;padding:4px 12px;font-weight:900;font-size:18px;white-space:nowrap}#noms span::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:26px;background:#fffc}#noms span.vu{background:#1f9d55}
+.ecran #noms{display:none}
+.li2{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:9px;margin-bottom:14px}
+.c .li2 button,.li2 div{display:flex;align-items:center;gap:10px;padding:9px 13px;font-size:17px;border-radius:14px;background:#e6edf7;font-weight:800;text-align:left}.li2 i{flex:none;width:18px;height:18px;border-radius:50%;font-style:normal}.li2 em{margin-left:auto;font-style:normal;font-variant-numeric:tabular-nums;opacity:.75;font-size:15px}.li2 .ok{background:#d3f2dd}
+.c:has(.li2),.c:has(.lieux){max-width:min(1060px,96vw)}
+.c h3{margin:14px 0 8px;font-size:22px;font-weight:900}
+@media (max-width:520px){.li2{grid-template-columns:1fr}}
+.c:has(.li2){width:min(1060px,96vw)}
