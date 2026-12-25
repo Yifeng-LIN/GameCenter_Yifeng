@@ -14,7 +14,7 @@ import { reseau } from './guide.js';
 import { ouvre, entete, prive } from './ecole.js';
 import { foire } from './foire.js';
 import { ajoutePrive } from './foire_modeles.js';
-import { carrefour } from './carrefour.js';
+import { ajouteQuai, carrefour } from './carrefour.js';
 import { gps } from './gps.js';
 import { repere, pleinEcran } from '../js/repere.js';
 
@@ -25,7 +25,7 @@ let sauve = { med: {}, temps: {}, etoiles: {}, cachees: [], fete: 0 }; try { sau
 const garde = () => { try { localStorage.setItem('jeu95.save', JSON.stringify(sauve)); } catch (e) { /* rien */ } };
 
 const ENTREE = new URLSearchParams(location.search).has('entree'); let AVANT = null; if (ENTREE) { document.title = 'Game Center Yifeng'; }
-const E = entete(await ouvre()), HUBP = await prive('carrefour'); if (HUBP) ajoutePrive(HUBP);
+const E = entete(await ouvre()), HUBP = await prive('carrefour'); if (HUBP) { ajouteQuai(HUBP); ajoutePrive(HUBP); }
 const G = await charge($('view'), (k) => { $('voile').querySelector('u').style.width = 6 + k * 90 + '%'; }, E);
 const { W, R, camera, bleuet: B, citron: C, scene } = G;
 

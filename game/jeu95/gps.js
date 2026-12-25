@@ -25,9 +25,10 @@ export const DESTINATIONS = [
   { id: 'singes', veh: 'jeep', ic: '🐒', jeu: 'L’Île aux singes', ou: 'Rocamadour', ll: [1.63, 44.8], url: V + 'singes' },
   { id: 'grotte', veh: 'jeep', ic: '💎', jeu: 'La Grotte aux cristaux', ou: 'Les gorges de l’Ardèche', ll: [4.42, 44.39], url: V + 'grotte' },
   { id: 'potager', veh: 'tracteur', ic: '🎃', ou: 'Versailles', ll: [2.1212, 48.8] },
+  { id: 'carroz', veh: 'helico', ic: '🏔️', ou: 'Les Carroz, en Haute-Savoie', ll: [6.643, 46.026] },
   { id: 'huizhou', veh: 'avion', ic: '🏮', ou: 'Huizhou, en Chine', ll: [114.44, 23.04], monde: true },
 ].map((d) => ({ ...d, jeu: d.jeu || DEPARTS[d.veh].jeu, url: d.url || DEPARTS[d.veh].url, img: d.url ? 'vacances' : DEPARTS[d.veh].img, attend: !d.url && DEPARTS[d.veh].attend, m: merc(...d.ll) }));
-const VEH = { avion: '✈️', drone: '🚁', dirigeable: '🎈', ballon: '🎈', fusee: '🚀', sousmarin: '🤿', jeep: '🚙', tracteur: '🚜' }, NOMS = { avion: 'L’avion', drone: 'Le drone', dirigeable: 'Le dirigeable', ballon: 'La montgolfière', fusee: 'La fusée', sousmarin: 'Le sous-marin', jeep: 'Le 4x4', tracteur: 'Le tracteur' };
+const VEH = { avion: '✈️', drone: '🚁', dirigeable: '🎈', ballon: '🎈', fusee: '🚀', sousmarin: '🤿', jeep: '🚙', tracteur: '🚜', helico: '🚁' }, NOMS = { avion: 'L’avion', drone: 'Le drone', dirigeable: 'Le dirigeable', ballon: 'La montgolfière', fusee: 'La fusée', sousmarin: 'Le sous-marin', jeep: 'Le 4x4', tracteur: 'Le tracteur', helico: 'L’hélicoptère' };
 const FONDS = [['france', -620000, 5050000, 1120000, 6660000], ['region', 70000, 6080000, 430000, 6390000, 600000, 330000], ['paris', 212000, 6220000, 292000, 6298000, 130000, 80000]];
 // carte du monde (Natural Earth, domaine public, tools/huizhou/monde.py) : seulement pour les voyages loin de France
 const MONDE = ['monde', ...merc(-60, -40), ...merc(180, 78)], LOIN = [MONDE, [...FONDS[0], 3400000, 1700000], ...FONDS.slice(1)], fonds = (q) => (q?.monde ? LOIN : FONDS);
