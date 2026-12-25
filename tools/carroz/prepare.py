@@ -41,7 +41,7 @@ for f in runs:
         w = {0: 16, 1: 18, 2: 20, 3: 16}[DIFF.get(p.get('difficulty'), 1)]; w = 9 if 'connection' in u else w
         d.line([P2(c) for c in l], fill=255, width=round(w / 2), joint='curve')
         for c in l: a, b = P2(c); r = w / 4; d.ellipse([a - r, b - r, a + r, b + r], fill=255)
-        R.append(dict(n=(p.get('name') or '').replace('ancien Piste rouge ', ''), d=DIFF.get(p.get('difficulty'), 1), t='parc' if 'snow_park' in u else 'lien' if 'connection' in u else 'piste', q=q, noir=p.get('grooming') in ('backcountry', 'mogul')))
+        R.append(dict(n=(p.get('name') or '').replace('ancien Piste rouge ', ''), d=1 if p.get('name') == 'Figaro' else DIFF.get(p.get('difficulty'), 1), t='parc' if 'snow_park' in u else 'lien' if 'connection' in u else 'piste', q=q, noir=p.get('grooming') in ('backcountry', 'mogul')))
 piste = np.asarray(masque, np.float32) / 255
 # relief : moyenne sur 6 m, plus lisse sur les pistes damées
 sm = flou(mnt, 4); k = np.clip(flou(piste, 3) * 1.4, 0, 1); lis = mnt * (1 - k) + sm * k; lis = flou(lis, 1) * .5 + lis * .5

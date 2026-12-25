@@ -40,7 +40,7 @@ export function missions(J, G, S, RS, V, EC, mat) {
   };
   const deb = (n) => { const L = ligne(n), c = cum(L), [x, z, dx, dz] = en(L, c, 6); return { x, z, a: Math.atan2(dx, dz) }; }, pt = (x, z, a = 0) => ({ x, z, a }), LQ = st.luge.q[0], TY = st.tyro, KH = RM.trouve('Kédeuze', 'cabine');
   const M = [
-    { id: 'figaro', ic: '🐣', t: 'piste', piste: 'Figaro', n: 6, large: 2, nom: 'Premières glissades', dit: 'Prends le tapis roulant Figaro, puis descends la petite piste verte.', sais: 'Une piste verte est la plus facile. Ensuite viennent la bleue, la rouge et la noire.' },
+    { id: 'figaro', ic: '🐣', t: 'piste', piste: 'Figaro', n: 6, large: 2, nom: 'Premières glissades', dit: 'Prends le tapis roulant Figaro, puis descends la petite piste bleue.', sais: 'La couleur dit si la piste est difficile : verte, bleue, rouge, puis noire.' },
     { id: 'kedeuze', ic: '🚡', t: 'aller', d: pt(KH.nb.x, KH.nb.z, KH.ang[0]), a: { x: -300, z: 785, r: 40 }, but2: 'Le K, en haut de la télécabine', nom: 'La télécabine de la Kédeuze', dit: 'Monte dans une cabine noire et va jusqu’au restaurant Le K.', sais: 'La première télécabine de la Kédeuze date de 1954. Celle d’aujourd’hui a 66 cabines et monte de près de 600 mètres.' },
     { id: 'molliachets', ic: '🟢', t: 'piste', piste: 'Molliachets', n: 16, nom: 'Les Molliachets', dit: 'Une longue piste verte, tout en douceur. Ramasse les étoiles.', sais: 'Les ronds numérotés au bord de la piste indiquent où tu es. Plus le numéro est petit, plus tu es près de l’arrivée.' },
     { id: 'coin', ic: '🦆', t: 'piste', piste: 'Coin Coin', n: 20, nom: 'La piste Coin Coin', dit: 'Une piste au nom de canard, c’est fait pour vous deux !', sais: 'La piste Coin Coin existe vraiment aux Carroz. C’est une piste verte.' },
