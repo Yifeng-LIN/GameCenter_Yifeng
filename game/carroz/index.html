@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="La vraie station de ski des Carroz en 3D : télécabine, télésièges, toutes les pistes, luge sur rail et tyrolienne, avec Bleuet et Citron.">
+<title>Les Carroz, la station de ski</title>
+<script src="../js/frais.js"></script>
+<script type="importmap">{"imports":{"three":"../lib/three.module.js"}}</script>
+<link rel="stylesheet" href="../huizhou/huizhou.css">
+<link rel="stylesheet" href="carroz.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud" aria-live="off"></div>
+<div id="msg" role="status"></div>
+<div id="gros"></div>
+<div id="jauge"><b></b><i><u></u></i></div>
+<div id="noms"></div>
+<div id="coin"><button id="bPlein" aria-label="Plein écran" title="Plein écran">⛶</button><button id="bMenu" aria-label="Menu" title="Menu (Échap)">☰</button></div>
+<div id="joy"><div id="bouton"></div></div>
+<button id="tA" aria-label="Action">⤴</button>
+<div id="carte"></div>
+<div id="voile"><b>Les Carroz</b><i><u></u></i></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
