@@ -9,11 +9,13 @@ import { peinture } from './monde.js';
 import { chargeVol, AXE } from './vol.js';
 import { hangar, tourAvion } from './avion.js';
 import { helico } from './helico.js';
+import { planeur } from './planeur.js';
 
 const V3 = THREE.Vector3, v = new V3(), w = new V3(), PI = Math.PI, monteT = (k) => k * k * (3 - 2 * k);
 const BRUME = { vie: 0.6, taille: 0.5, croit: 1.6, g: -0.5, c: [1, 1, 1], a: 0.4 }, FEU = { vie: 0.5, taille: 1.3, croit: 1.4, g: 2, c: [1, 0.55, 0.12], a: 0.9 }, BULLE = { vie: 1.4, taille: 0.35, croit: 0.5, g: -7, c: [0.85, 0.97, 1], a: 0.75 };
 // jeu où l’on arrive, image de l’affiche
 export const DEPARTS = {
+  planeur: { ic: '🐈', nom: 'Le Grand Cerf-volant : Les Chats de Brumeval', jeu: 'Les Chats de Brumeval', url: '../brumeval/?arrive', img: 'brumeval' },
   helico: { ic: '🏔️', nom: 'L’Hélicoptère : Les Carroz, la vraie station de ski', jeu: 'Les Carroz : la station de ski', url: '../carroz/?arrive', img: 'carroz' },
   avion: { ic: '✈️', nom: 'L’Avion : La Fête des lanternes, en Chine', jeu: 'La Fête des lanternes', url: '../huizhou/?avion', img: 'huizhou' },
   drone: { ic: '🚁', nom: 'Le Drone : Le Campus de l’énergie', jeu: 'Le Campus de l’énergie', url: '../campus/', img: 'campus' },
@@ -24,10 +26,12 @@ export const DEPARTS = {
   jeep: { ic: '🌲', nom: 'Le 4x4 : La Grande Forêt', jeu: 'La Grande Forêt', url: '../cite.html?world=forest&go', img: 'foret' },
   tracteur: { ic: '🚜', nom: 'Le Tracteur : Le Potager de Bleuet', jeu: 'Le Potager de Bleuet', url: '../demo/', img: 'potager' },
 };
-// Le quai de l’hélicoptère s’ajoute à gauche du rang, calculé d’après les autres quais ; tous les numéros avancent d’un.
+// Deux quais s’ajoutent à gauche du rang, calculés d’après les autres : l’hélicoptère, puis le cerf-volant. À chaque fois les numéros avancent d’un.
 export function ajouteQuai(P) {
-  if (P.places.helico) return; const R = P.rang; R.x -= R.pas; R.n++; P.mur.n++; for (const id in P.places) P.places[id].n++;
-  P.places = { helico: { p: [R.x + 0.5, R.z - 10.5, 0], r: 5.8, m: [R.x, R.z + 4.5], n: 1 }, ...P.places }; P.zones.push([R.x, R.z - 8, 9]);
+  for (const [id, r] of [['helico', 5.8], ['planeur', 5.4]]) {
+    if (P.places[id]) continue; const R = P.rang; R.x -= R.pas; R.n++; P.mur.n++; for (const k in P.places) P.places[k].n++;
+    P.places = { [id]: { p: [R.x + 0.5, R.z - 10.5, 0], r, m: [R.x, R.z + 4.5], n: 1 }, ...P.places }; P.zones.push([R.x, R.z - 8, 9]);
+  }
 }
 const MURJEU = { ic: '🏁', jeu: 'Le Jeu du 95 : courses', url: '', img: 'jeu95' };
 
@@ -36,6 +40,7 @@ const lis = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}') ||
 function progres(url) {
   const m = lis('duckcity.mondes'), monde = (k, t) => (m[k] ? `⭐ ${m[k]} / ${t}` : ''), n = /world=(\w+)/.exec(url)?.[1]; if (n) return monde(n, { city: 19, ocean: 20, forest: 20 }[n]);
   if (/vacances\/$/.test(url)) { const k = Object.values(lis('vacances.save').med || {}).length; return k ? `🏅 ${k} / 13` : ''; }
+  if (/brumeval/.test(url)) { const k = Object.values(lis('brumeval.save').med || {}).filter(Boolean).length; return k ? `🏮 ${k} / 6` : ''; }
   if (/carroz/.test(url)) { const k = Object.values(lis('carroz.save').med || {}).filter(Boolean).length; return k ? `🏅 ${k} / 12` : ''; }
   if (/huizhou/.test(url)) { const k = Object.values(lis('huizhou.save').niv || {}).flat().filter(Boolean).length; return k ? `🏅 ${k} / 12` : ''; }
   if (/eiffel/.test(url)) { const k = (lis('eiffel.save').notes || []).filter(Boolean).length; return k ? `🔬 ${k} / 10` : ''; }
@@ -59,7 +64,7 @@ export function carrefour(J, { sauve, garde, pose, monture, part, carte }, P) {
     const s = P.places[id], [x, z, ry] = s.p, d = DEPARTS[id]; let y = -1e9; for (let i = 0; i < 9; i++) y = Math.max(y, W.y(x + Math.sin(i) * (i ? Math.min(6, s.r) : 0), z + Math.cos(i) * (i ? Math.min(6, s.r) : 0)));
     const q = N[id] = { x, y, z, ry, id, d }; let haut = 0.42; const mats = vernis[id] ? { carros: peinture(vernis[id]) } : {};
     if (id === 'fusee') { place('rampe95', gros, x, y - 0.1, z, { ry }); haut = 0.1; } else if (id === 'sousmarin') { place('bassin', gros, x, y - 0.1, z, { ry, s: 0.75 }); haut = 1.05; } else if (id === 'jeep' || id === 'tracteur' || id === 'avion') haut = id === 'avion' ? 0.02 : 0; else place('aire', gros, x, y - 0.1, z, { ry, s: 0.82 });
-    q.g = id === 'avion' ? hangar({ gros, W, s }) : id === 'helico' ? helico(gros, x, y + haut, z, ry) : place({ drone: 'drone95', dirigeable: 'dirigeable', ballon: 'ballon95', fusee: 'fusee95', sousmarin: 'sousmarin', jeep: 'jeep', tracteur: 'tracteur95' }[id], gros, x, y + haut, z, { ry, s: { dirigeable: 1, jeep: 0.92, tracteur: 0.95, drone: 0.95, fusee: 0.95 }[id] || 1, mats }); q.g.rotation.order = 'YXZ'; q.haut = y + haut; if (id === 'avion') { q.haut = W.y(x, z) + haut; q.g.position.set(x, q.haut, z); q.g.rotation.y = ry; }
+    q.g = id === 'avion' ? hangar({ gros, W, s }) : id === 'helico' || id === 'planeur' ? (id === 'helico' ? helico : planeur)(gros, x, y + haut, z, ry) : place({ drone: 'drone95', dirigeable: 'dirigeable', ballon: 'ballon95', fusee: 'fusee95', sousmarin: 'sousmarin', jeep: 'jeep', tracteur: 'tracteur95' }[id], gros, x, y + haut, z, { ry, s: { dirigeable: 1, jeep: 0.92, tracteur: 0.95, drone: 0.95, fusee: 0.95 }[id] || 1, mats }); q.g.rotation.order = 'YXZ'; q.haut = y + haut; if (id === 'avion') { q.haut = W.y(x, z) + haut; q.g.position.set(x, q.haut, z); q.g.rotation.y = ry; }
     if (id === 'drone') q.hel = [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([i, j]) => place('helice95', q.g, i * 3.6, 3.12, j * 3.2)); if (q.hel) hel.push(...q.hel);
     if (id === 'jeep') q.roues = [[-1.72, 2.15], [1.72, 2.15], [-1.72, -2.15], [1.72, -2.15]].map(([i, j]) => { const o = place('roue4', q.g, i, 1.02, j); o.rotation.order = 'YXZ'; o.r = 1.02; o.av = j > 0; return o; });
     if (id === 'tracteur') q.roues = [['rouetg', -1.95, 1.75, -1.3], ['rouetg', 1.95, 1.75, -1.3], ['rouetp', -1.35, 1.05, 2.3], ['rouetp', 1.35, 1.05, 2.3]].map(([n, i, h, j]) => { const o = place(n, q.g, i, h, j); o.rotation.order = 'YXZ'; o.r = h; o.av = j > 0; return o; });
@@ -84,7 +89,7 @@ export function carrefour(J, { sauve, garde, pose, monture, part, carte }, P) {
     pose1(P.mur.af, affiche(MURJEU, P.mur.n));
     // le plan, juste après l’arche : tous les jeux et leur numéro
     const L = [...Object.keys(P.places).map((id) => [P.places[id].n, DEPARTS[id]]), [P.mur.n, MURJEU]].sort((i, j) => i[0] - j[0]), c = document.createElement('canvas'); c.width = 1152; c.height = 960; const g = c.getContext('2d'), f = (p) => `900 ${p}px Nunito, "Segoe UI", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`; g.fillStyle = '#14243d'; g.fillRect(0, 0, 1152, 960); g.fillStyle = '#ffd23f'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = f(80); g.fillText('Tous les jeux', 576, 66);
-    L.forEach(([n, d], i) => { const y = 164 + i * 82; g.fillStyle = i % 2 ? '#1d3459' : '#27457a'; g.fillRect(20, y - 39, 1112, 78); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(76, y, 36, 0, 7); g.fill(); g.fillStyle = '#14243d'; g.textAlign = 'center'; g.font = f(54); g.fillText(n, 76, y + 4); g.font = f(56); g.fillStyle = '#fff'; g.fillText(d.ic, 172, y + 4); g.textAlign = 'left'; let p = 62; do { g.font = f(p); p -= 2; } while (g.measureText(d.jeu).width > 880); g.fillText(d.jeu, 236, y + 4); });
+    L.forEach(([n, d], i) => { const y = 156 + i * 75; g.fillStyle = i % 2 ? '#1d3459' : '#27457a'; g.fillRect(20, y - 36, 1112, 71); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(76, y, 33, 0, 7); g.fill(); g.fillStyle = '#14243d'; g.textAlign = 'center'; g.font = f(48); g.fillText(n, 76, y + 4); g.font = f(52); g.fillStyle = '#fff'; g.fillText(d.ic, 172, y + 4); g.textAlign = 'left'; let p = 58; do { g.font = f(p); p -= 2; } while (g.measureText(d.jeu).width > 880); g.fillText(d.jeu, 236, y + 4); });
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 7), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.3 })); m.userData.seul = true; const [x, z, a2] = P.plan, y = W.y(x, z), S = Math.sin(a2), K2 = Math.cos(a2); m.position.set(x + S * 0.2, y + 7.2, z + K2 * 0.2); m.rotation.y = a2; gros.add(m); for (const i of [-1, 1]) { bloc(0.5, 11.6, 0.5, x + K2 * 4.3 * i, y + 5.3, z - S * 4.3 * i, fer); W.mur.ajoute(x + K2 * 4.3 * i, z - S * 4.3 * i, x + K2 * 4.3 * i, z - S * 4.3 * i, 0.5); }
   }
   function pose1([x, z, a2], m) { const y = W.y(x, z); place('affiche', gros, x, y, z, { ry: a2 }); m.position.set(x + Math.sin(a2) * 0.17, y + 4.55, z + Math.cos(a2) * 0.17); m.rotation.y = a2; gros.add(m); W.mur.ajoute(x + Math.cos(a2) * 3.6, z - Math.sin(a2) * 3.6, x - Math.cos(a2) * 3.6, z + Math.sin(a2) * 3.6, 0.5); }
@@ -109,7 +114,7 @@ export function carrefour(J, { sauve, garde, pose, monture, part, carte }, P) {
   // ---------- outils communs ----------
   const va = (p) => { ph = p; T = 0; }, gagne = (p, n = 8) => { pts++; sfx.good(); J.P.boum(p.x, p.y, p.z, n, { vie: 0.7, taille: n > 9 ? 1.6 : 0.4, croit: 0, g: 4, c: [1, 0.8, 0.15], a: 1 }, n > 9 ? 12 : 6); if (!(e.motT > performance.now())) J.msg(`⭐ ${pts}`, 0.8); };
   const assis = (q, places, t, o = {}) => { q.g.updateMatrixWorld(true); D.forEach((d, i) => { v.set(...places[i]).applyMatrix4(q.g.matrixWorld); d.root.position.copy(v); d.root.rotation.set(q.g.rotation.x, q.g.rotation.y, q.g.rotation.z, 'YXZ'); posture(d, { ...POSE.assis, regard: i ? Math.sin(t * 0.7) * 0.5 : 0, ...o }, t + i); }); };
-  const SIEGE = { drone: [[-0.7, 1.4, -0.25], [0.7, 1.4, -0.25]], dirigeable: [[-0.6, 0.86, 0], [0.6, 0.86, 0]], ballon: [[-0.68, 0.28, 0], [0.68, 0.28, 0]], fusee: [[-0.68, 10.35, 0.1], [0.68, 10.35, 0.1]], sousmarin: [[-0.62, 1.15, -0.2], [0.62, 1.15, -0.2]], jeep: [[-0.58, 1.95, -0.65], [0.58, 1.95, -0.65]], tracteur: [[-0.62, 1.78, -1.35], [0.62, 1.78, -1.35]], helico: [[-0.62, 1.15, 0.7], [0.62, 1.15, 0.7]] };
+  const SIEGE = { drone: [[-0.7, 1.4, -0.25], [0.7, 1.4, -0.25]], dirigeable: [[-0.6, 0.86, 0], [0.6, 0.86, 0]], ballon: [[-0.68, 0.28, 0], [0.68, 0.28, 0]], fusee: [[-0.68, 10.35, 0.1], [0.68, 10.35, 0.1]], sousmarin: [[-0.62, 1.15, -0.2], [0.62, 1.15, -0.2]], jeep: [[-0.58, 1.95, -0.65], [0.58, 1.95, -0.65]], tracteur: [[-0.62, 1.78, -1.35], [0.62, 1.78, -1.35]], helico: [[-0.62, 1.15, 0.7], [0.62, 1.15, 0.7]], planeur: [[-0.6, 0.45, 0], [0.6, 0.45, 0]] };
   // un chemin dans le ciel ou sur la route : position et cap à la distance s
   function chemin(L, n = 260) { const c = new THREE.CatmullRomCurve3(L.map(([x, z]) => new V3(x, 0, z)), false, 'centripetal'), Q = c.getPoints(n), S = [0]; for (let i = 1; i < Q.length; i++) S.push(S[i - 1] + Q[i].distanceTo(Q[i - 1])); const l = S[n]; return { l, at(s, o = {}) { s = clamp(s, 0, l - 0.01); let i = 0, j = n; while (j - i > 1) { const m = i + j >> 1; if (S[m] <= s) i = m; else j = m; } const f = (s - S[i]) / (S[j] - S[i] || 1), A2 = Q[i], B2 = Q[j]; o.x = mix(A2.x, B2.x, f); o.z = mix(A2.z, B2.z, f); const p = Q[Math.max(0, i - 2)], r = Q[Math.min(n, j + 2)]; o.a = Math.atan2(r.x - p.x, r.z - p.z); return o; } }; }
   // chaque trajet dure 20 secondes : 5 pour partir, 10 en route, 5 pour arriver ; n = douceur du départ. Renvoie la distance parcourue.
@@ -167,6 +172,9 @@ export function carrefour(J, { sauve, garde, pose, monture, part, carte }, P) {
     helico: {
       debut(q) { const p = e.but = degage('helico', q, q.x - 40, q.z + 470, 15), X = p.x - q.x, Z = p.z - q.z; envol(q, [[q.x, q.z], [q.x + X * 0.1, q.z + Z * 0.16], [q.x + X * 0.6, q.z + Z * 0.6], [p.x, p.z]], { pas: 16, large: 36, bande: 20, alt: (s, l) => 20 + Math.min(80, s * 0.5, Math.max(0, l - s) * 0.5) }); e.c.at(e.c.l, pt); posePiste(p, pt.a); J.msg(J.tactile ? 'Glisse le pouce pour piloter l’hélicoptère !' : 'Flèches : piloter l’hélicoptère !', 5); },
       maj(dt, t, I, q) { vaisseau(dt, t, I, q, { n: 1.4, base: (s) => 66 * monteT(clamp(Math.min(s, e.c.l - s) / 110, 0, 1)), haut: 76 * monteT(fin()), large: 48, bas: e.but.y + q.haut - q.y, reste: e.c.l - e.s, pres: 40, mots: ['', 'Cap sur les Alpes ! Attrape les étoiles.', 'On arrive : on se pose !'], lent: 1.3, cam: { dist: 22, haut: 8, regard: 3, avant: 9 }, siege: SIEGE.helico, bruit: 0.35 }); q.g.tourne(dt, 1); if (e.tt >= DUREE) arrive(); } },
+    planeur: {
+      debut(q) { const p = e.but = degage('planeur', q, q.x - 70, q.z + 450, 15), X = p.x - q.x, Z = p.z - q.z; envol(q, [[q.x, q.z], [q.x + X * 0.1, q.z + Z * 0.16], [q.x + X * 0.6, q.z + Z * 0.6], [p.x, p.z]], { pas: 16, large: 36, bande: 20, alt: (s, l) => 20 + Math.min(80, s * 0.5, Math.max(0, l - s) * 0.5) }); e.c.at(e.c.l, pt); posePiste(p, pt.a); J.msg(J.tactile ? 'Glisse le pouce pour piloter le cerf-volant !' : 'Flèches : piloter le cerf-volant !', 5); },
+      maj(dt, t, I, q) { vaisseau(dt, t, I, q, { n: 1.4, base: (s) => 66 * monteT(clamp(Math.min(s, e.c.l - s) / 110, 0, 1)), haut: 76 * monteT(fin()), large: 48, bas: e.but.y + q.haut - q.y, reste: e.c.l - e.s, pres: 40, mots: ['', 'Cap sur la vallée de brume ! Attrape les étoiles.', 'On arrive : on se pose !'], lent: 1.3, cam: { dist: 22, haut: 8, regard: 3, avant: 9 }, siege: SIEGE.planeur, bruit: 0.02 }); q.g.tourne(dt, 1); if (e.tt >= DUREE) arrive(); } },
     // la vraie route : la ville du jeu, puis 11 km de vraies villes, la Seine, et le bureau
     drone: {
       debut(q) { envol(q, [[q.x, q.z], [q.x + 4, q.z + 60], [560, 820], ...AXE], { n: 900, s0: 700, pas: 340, large: 70, bande: 34, alt: (s) => 180, prise: 11, gros: 4.2 }); e.pret = false; prepare('drone').then(() => { e && (e.pret = true); }).catch(() => { if (e) e.rate = true; }); J.msg(J.tactile ? 'Glisse le pouce pour piloter. Garde le bouton : turbo !' : 'Flèches : piloter. Espace : turbo !', 5); },
@@ -271,7 +279,7 @@ export function carrefour(J, { sauve, garde, pose, monture, part, carte }, P) {
     revient() { if (a) descend(); },
     maj(dt, t, I) { if (I.remet && ph !== 'parti') { const c = a.type === 'classe'; descend(c ? '' : 'Retour au Carrefour'); return; } T += a.type === 'classe' ? 0 : dt; const q = N[a.type]; if (ph === 'parti' && a.type !== 'avion') { J.camera.suit(v.set(e.x, e.y, e.z).add(a.type === 'classe' ? w.set(0, 0, 0) : w.set(0, a.type === 'fusee' ? 8 : 0, 0)), J.camera.cy, { dist: J.camera.dc / J.camera.zoom, haut: 9, fov: 58, sol: solVol }, dt); son(); return; } TOURS[a.type].maj(dt, t, I, q); if (a) J.moi = a.type === 'classe' ? { x: K.x, z: K.z, yaw: J.camera.ya ?? 0 } : { x: e.x, z: e.z, yaw: J.camera.ya ?? 0 }; },
     decor(dt, t) {
-      const c = G.camera.position, d = Math.hypot(c.x - P.G.x, c.z - P.G.z); gros.visible = true; for (const o of gros.children) o.visible = o === (a && N[a.type]?.g) || Math.hypot(c.x - o.position.x, c.z - o.position.z) < 900; if (d < 900 && a?.type !== 'helico') N.helico?.g.tourne(dt, 0.06); if (!(a?.type === 'drone')) for (const o of N.drone.hel) o.rotation.y = t * 2; if (d < 900) { const b = N.sousmarin; if (a?.type !== 'sousmarin') b.g.position.y = b.haut + Math.sin(t * 1.4) * 0.1; if (a?.type !== 'dirigeable') { N.dirigeable.g.position.y = N.dirigeable.haut + 0.25 + Math.sin(t * 0.8) * 0.2; N.dirigeable.g.rotation.z = Math.sin(t * 0.6) * 0.015; } if (a?.type !== 'ballon') N.ballon.g.rotation.z = Math.sin(t * 0.7) * 0.02; }
+      const c = G.camera.position, d = Math.hypot(c.x - P.G.x, c.z - P.G.z); gros.visible = true; for (const o of gros.children) o.visible = o === (a && N[a.type]?.g) || Math.hypot(c.x - o.position.x, c.z - o.position.z) < 900; if (d < 900) { if (a?.type !== 'helico') N.helico?.g.tourne(dt, 0.06); if (a?.type !== 'planeur') N.planeur?.g.tourne(dt, 0); } if (!(a?.type === 'drone')) for (const o of N.drone.hel) o.rotation.y = t * 2; if (d < 900) { const b = N.sousmarin; if (a?.type !== 'sousmarin') b.g.position.y = b.haut + Math.sin(t * 1.4) * 0.1; if (a?.type !== 'dirigeable') { N.dirigeable.g.position.y = N.dirigeable.haut + 0.25 + Math.sin(t * 0.8) * 0.2; N.dirigeable.g.rotation.z = Math.sin(t * 0.6) * 0.015; } if (a?.type !== 'ballon') N.ballon.g.rotation.z = Math.sin(t * 0.7) * 0.02; }
       SALLE.livre.rotation.y = K.a + Math.sin(t * 0.8) * 0.5; SALLE.livre.position.y = SALLE.ly + Math.sin(t * 1.6) * 0.3; if (porte) porte.visible = a?.type === 'jeep' || a?.type === 'tracteur'; if (tunnel?.visible) for (const g of tunnel.p) { const u = g.userData, s = (u.s + t * u.v) % 640; e?.c?.at && e.c.at(s, pt); const [x, z] = lat(pt, Math.cos(u.a) * u.r * 1.3); g.position.set(x, TY + ondule(s) + Math.sin(u.a + t * 0.3) * u.r, z); g.rotation.y = pt.a + Math.sin(t * 5 + u.a) * 0.2; }
     },
   };

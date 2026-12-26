@@ -7,6 +7,13 @@
 - 小世界（办公室、菜园）共用引擎 `js/petit.js`；关卡玩法在 `js/action*.js`；界面样式在 `css/jeu.css`。
 - 流畅度：`js/render.js` 的 `rythme()` 按电脑速度自动调画面细度；`js/gfx/fusion.js` 把小物件合并绘制。
 
+## 🐈 Les Chats de Brumeval（`game/brumeval/`）
+
+原创的野猫冒险游戏：两只猫 Mirabelle 和 Réglisse 在一座雾谷里点亮六盏灯。世界观、角色、地点和模型都是为这个游戏新做的。
+
+- `monde.js` 地形和景物（巨树营地、水下村庄、温泉、风之拱门、风车），`chat.js` 猫、喷气滑板和风筝的模型，`corps.js` 动作，`missions.js` 六个任务，`main.js` 循环、菜单、GPS、存档（`brumeval.save`）。
+- 从 19 号的 1 号站台坐大风筝进入（`jeu95/planeur.js`）。
+
 ## 🐤 小鸭未来城 · La Cité des Canetons（`game/`）
 
 > 游戏界面、对话、笔记本和语音朗读都是**法语**（2026-12-19 起只有法语版）。两只小鸭叫 **Bleuet**（蓝）和 **Citron**（黄），外形参考 Pollen Robotics 的开源机器人 Microduck。
