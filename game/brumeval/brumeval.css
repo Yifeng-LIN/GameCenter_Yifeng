@@ -1,0 +1,6 @@
+html,body{background:#c9d3d6}
+#voile{background:#2d4a52}#voile.vide{background:#eef3ef}
+#carte.titre{background:linear-gradient(90deg,#10262dd0,#10262d00 66%)}
+#hud{flex-wrap:wrap;max-width:44vw}
+.tactile.jeu #tB{display:block;position:fixed;right:calc(max(26px,env(safe-area-inset-right)) + 108px);bottom:28px;width:72px;height:72px;border-radius:50%;background:#fff6;border:3px solid #fffb;font-size:32px;line-height:1;touch-action:none}
+.dit{font-size:21px!important}
