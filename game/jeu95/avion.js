@@ -26,7 +26,7 @@ export function tourAvion({ J, W, E, O, piste }) {
       for (let i = 0; i < 48; i++) { const c = i * PI / 24, x = q.x + S * l0 + Math.sin(c) * (l - l0), z = q.z + K * l0 + Math.cos(c) * (l - l0), hors = Math.max(0, Math.abs(x) - W.lx + 80) + Math.max(0, Math.abs(z) - W.lz + 80), note = hors * 4 + Math.abs(ecart(c - q.ry)) * 90; if (note < n) { n = note; m = [x, z]; } }
       const p1 = [q.x + S * piste * 0.5, q.z + K * piste * 0.5], p2 = [q.x + S * l0, q.z + K * l0]; e.c = chemin([[q.x, q.z], p1, [q.x + S * piste, q.z + K * piste], p2, [p2[0] + (m[0] - p2[0]) * 0.5, p2[1] + (m[1] - p2[1]) * 0.5], m], 400);
       const L = []; for (let i = 0, tt = 5.4; tt < 14.4; tt += i % 6 === 5 ? 0.42 : 0.17, i++) { e.c.at(dist(tt), pt); const [x, z] = lat(pt, Math.sin(i * 0.4) * 17); L.push({ x, z, y: q.y + hauteur(tt) + 4 + Math.sin(i * 0.27) * 5, h: 6, t: 2.2 }); } E.pose(L);
-      e.sol = W.y(q.x, q.z); e.yaw = q.ry; va('roule'); J.msg(J.tactile ? 'Glisse le pouce pour piloter l’avion !' : 'Flèches : piloter l’avion !', 4);
+      e.sol = W.y(q.x, q.z); e.yaw = q.ry; va('roule'); J.msg(J.tactile ? 'Pouce gauche : tourner. Pouce droit : monter, descendre !' : 'Flèches : piloter l’avion !', 4);
     },
     maj(dt, t, I, q) {
       e.tt = Math.min(DUREE + 4, (e.tt || 0) + dt); const tt = e.tt, vole = tt > 2.7, k = lisse((tt - 3.6) / 2.5), s = dist(tt); e.v = (s - e.s) / dt; e.s = s; e.c.at(s, pt); moments(['', 'Cap à l’est, vers la Chine !', 'Voilà la Chine !']);

@@ -64,3 +64,8 @@ body:not(.pret) #intro{visibility:hidden}#voile.fin b,#voile.fin i{display:none}
 .petit #titre{left:50%;bottom:84px;max-width:90vw;font-size:16px;padding:7px 14px}.petit.mission #modes{display:none}.petit #mis{left:50%;transform:translateX(-50%);top:auto;bottom:max(10px,env(safe-area-inset-bottom));width:min(560px,96vw);padding:10px 14px;border-radius:18px}.petit #mis p{font-size:16px;margin-bottom:8px}.petit #mis p i{font-size:24px}.petit.couche #mis .mv{margin-top:4px}.petit.couche #mis .mv b{font-size:19px}.petit #mis small{margin-top:2px}.petit.couche.ouvert #bSon,.mission #pan .gl,.mission #pan #bSei,.mission #pan .rang{display:none}.petit.ouvert #mis{display:none!important}
 .petit:not(.couche) #bSon{position:fixed;left:max(14px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 58px)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* téléphone : le bandeau et les vues ne se montrent qu’avec le petit bouton ⋯ */
+.propre:not(.outils) #haut,.propre:not(.outils) #modes{display:none!important}
+.propre:not(.ouvert) #bPan{right:calc(max(14px,env(safe-area-inset-right)) + 56px)}.propre.outils:not(.ouvert) #bPan{right:calc(max(14px,env(safe-area-inset-right)) + 164px)}
+.propre.outils:not(.ouvert):not(.couche) #bPan{right:max(14px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 58px)}
