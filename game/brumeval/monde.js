@@ -13,9 +13,30 @@ export const CHEMINS = [
   CH([[-190, 34], [-172, 90], [-150, 140], [-90, 166], [-20, 170], [60, 172], [130, 140], [178, 90], [214, 46], [246, 24]]),
   CH([[-196, 14], [-185, -40], [-160, -100], [-118, -142], [-70, -168], [-34, -196], [10, -214], [44, -236], [58, -262], [60, -280]]),
   CH([[250, 6], [214, -50], [170, -104], [112, -150], [60, -184], [30, -212]]),
+  // les chemins de traverse : ils partent des grands sentiers et y reviennent
+  CH([[-176, 84], [-222, 112], [-276, 108], [-312, 62], [-318, 4], [-290, -52], [-236, -72], [-178, -56]]),       // la boucle de la forêt
+  CH([[-160, -100], [-122, -92], [-70, -88], [-10, -98], [50, -92], [112, -84], [170, -104]]),                    // la rive nord
+  CH([[-90, 166], [-96, 214], [-52, 254], [10, 262], [74, 250], [112, 204], [130, 140]]),                         // les prés du sud
+  CH([[178, 90], [206, 140], [262, 158], [298, 112], [296, 56], [262, 30]]),                                      // le tour de la lande
+  CH([[-150, -116], [-192, -140], [-226, -176]]),                                                                 // le ravin
+];
+// là où deux chemins se croisent : [x, z, [vers x, vers z, ce qu’on y trouve]…]
+export const CARREFOURS = [
+  [-168, 90, [-222, 112, '😾 Forêt'], [-150, 140, '⚓ Ponton']], [-172, -62, [-236, -72, '🐭 Forêt'], [-160, -100, '♨️ Bassins']], [-154, -92, [-70, -88, '😾 Rive nord'], [-226, -176, '😾 Ravin']],
+  [-82, 172, [-96, 214, '🐭 Prés du sud'], [-20, 170, '⚓ Ponton']], [138, 146, [112, 204, '🐭 Prés du sud'], [178, 90, '🌾 Moulin']], [186, 96, [206, 140, '😾 Lande'], [214, 46, '🌾 Moulin']], [164, -96, [112, -84, '🐭 Rive nord'], [112, -150, '⛰️ Arche']],
 ];
 // les bassins : cinq vasques de pierre blanche, de plus en plus haut
 export const BASSINS = [[-112, -176, 9.5], [-103, -194, 8.5], [-88, -209, 9], [-70, -222, 8], [-50, -232, 9.5]].map(([x, z, r]) => ({ x, z, r }));
+// les terriers : [x, z, nom]
+export const TERRIERS = [[-172, 72, 'des Racines'], [-246, 104, 'des Fougères'], [-262, -58, 'du Bois profond'], [-184, -52, 'du Ruisseau'], [-86, 226, 'des Prés'], [66, 246, 'des Coquelicots'], [-40, -100, 'de la Rive nord'], [104, -92, 'des Galets'], [212, 132, 'de la Bruyère'], [296, 70, 'du Moulin'], [160, 118, 'du Verger'], [10, 186, 'du Ponton']];
+// les repaires des chats noirs : l’ami enfermé dans la cage part avec toi
+export const REPAIRES = [
+  { id: 'suie', x: -302, z: 30, chats: [['Suie', 3]], ami: 'noisette' }, { id: 'charbon', x: 14, z: 274, chats: [['Charbon', 4]], ami: 'biscuit' }, { id: 'goudron', x: 22, z: -108, chats: [['Goudron', 4], ['Pétard', 3]], ami: 'perle' },
+  { id: 'cirage', x: 278, z: 124, chats: [['Cirage', 4], ['Zigzag', 4]], ami: 'abricot' }, { id: 'encre', x: -236, z: -184, chats: [['Encre', 5], ['Tison', 4]], ami: 'flanelle' }, { id: 'minuit', x: 146, z: -138, chats: [['Grand Minuit', 9, 1], ['Pic', 3], ['Broc', 3]], ami: null },
+];
+export const MAISON = [CAMP.x + 36, CAMP.z - 32];
+// pas de grand arbre à ces endroits : la vue doit rester dégagée
+const CLAIRIERES = [[CAMP.x + 32, CAMP.z + 2], [CAMP.x + 38, CAMP.z - 16], MAISON, [-182, 56], [-196, 32], [-20, 170], [-46, 170], [236, 34], ...TERRIERS, ...REPAIRES.map((q) => [q.x, q.z]), ...CARREFOURS], degage = (x, z, d) => CLAIRIERES.every((q) => Math.hypot(q[0] - x, q[1] - z) > d);
 
 function hauteur(x, z, libre) {
   const d = lacD(x, z), r = Math.hypot(x, z), k = smooth(0, 14, libre);
@@ -73,10 +94,10 @@ export function construit(scene, R) {
   // ---------- la forêt des Veilleurs ----------
   const libre = (x, z, m) => land.clear(x, z) > m && lacD(x, z) > 1.16, sem = (nb, f) => { for (let i = 0; i < nb; i++) { const x = -380 + r() * 760, z = -390 + r() * 760; if (Math.hypot(x, z) < 392) f(x, z, land.at(x, z)); } };
   const A = { chene1: [], chene3: [], sapin1: [], sapin2: [], bouleau: [], fougere: [], buisson1: [], roche1: [], roche2: [], rochem3: [], champi1: [], roseau: [] }, vert = (l = 0.6, h = 0.25) => new THREE.Color().setHSL(h + (r() - 0.5) * 0.04, 0.32, l + r() * 0.16), occ = [], loinDe = (x, z, d) => { for (const o of occ) if (Math.hypot(o[0] - x, o[1] - z) < d + o[2]) return false; occ.push([x, z, d]); return true; };
-  W.geants = []; sem(1500, (x, z, h) => { if (x < -118 && z > -140 && libre(x, z, 5) && h < 60 && W.geants.length < 62 && loinDe(x, z, 9)) { const s = 2.5 + r() * 1.3, n = r() < 0.6 ? 'sapin1' : 'chene3'; W.geants.push([x, z, s]); A[n].push({ x, y: h - 0.4, z, s: n === 'sapin1' ? s * 1.15 : s, ry: r() * 7, c: vert(0.52) }); disque(x, z, s * 0.62, h + 90); } });
-  sem(2600, (x, z, h) => { const f = x < -100 && z > -140, l = x > 130 && z > -90, m = z < -120; if (!libre(x, z, 3) || h > 88 || r() < (l ? 0.93 : m ? 0.45 : f ? 0.5 : 0.62) || !loinDe(x, z, 2.6)) return; const s = 0.85 + r() * 0.75, n = m ? (r() < 0.5 ? 'sapin1' : 'sapin2') : r() < 0.4 ? 'bouleau' : r() < 0.6 ? 'chene1' : 'sapin2'; A[n].push({ x, y: h - 0.2, z, s, ry: r() * 7, c: vert(m ? 0.5 : 0.6, m ? 0.3 : 0.23) }); disque(x, z, 0.45 * s, h + 40); });
+  W.geants = []; sem(1500, (x, z, h) => { if (x < -118 && z > -140 && libre(x, z, 5) && h < 60 && W.geants.length < 62 && degage(x, z, 19) && loinDe(x, z, 9)) { const s = 2.5 + r() * 1.3, n = r() < 0.6 ? 'sapin1' : 'chene3'; W.geants.push([x, z, s]); A[n].push({ x, y: h - 0.4, z, s: n === 'sapin1' ? s * 1.15 : s, ry: r() * 7, c: vert(0.52) }); disque(x, z, s * 0.62, h + 90); } });
+  sem(2600, (x, z, h) => { const f = x < -100 && z > -140, l = x > 130 && z > -90, m = z < -120; if (!libre(x, z, 3) || h > 88 || r() < (l ? 0.93 : m ? 0.45 : f ? 0.5 : 0.62) || !degage(x, z, 9) || !loinDe(x, z, 2.6)) return; const s = 0.85 + r() * 0.75, n = m ? (r() < 0.5 ? 'sapin1' : 'sapin2') : r() < 0.4 ? 'bouleau' : r() < 0.6 ? 'chene1' : 'sapin2'; A[n].push({ x, y: h - 0.2, z, s, ry: r() * 7, c: vert(m ? 0.5 : 0.6, m ? 0.3 : 0.23) }); disque(x, z, 0.45 * s, h + 40); });
   sem(5200, (x, z, h) => { if (x < -100 && z > -150 && libre(x, z, 0.8) && h < 60) A.fougere.push({ x, y: h, z, s: 0.8 + r() * 0.9, ry: r() * 7, c: vert(0.62) }); }); sem(700, (x, z, h) => { if (libre(x, z, 1.5) && h < 70 && h > 1.5) A.buisson1.push({ x, y: h - 0.1, z, s: 0.5 + r() * 0.5, ry: r() * 7, c: vert(0.6) }); });
-  sem(520, (x, z, h) => { const m = z < -130; if (!libre(x, z, 3) || (!m && r() < 0.6) || !loinDe(x, z, 3)) return; const s = (m ? 1.1 : 0.7) + r() * 1.5, n = ['roche1', 'roche2'][r() * 2 | 0]; A[n].push({ x, y: h - 0.25 * s, z, s, ry: r() * 7 }); disque(x, z, 1.15 * s, h + (n === 'roche1' ? 1 : 1.5) * s); });
+  sem(520, (x, z, h) => { const m = z < -130; if (!libre(x, z, 3) || (!m && r() < 0.6) || !degage(x, z, 7) || !loinDe(x, z, 3)) return; const s = (m ? 1.1 : 0.7) + r() * 1.5, n = ['roche1', 'roche2'][r() * 2 | 0]; A[n].push({ x, y: h - 0.25 * s, z, s, ry: r() * 7 }); disque(x, z, 1.15 * s, h + (n === 'roche1' ? 1 : 1.5) * s); });
   sem(900, (x, z, h) => { if (x < -110 && libre(x, z, 1) && h < 40 && r() < 0.35) A.champi1.push({ x, y: h, z, s: 0.5 + r() * 1.1, ry: r() * 7, c: new THREE.Color().setHSL([0.02, 0.09, 0.75][r() * 3 | 0], 0.55, 0.62) }); });
   for (let i = 0; i < 900; i++) { const a = r() * TAU; let k = 0.9; const c = Math.cos(a), s = Math.sin(a); while (k < 1.5 && land.at(c * 142 * k, 40 + s * 108 * k) < -0.55) k += 0.008; const x = c * 142 * k + r() * 3, z = 40 + s * 108 * k + r() * 3; if (noise(x * 0.05, z * 0.05) > 0.5 && Math.hypot(x - PONTON.x, z - PONTON.z) > 24) A.roseau.push({ x, y: land.at(x, z) - 0.1, z, s: 0.8 + r() * 0.6, ry: r() * 7 }); }
   const loin = { chene1: 520, chene3: 700, sapin1: 760, sapin2: 620, bouleau: 480, fougere: 95, buisson1: 190, roche1: 420, roche2: 420, champi1: 90, roseau: 210 }; for (const n in A) if (A[n].length) scatter(g0, n, A[n], { near: n === 'fougere' ? 22 : 44, far: loin[n], cast: !['fougere', 'champi1', 'roseau'].includes(n) });
