@@ -46,7 +46,7 @@ export function foire(J, { sauve, garde, pose, monture }) {
 
   // parapente : après la catapulte, on redescend où l’on veut
   const plane = {
-    debut() { va('plane'); e.v = 12; e.vy = 0; e.dir = 0; F.voiles.forEach((g) => { g.visible = true; g.scale.setScalar(0.05); }); J.P.boum(e.x, e.y + 6, e.z, 40, confetti, 9); sfx.open(); J.msg(J.tactile ? 'Glisse le pouce pour voler !' : '← → : tourner. ↑ : plonger. ↓ : planer.', 3.5);
+    debut() { va('plane'); e.v = 12; e.vy = 0; e.dir = 0; F.voiles.forEach((g) => { g.visible = true; g.scale.setScalar(0.05); }); J.P.boum(e.x, e.y + 6, e.z, 40, confetti, 9); sfx.open(); J.msg(J.tactile ? 'Pouce gauche : tourner. Pouce droit : plonger ou planer !' : '← → : tourner. ↑ : plonger. ↓ : planer.', 3.5);
       const L = []; for (let k = 0; k < 3; k++) for (let i = 0; i < 9; i++) { const an = e.yaw + (k - 1) * 1.5 + (i - 4) * 0.12 * (k - 1 || 0.6), r = 46 + i * 19; L.push({ x: e.x + Math.sin(an) * r, z: e.z + Math.cos(an) * r, y: Math.max(W.y(e.x, e.z) + 40, e.y - r * 0.42), h: 5, t: 1.5 }); } E.pose(L); },
     maj(dt, t, I) {
       T += dt; const sol = W.y(e.x, e.z), h = e.y - sol, k = Math.min(1, T * 1.6); F.voiles.forEach((g, i) => g.scale.setScalar(Math.max(0.05, k) * (i ? 0.74 : 0.8)));
@@ -63,7 +63,7 @@ export function foire(J, { sauve, garde, pose, monture }) {
   const TOURS = {
     // ------------------------------------------------------ tyrolienne
     zip: {
-      debut() { const q = a.l, L = [], gd = Math.max(1, q.l / 620); e.gd = gd; e.s = 0; e.th = e.w = 0; e.cs = 0; e.cth = 0; e.vr = 0; e.fig = 0; if (S.face !== undefined) { ph = 'grimpe'; e.h = 0; e.ch = 1.5; e.lx = 1.5; e.saut = 0; e.pas = 0; e.no = 0; const f = S.face; for (let i = 0; i < 17; i++) { const o = Math.sin(i * 1.9) * 3, r = 6.9; L.push({ x: S.x + Math.sin(f) * r - Math.cos(f) * o, y: S.y + 7 + i * 5.2, z: S.z + Math.cos(f) * r + Math.sin(f) * o, h: 2, t: 0.8 }); } J.msg(J.tactile ? 'Monte avec le pouce, saute avec le bouton !' : '↑ : grimper. ← → : choisir. Espace : sauter plus haut !', 6); }
+      debut() { const q = a.l, L = [], gd = Math.max(1, q.l / 620); e.gd = gd; e.s = 0; e.th = e.w = 0; e.cs = 0; e.cth = 0; e.vr = 0; e.fig = 0; if (S.face !== undefined) { ph = 'grimpe'; e.h = 0; e.ch = 1.5; e.lx = 1.5; e.saut = 0; e.pas = 0; e.no = 0; const f = S.face; for (let i = 0; i < 17; i++) { const o = Math.sin(i * 1.9) * 3, r = 6.9; L.push({ x: S.x + Math.sin(f) * r - Math.cos(f) * o, y: S.y + 7 + i * 5.2, z: S.z + Math.cos(f) * r + Math.sin(f) * o, h: 2, t: 0.8 }); } J.msg(J.tactile ? 'Pouce droit : grimper. Pouce gauche : choisir. Bouton : sauter !' : '↑ : grimper. ← → : choisir. Espace : sauter plus haut !', 6); }
         for (let s = 70 * gd, i = 0; s < q.l - 90 * gd; s += (i % 5 === 4 ? 46 : 17) * gd * (gd > 1 ? 1.4 : 1), i++) { q.at(s, w); const o = [0, 1.7, 2.3, 1.7, 0, 0, -1.7, -2.3, -1.7, 0][i % 10]; L.push({ x: w.x + q.uz * (1.7 + o), y: w.y - 2.2 + Math.abs(o) * 0.35, z: w.z - q.ux * (1.7 + o), h: 2.6, t: 0.8 }); } E.pose(L); },
       maj(dt, t, I) {
         T += dt; const q = a.l, h0 = S.y, top = h0 + HT;

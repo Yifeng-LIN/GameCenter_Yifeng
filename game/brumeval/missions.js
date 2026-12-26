@@ -1,13 +1,15 @@
 // Les six lanternes de Brumeval : une aventure pour chacune.
+import { IS_TOUCH } from '../js/touch.js';
 import * as THREE from 'three';
 import { CAMP, ARCHE, MOULIN, PONTON } from './monde.js';
 import { clamp, mix } from '../vacances/effets.js';
 
 const V3 = THREE.Vector3, TAU = Math.PI * 2;
+const VITE = IS_TOUCH ? 'Pousse le pouce droit tout en haut' : 'Garde Maj';
 export const M = [
-  { id: 'racines', ic: '🐾', nom: 'La Course des racines', dit: 'Traverse tous les cercles avant la fin du temps. Garde Maj pour courir vite !', dep: [-182, 56, 2.6], t: 'course', sais: 'Quand il court vite, un chat a ses quatre pattes en l’air à chaque foulée. Il peut dépasser 40 km/h, mais pas longtemps.' },
+  { id: 'racines', ic: '🐾', nom: 'La Course des racines', dit: `Traverse tous les cercles avant la fin du temps. ${VITE} pour courir vite !`, dep: [-182, 56, 2.6], t: 'course', sais: 'Quand il court vite, un chat a ses quatre pattes en l’air à chaque foulée. Il peut dépasser 40 km/h, mais pas longtemps.' },
   { id: 'toits', ic: '🔔', nom: 'Les Toits engloutis', dit: 'Saute de toit en toit et fais sonner la cloche. Appuie deux fois sur sauter pour un grand bond.', dep: [-20, 170, Math.PI], t: 'toits', sais: 'De vrais villages ont disparu sous l’eau quand on a construit un barrage. Parfois, seul le clocher dépasse encore du lac.' },
-  { id: 'glisse', ic: '🛹', nom: 'Le Tour du lac', dit: 'Suis les cercles sur l’eau en jet-planche. Garde Maj pour le turbo !', dep: [-46, 170, Math.PI], t: 'glisse', sais: 'La jet-planche avance parce que ses réacteurs poussent l’air vers l’arrière. L’air la pousse alors vers l’avant : action et réaction.' },
+  { id: 'glisse', ic: '🛹', nom: 'Le Tour du lac', dit: `Suis les cercles sur l’eau en jet-planche. ${VITE} pour le turbo !`, dep: [-46, 170, Math.PI], t: 'glisse', sais: 'La jet-planche avance parce que ses réacteurs poussent l’air vers l’arrière. L’air la pousse alors vers l’avant : action et réaction.' },
   { id: 'ombres', ic: '🌫️', nom: 'Les Ombres de brume', dit: 'Les ombres veulent éteindre la lanterne du camp. Fonce dessus, ou donne un coup de patte !', dep: [-196, 32, 0.6], t: 'ombres', sais: 'La brume est faite de gouttes d’eau minuscules. Quand le soleil réchauffe l’air, elles s’évaporent et la brume disparaît.' },
   { id: 'vol', ic: '🪁', nom: 'Le Vol du cerf-volant', dit: 'Traverse les anneaux jusqu’au moulin. Avancer : piquer. Reculer : planer.', dep: [60, -276, 0], t: 'vol', sais: 'Le soleil chauffe le sol, l’air chaud monte, et les oiseaux tournent dedans pour gagner de la hauteur sans battre des ailes.' },
   { id: 'grande', ic: '🏮', nom: 'La Grande Traversée', dit: 'Porte la flamme du moulin jusqu’au camp. À toi de choisir : pattes, planche ou cerf-volant !', dep: [236, 34, -2.0], t: 'grande', sais: 'Avant les téléphones, on allumait des feux de colline en colline pour envoyer un message très loin, très vite.' },

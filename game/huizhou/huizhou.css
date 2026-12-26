@@ -17,10 +17,8 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 9px;border-radius:8px;backg
 #coin button{width:50px;height:50px;border-radius:16px;background:#0e1d3399;font-size:25px;font-weight:900}
 #coin button:hover{background:var(--bl)}
 #joy,#tA{display:none}
-.tactile.jeu #joy{display:block;position:fixed;left:0;bottom:0;width:44vw;height:62vh;touch-action:none}
-#joy::before{content:"";position:absolute;left:var(--jx,max(30px,env(safe-area-inset-left)));top:var(--jy,calc(100% - 150px));width:116px;height:116px;border-radius:50%;background:#fff2;border:3px solid #fff8}
-#bouton{position:absolute;left:calc(var(--jx,max(30px,env(safe-area-inset-left))) + 30px);top:calc(var(--jy,calc(100% - 150px)) + 30px);width:56px;height:56px;border-radius:50%;background:#fffc;box-shadow:0 4px 12px #0004}
-.tactile.jeu #tA{display:block;position:fixed;right:max(26px,env(safe-area-inset-right));bottom:34px;width:92px;height:92px;border-radius:50%;background:#fff6;border:3px solid #fffb;font-size:42px;line-height:1;touch-action:none}
+.tactile.jeu #joy{display:block}
+.tactile.jeu #tA{display:block;position:fixed;right:calc(max(20px,env(safe-area-inset-right)) + 82px);bottom:24px;width:84px;height:84px;border-radius:50%;background:#fff6;border:3px solid #fffb;font-size:42px;line-height:1;touch-action:none}
 #tA.ici{background:var(--yel)!important;animation:bat 1s infinite}
 @keyframes bat{50%{transform:scale(1.09)}}
 #carte{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0b1a3055;padding:14px}
@@ -70,7 +68,7 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 9px;border-radius:8px;backg
 #jauge.on{opacity:1}#jauge i{display:block;width:min(300px,38vw);height:20px;border-radius:99px;background:#0e1d3399;border:3px solid #fff;overflow:hidden}#jauge u{display:block;height:100%;width:100%;background:#ffb21a}#jauge.bas u{background:#ff5a3c}#jauge.bas b{animation:bat .5s infinite}
 /* le tambour : appuyer quand le cercle touche le bord */
 #tam{position:fixed;left:50%;bottom:max(84px,12%);width:96px;height:96px;margin-left:-48px;border-radius:50%;border:5px solid #fff;background:#0e1d3366;display:none;place-items:center;font-size:42px;pointer-events:none}#tam.on{display:grid}#tam i{position:absolute;inset:-5px;border-radius:50%;border:6px solid var(--yel);transform:scale(var(--r,2))}#tam.ok{background:#ffd23fcc}
-.tactile #tam.on{left:auto;right:calc(max(26px,env(safe-area-inset-right)) - 2px);bottom:32px;margin:0}.tactile #tam.on b{opacity:0}
-#tB{display:none}.tactile.marche #tB{display:block;position:fixed;right:calc(max(26px,env(safe-area-inset-right)) + 108px);bottom:28px;width:72px;height:72px;border-radius:50%;background:#fff6;border:3px solid #fffb;font-size:32px;line-height:1;touch-action:none}
+.tactile #tam.on{left:auto;right:calc(max(20px,env(safe-area-inset-right)) + 76px);bottom:18px;margin:0}.tactile #tam.on b{opacity:0}
+#tB{display:none}.tactile.marche #tB{display:block;position:fixed;right:calc(max(20px,env(safe-area-inset-right)) + 88px);bottom:118px;width:72px;height:72px;border-radius:50%;background:#fff6;border:3px solid #fffb;font-size:32px;line-height:1;touch-action:none}
 .ecran #jauge,.ecran #tam{display:none}
 .c:has(.x) h2{padding-right:56px}

@@ -7,6 +7,7 @@
 // La musique suit le jeu toute seule (voir « airs » plus bas). Un jeu peut choisir : aide: { humeur: () => ['foret', 'oiseaux vent', 'herbe'] } (musique, ambiance, bruit des pas).
 //   if (RP.pause(dt)) return;            au début de la boucle : le « ? » met le jeu en pause
 import { IS_TOUCH } from './touch.js';
+import { ecranPropre } from './propre.js';
 import { players, pollInput, padSnapshot, keyLabel } from './input.js';
 import { stopSay, settings, saveSettings, sfx, musique, ambiance, reglePause, reveilAuto } from './audio.js';
 import { vie } from './vie.js';
@@ -39,7 +40,7 @@ const CSS = `
 #rpGps button{font:inherit;font-weight:800;font-size:16px;border:0;border-radius:13px;padding:9px 12px;text-align:left;background:#ffffff24;color:#fff;cursor:pointer}#rpGps button.vu{background:#ffd23f;color:#14243d}#rpGps button.f{background:#ffd23f;color:#14243d;text-align:center;font-size:18px}#rpGps button:focus-visible{outline:4px solid #7ab8ff}
 @media (orientation:portrait) and (max-width:820px){#rpGps{flex-direction:column}#rpGps .co{flex:1 1 0}}
 @media (max-height:520px){#rpBou{font-size:15px;padding:3px 12px 3px 3px}#rpBou i{width:36px;height:36px}#rpBou svg{width:25px;height:25px}#rpAct{bottom:72px;font-size:17px;padding:8px 14px}#rpGps .co{flex-basis:210px}#rpGps h2{font-size:19px}}
-.rpt #rpBou span{display:none}.rpt #rpBou.dit span{display:-webkit-box}.rpt #rpBou{max-width:62vw}.rpt #rpAct{font-size:17px;padding:8px 14px;bottom:max(24px,env(safe-area-inset-bottom));max-width:calc(50vw - var(--g) - 134px)}.rpt #rpCoin{display:none}
+.rpt #rpBou span{display:none}.rpt #rpBou.dit span{display:-webkit-box}.rpt #rpBou{max-width:62vw}.rpt #rpAct{font-size:17px;padding:8px 14px;bottom:max(24px,env(safe-area-inset-bottom));max-width:calc(50vw - var(--g) - 200px)}.rpt #rpCoin{display:none}
 .rpt.rpp #rpAct{bottom:210px;left:50%;right:auto;max-width:92vw;transform:translate(-50%,12px);transform-origin:50% 100%}.rpt.rpp #rpAct.on{transform:translate(-50%,0)}.rpt.rpp #rpAct.on.vu{transform:translate(-50%,0) scale(.85)}
 @media (max-height:520px){.rpt #rpAct{bottom:16px}}
 #rpAide{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:44;width:48px;height:48px;border:3px solid #fff;border-radius:50%;background:#1f78d6;color:#fff;font-size:26px;line-height:1;font-weight:900;padding:0;cursor:pointer;box-shadow:0 4px 14px #0004;display:none}#rpAide.on{display:block}#rpAide:hover{background:#ffd23f;color:#14243d}
@@ -57,8 +58,8 @@ const el = (h) => { const t = document.createElement('template'); t.innerHTML = 
 // ---------- les touches, nommées selon ce que le joueur tient en main ----------
 const clav = (...c) => c.map((q) => `<kbd>${q}</kbd>`).join('');
 const TOUCHES = {
-  agir: { c: () => clav('E'), m: '<kbd class="a">A</kbd>', d: '💬' }, sauter: { c: () => clav('Espace'), m: '<kbd class="x">X</kbd>', d: '⤴' },
-  avancer: { c: () => clav(keyLabel('KeyW'), keyLabel('KeyS')), m: '<kbd>stick gauche</kbd>', d: '🕹️' }, tourner: { c: () => clav(keyLabel('KeyA'), keyLabel('KeyD')), m: '<kbd>stick gauche</kbd>', d: '🕹️' },
+  agir: { c: () => clav('E'), m: '<kbd class="a">A</kbd>', d: '👆' }, sauter: { c: () => clav('Espace'), m: '<kbd class="x">X</kbd>', d: '👆' },
+  avancer: { c: () => clav(keyLabel('KeyW'), keyLabel('KeyS')), m: '<kbd>stick gauche</kbd>', d: '<kbd>▲▼ à droite</kbd>' }, tourner: { c: () => clav(keyLabel('KeyA'), keyLabel('KeyD')), m: '<kbd>stick gauche</kbd>', d: '<kbd>◀▶ à gauche</kbd>' },
   regarder: { c: () => '🖱️', m: '<kbd>stick droit</kbd>', d: '☝️' }, courir: { c: () => clav('Maj'), m: '<kbd>LB</kbd>', d: '' }, plein: { c: () => clav('F'), m: '⛶', d: '⛶' }, carte: { c: () => clav('G'), m: '🧭', d: '🧭' }, aide: { c: () => clav('H'), m: '<kbd>Select</kbd>', d: '☰' },
 };
 const NOMS = { avancer: 'avancer, reculer', tourner: 'tourner', regarder: 'regarder', sauter: 'sauter', agir: 'agir', courir: 'courir', carte: 'GPS', plein: 'plein écran', aide: 'aide' };
@@ -78,7 +79,7 @@ function air(titre) {
 }
 
 // ---------- « ? » en haut à droite, le même dans tous les jeux : pause, touches et explications ----------
-const LONG = { avancer: 'avancer, reculer', tourner: 'tourner (la vue tourne avec toi)', regarder: 'glisser pour regarder autour', sauter: 'sauter, pour monter ou passer un obstacle', agir: 'agir : parler, entrer, ramasser', courir: 'courir', carte: 'ouvrir le GPS et choisir où aller', plein: 'plein écran', aide: 'ouvrir ou fermer cette aide' };
+const LONG = { avancer: 'avancer, reculer', tourner: 'tourner (la vue tourne avec toi)', regarder: 'glisser pour regarder autour', sauter: `${IS_TOUCH ? 'toucher l’image : ' : ''}sauter, pour monter ou passer un obstacle`, agir: 'agir : parler, entrer, ramasser', courir: 'courir', carte: 'ouvrir le GPS et choisir où aller', plein: 'plein écran', aide: 'ouvrir ou fermer cette aide' };
 const DEFI = () => (main() === 'd' ? [['☝️', 'glisse ou touche directement dans l’image'], ['🗣', 'écouter la consigne'], ['✕', 'partir du défi']] : main() === 'm' ? [['<kbd>stick</kbd>', 'choisir, déplacer, régler'], ['<kbd class="a">A</kbd>', 'agir, valider'], ['<kbd>B</kbd>', 'partir du défi']] : [['🖱️', 'viser, glisser, cliquer dans l’image'], [clav('↑', '↓', '←', '→'), 'choisir, déplacer, régler'], [clav('E', 'Espace'), 'agir, valider'], [clav('Échap'), 'partir du défi']]);
 // aide : { titre, but: () => texte, touches: [ids], lignes: [[touches en HTML, texte]] ou fonction, montre: () => bool, pause(v), retour }
 // titre peut être une fonction ; plus : () => lignes ajoutées à la fin, selon le moment.
@@ -88,6 +89,7 @@ export function pointAide(o = {}) {
   const body = document.body, bt = el('<button id="rpAide" class="rp" title="Pause et commandes (H)" aria-label="Pause et commandes">?<u>H</u></button>'), P = el('<div id="rpPause" class="rp" role="dialog" aria-label="Pause"><div class="c scroll"></div></div>'); body.append(bt, P); body.classList.add('rpq');
   const regle = (e, t, n) => `<button class="r${settings[e] ? '' : ' non'}" data-r="${e}" aria-pressed="${!!settings[e]}">${settings[e] ? t : '🔇'} ${n} : ${settings[e] ? 'oui' : 'non'}</button>`, reglages = () => regle('musique', '🎵', 'Musique') + regle('sound', '🔊', 'Son');
   let tAir = 0; const joueAir = (dt) => { if ((tAir -= dt) > 0) return; tAir = 0.5; let m = null; try { m = (typeof o.humeur === 'function' ? o.humeur() : o.humeur) || air(typeof o.titre === 'function' ? o.titre() : o.titre); } catch (e) { /* le jeu n’est pas encore prêt */ } if (!m) return; m = [].concat(m); musique(m[0], { auto: true }); ambiance(m[1] || '', { auto: true }); if (m[2]) vie.sol = m[2]; reglePause(en, !visible || document.querySelector('#panel.show') ? 0.55 : 1); reveilAuto(); };
+  const propre = ecranPropre({ peut: peutPlein, bascule: pleinEcran }); preparePlein();
   let en = false, visible = false; const montre = () => o.montre?.() ?? true;
   function aide(v = !en) {
     if (v === en || (v && !montre())) return; en = v; tAir = 0; joueAir(0); P.classList.toggle('on', v); o.pause?.(v); if (!v) return; stopSay();
@@ -101,7 +103,7 @@ export function pointAide(o = {}) {
   addEventListener('keydown', (e) => { if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '') && document.activeElement.type !== 'range') return; if (e.code === 'KeyH' && !e.repeat) { aide(); e.stopImmediatePropagation(); } else if (en) { if (e.code === 'Escape' && !e.repeat) aide(false); if (!['Enter', 'NumpadEnter', 'Space', 'Tab'].includes(e.code)) e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   return { aide, get enPause() { return en; }, get vu() { return visible; }, pause(dt) {
     joueAir(dt);
-    const v = montre(); if (v !== visible) { visible = v; bt.classList.toggle('on', v); }
+    const v = montre(); if (v !== visible) { visible = v; bt.classList.toggle('on', v); } { const b = document.body.classList; propre.montre(v || (b.contains('jeu') && !b.contains('ecran'))); }
     if (!en) { if (v && players.some((p) => p.usingPad && p.pressed.help)) aide(true); return en; }
     pollInput(dt); if (players.some((p) => p.usingPad && (p.pressed.confirm || p.pressed.back || p.pressed.help))) { aide(false); for (const p of players) p.pressed = {}; } return true;
   } };
@@ -110,16 +112,17 @@ export function pointAide(o = {}) {
 // ---------- plein écran : au premier geste, puis il reste, même quand on change de jeu ----------
 // c’est la page d’entrée (index.html), autour du jeu, qui passe en plein écran : elle ne change jamais
 const DOC = (() => { try { if (parent !== self && parent.document.getElementById('cadre')) return parent.document; } catch (e) { /* rien */ } return document; })();
-const racine = DOC.documentElement, peutPlein = !!racine.requestFullscreen, veut = (v) => { try { if (v === undefined) return localStorage.getItem('plein') !== '0'; localStorage.setItem('plein', v ? '1' : '0'); } catch (e) { /* rien */ } return true; };
+// au doigt : plein écran à chaque ouverture ; seul le bouton ⛶ en sort, et jusqu’à la prochaine ouverture seulement
+const racine = DOC.documentElement, peutPlein = !!racine.requestFullscreen, veut = (v) => { if (IS_TOUCH) { try { if (v === undefined) return sessionStorage.getItem('sansPlein') !== '1'; sessionStorage.setItem('sansPlein', v ? '0' : '1'); } catch (e) { /* rien */ } return true; } try { if (v === undefined) return localStorage.getItem('plein') !== '0'; localStorage.setItem('plein', v ? '1' : '0'); } catch (e) { /* rien */ } return true; };
 const demande = () => { try { racine.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (e) { /* rien */ } };
 export function pleinEcran() { if (!peutPlein) return; if (DOC.fullscreenElement) { veut(false); DOC.exitFullscreen(); } else { veut(true); demande(); } }
 let ferme = false, prepare = false;
 export function preparePlein() { // une seule fois par page
   if (prepare || !peutPlein) return; prepare = true; addEventListener('pagehide', () => { ferme = true; }); addEventListener('pageshow', () => { ferme = false; });
-  const geste = (e) => { if (e.type === 'keydown' && (e.repeat || ['Escape', 'KeyF', 'Tab'].includes(e.code))) return; if (veut() && !DOC.fullscreenElement && !essaye) { essaye = true; demande(); } }; let essaye = false;
+  const geste = (e) => { if (e.type === 'keydown' && (e.repeat || ['Escape', 'KeyF', 'Tab'].includes(e.code))) return; if (IS_TOUCH) { if (e.target.closest?.('#rpPlein')) return; essaye = false; } if (veut() && !DOC.fullscreenElement && !essaye) { essaye = true; demande(); } }; let essaye = false;
   for (const n of ['pointerup', 'keydown']) addEventListener(n, geste, true);
   // sortir avec Échap : le joueur ne veut plus du plein écran ; changer de page ne compte pas
-  const change = () => { if (ferme) return; document.body.classList.toggle('enplein', !!DOC.fullscreenElement); if (!DOC.fullscreenElement) setTimeout(() => { if (!ferme && !document.hidden && !DOC.fullscreenElement) veut(false); }, 500); };
+  const change = () => { if (ferme) return; document.body.classList.toggle('enplein', !!DOC.fullscreenElement); if (!DOC.fullscreenElement && !IS_TOUCH) setTimeout(() => { if (!ferme && !document.hidden && !DOC.fullscreenElement) veut(false); }, 500); };
   document.body.classList.toggle('enplein', !!DOC.fullscreenElement); DOC.addEventListener('fullscreenchange', change); addEventListener('pagehide', () => DOC.removeEventListener('fullscreenchange', change));
 }
 
@@ -159,7 +162,7 @@ export function repere({ THREE, scene, camera, k = 1, sol = () => 0, libre = nul
   const body = document.body; body.classList.toggle('rpt', IS_TOUCH); preparePlein();
   const bou = el('<button id="rpBou" class="rp" title="Ouvrir le GPS (G)"><i><svg viewBox="0 0 32 32"><path d="M16 2 28 28 16 21.5 4 28Z" fill="#14243d"/></svg></i><span></span><em></em></button>'), act = el('<button id="rpAct" class="rp"></button>'), bar = el('<div id="rpBar" class="rp"></div>'), coin = el('<div id="rpCoin" class="rp"><button id="rpT" title="Afficher ou cacher les touches" aria-label="Touches">⌨</button><button id="rpF" title="Plein écran (F)" aria-label="Plein écran">⛶<u>F</u></button></div>');
   body.append(bou, act, bar, coin); const fl = bou.querySelector('svg'), nom = bou.querySelector('span'), met = bou.querySelector('em');
-  const suivre = [['<b style="display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ffd23f"><svg viewBox="0 0 32 32" width="24"><path d="M16 2 28 28 16 21.5 4 28Z" fill="#14243d"/></svg></b>', 'la boussole, en haut : si la flèche pointe vers le haut, c’est tout droit'], ['<b style="color:#e0a800;font-size:22px;letter-spacing:-6px">❯❯❯</b>', 'les flèches au sol mènent au but']];
+  const suivre = [['<b style="display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ffd23f"><svg viewBox="0 0 32 32" width="24"><path d="M16 2 28 28 16 21.5 4 28Z" fill="#14243d"/></svg></b>', `la boussole, en haut${IS_TOUCH ? ' (bouton ⋯)' : ''} : si la flèche pointe vers le haut, c’est tout droit`], ['<b style="color:#e0a800;font-size:22px;letter-spacing:-6px">❯❯❯</b>', 'les flèches au sol mènent au but']];
   const A = pointAide({ get touches() { return IS_TOUCH ? touches.filter((i) => i !== 'aide' && i !== 'plein') : touches; }, get perso() { return perso; }, but: () => (but ? `${but.ic || ''} ${but.nom}` : ''), ...aide, lignes: typeof aide.lignes === 'function' ? aide.lignes : [...(aide.lignes || []), ...suivre] });
   const lache = (b) => b.blur(), clic = (b, f) => { b.addEventListener('pointerdown', (e) => e.stopPropagation()); b.addEventListener('click', (e) => { e.stopPropagation(); lache(b); f(); }); };
   // ---------- flèches au sol, le long du chemin, et balise sur le but ----------
@@ -203,11 +206,12 @@ export function repere({ THREE, scene, camera, k = 1, sol = () => 0, libre = nul
   const range = (dt) => { if (plie || epingle || !barre) return; tB += dt; if (tU >= 0) tU += dt; if (vues.has(signe) ? tB > 6 : (tB > 9 && tU > 4) || tB > 45) { plie = true; bT.classList.remove('on'); vues.add(signe); try { localStorage.setItem('keybar_vues', JSON.stringify([...vues].slice(-40))); } catch (e) { /* rien */ } } };
   const montreBarre = (v) => { barre = v; plie = false; epingle = v; bT.classList.toggle('on', v); try { localStorage.setItem('keybar_off', v ? '0' : '1'); } catch (e) { /* rien */ } };
   addEventListener('keydown', (e) => { if (tU < 0 && joue && !['KeyH', 'KeyF', 'KeyG', 'Tab', 'Escape', 'F11'].includes(e.code)) tU = 0; }); addEventListener('pointerdown', () => { if (tU < 0 && joue) tU = 0; });
-  clic(coin.querySelector('#rpT'), () => montreBarre(!montree())); clic(coin.querySelector('#rpF'), pleinEcran); clic(bou, () => { if (gps || surGps) carte(true); else dit = 4; }); clic(act, () => quoi?.fait?.()); if (!peutPlein) coin.querySelector('#rpF').remove(); bT.classList.toggle('on', barre);
+  clic(coin.querySelector('#rpT'), () => montreBarre(!montree())); clic(coin.querySelector('#rpF'), pleinEcran); clic(bou, () => { if (gps || surGps) carte(true); else dit = 4; }); if (IS_TOUCH) act.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); quoi?.fait?.(); }); else clic(act, () => quoi?.fait?.()); // au doigt : tout de suite, car il n’y a pas de « click » quand l’autre pouce est posé
+  if (!peutPlein) coin.querySelector('#rpF').remove(); bT.classList.toggle('on', barre);
   // la boussole prend la place libre entre les boutons du haut, sans jamais les toucher
   let tC = 0; const cale = () => {
     if (IS_TOUCH && body.classList.contains('rpp')) { bou.style.cssText = ''; return; } const W = innerWidth, bas = 74; let g = 8, d = W - 8;
-    for (const e of document.querySelectorAll('#hud>*,#coin>*,#mnuBtn,#rpAide,#score')) { if (e.classList.contains('spacer')) continue; const r = e.getBoundingClientRect(); if (!r.width || !r.height || r.top > bas || r.bottom < 0) continue; if ((r.left + r.right) / 2 < W / 2) g = Math.max(g, r.right + 10); else d = Math.min(d, r.left - 10); }
+    for (const e of document.querySelectorAll('#hud>*,#coin>*,#mnuBtn,#rpAide,#rpPlus,#rpPlein,#score')) { if (e.classList.contains('spacer')) continue; const r = e.getBoundingClientRect(); if (!r.width || !r.height || r.top > bas || r.bottom < 0) continue; if ((r.left + r.right) / 2 < W / 2) g = Math.max(g, r.right + 10); else d = Math.min(d, r.left - 10); }
     const l = Math.min(d - g, W < 1200 ? 400 : 460), m = l >= 210, w = m ? Math.min(l, bou.offsetWidth || l) : 0, x = m ? Math.max(g + w / 2, Math.min(d - w / 2, W / 2)) : W / 2; const st = [Math.round(x) + 'px', m ? Math.floor(l) + 'px' : '', m ? '' : bas + 'px'];
     if (bou.style.left !== st[0]) bou.style.left = st[0]; if (bou.style.maxWidth !== st[1]) bou.style.maxWidth = st[1]; if (bou.style.top !== st[2]) bou.style.top = st[2];
   }; addEventListener('resize', () => { tC = 0; });

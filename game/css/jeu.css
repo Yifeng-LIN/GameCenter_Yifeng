@@ -174,6 +174,7 @@ body.mouseui .tb{cursor:pointer}body.mouseui #tjoy{cursor:grab}
 .tb.big{grid-area:a;width:84px;height:84px;font-size:36px;background:#ffd23f}
 #tJump{grid-area:j}#tBook{grid-area:bo}#tBack{grid-area:bk}
 .tb.sm{width:48px;height:48px;font-size:20px}
+body.touch #tbtns{right:calc(max(20px,env(safe-area-inset-right)) + 82px)}@media (orientation:portrait){body.touch #tbtns{grid-template-areas:"bk bo" "j j" "a a"}}
 .tb.down{transform:scale(.9);filter:brightness(.9)}
 body.touch .phint,body.touch .exh,body.touch #btnPad,body.touch .keys,body.touch #menuPad{display:none!important}
 body.touch #toast{bottom:auto;top:84px}

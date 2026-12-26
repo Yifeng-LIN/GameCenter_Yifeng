@@ -6,7 +6,7 @@ import { trottinette, avion, lanternes } from './modeles.js';
 import { lampions, raviolis, dragons, danse, duree } from './jeux.js';
 import { Particules, Etoiles, posture, mix, doux, ecart, clamp, confetti, reveilleSon, son } from '../vacances/effets.js';
 import { pollInput, players, initKeyLabels } from '../js/input.js';
-import { touchState, IS_TOUCH } from '../js/touch.js';
+import { touchState, IS_TOUCH, deuxPouces } from '../js/touch.js';
 import { sfx, settings, saveSettings, unlockAudio } from '../js/audio.js';
 import { makeNPC } from '../js/npc.js';
 import { repere, pleinEcran, photoCiel } from '../js/repere.js';
@@ -127,10 +127,8 @@ cv.addEventListener('wheel', (e) => { e.preventDefault(); cam.zoom = clamp(cam.z
 const ray = new THREE.Raycaster(); function vise(x, y) { ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera); const o = ray.ray.origin, d = ray.ray.direction; if (d.y > -0.02) return; const s = Math.min(90, -o.y / d.y), X = o.x + d.x * s, Z = o.z + d.z * s; cible = { x: X, z: Z, t: 0 }; J.P.boum(X, 0.3, Z, 8, { vie: 0.5, taille: 0.35, croit: 0, g: 5, c: [1, 0.85, 0.2], a: 1 }, 3); }
 $('bPlein').onclick = () => { $('bPlein').blur(); pleinEcran(); }; $('bMenu').onclick = () => { if (etat === 'marche' || etat === 'jeu') { sfx.click(); menu(); } }; if (!document.documentElement.requestFullscreen) $('bPlein').style.display = 'none';
 for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { unlockAudio(); reveilleSon(); }, { passive: true });
-{ // la manette tactile apparaît sous le pouce
-  const j = $('joy'), b = $('bouton'); let id = null, cx, cy; const bouge = (x, y) => { let dx = (x - cx) / 46, dy = (y - cy) / 46; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } b.style.transform = `translate(${dx * 42}px,${dy * 42}px)`; const m = Math.hypot(dx, dy) < 0.14; touchState.x = m ? 0 : dx; touchState.y = m ? 0 : dy; };
-  j.addEventListener('pointerdown', (e) => { e.preventDefault(); id = e.pointerId; j.setPointerCapture(id); const r = j.getBoundingClientRect(); cx = clamp(e.clientX, r.left + 62, r.right - 60); cy = clamp(e.clientY, r.top + 60, r.bottom - 66); j.style.setProperty('--jx', cx - r.left - 58 + 'px'); j.style.setProperty('--jy', cy - r.top - 58 + 'px'); bouge(e.clientX, e.clientY); }); j.addEventListener('pointermove', (e) => { if (e.pointerId === id) bouge(e.clientX, e.clientY); });
-  const f = (e) => { if (e.pointerId !== id) return; id = null; touchState.x = touchState.y = 0; b.style.transform = ''; j.style.removeProperty('--jx'); j.style.removeProperty('--jy'); }; j.addEventListener('pointerup', f); j.addEventListener('pointercancel', f);
+{ // les deux pouces : à gauche tourner, à droite avancer et reculer
+  if (IS_TOUCH) deuxPouces($('joy'), { boutons: [$('tA'), $('tB')] });
   $('tA').addEventListener('pointerdown', (e) => { e.preventDefault(); touchState.pressed[pres || jeu === 'dragons' ? 'confirm' : 'jump'] = true; }); $('tB').addEventListener('pointerdown', (e) => { e.preventDefault(); if (etat === 'marche') J.trott(!trott); });
   document.addEventListener('touchmove', (e) => { if (!e.target.closest?.('.c,.scroll,.li')) e.preventDefault(); }, { passive: false }); document.addEventListener('gesturestart', (e) => e.preventDefault());
 }
