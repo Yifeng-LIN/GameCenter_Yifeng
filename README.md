@@ -9,9 +9,9 @@
 
 ## 🐈 Les Chats de Brumeval（`game/brumeval/`）
 
-原创的野猫冒险游戏：两只猫 Mirabelle 和 Réglisse 在一座雾谷里点亮六盏灯。世界观、角色、地点和模型都是为这个游戏新做的。
+原创的野猫冒险游戏：两只猫 Mirabelle 和 Caramel 在一座雾谷里点亮六盏灯，也可以随意走：抓老鼠、打黑猫、救朋友、养大自己的家。世界观、角色、地点和模型都是为这个游戏新做的。
 
-- `monde.js` 地形和景物（巨树营地、水下村庄、温泉、风之拱门、风车），`chat.js` 猫、喷气滑板和风筝的模型，`corps.js` 动作，`missions.js` 六个任务，`main.js` 循环、菜单、GPS、存档（`brumeval.save`）。
+- `monde.js` 地形和景物（巨树营地、水下村庄、温泉、风之拱门、风车），`chat.js` 猫、喷气滑板和风筝的模型，`corps.js` 动作，`missions.js` 六个任务，`vallee.js` 自由玩法（老鼠、黑猫巢穴、跟随的朋友、家、提示箭头），`main.js` 循环、菜单、GPS、存档（`brumeval.save`）。
 - 从 19 号的 1 号站台坐大风筝进入（`jeu95/planeur.js`）。
 
 ## 🐤 小鸭未来城 · La Cité des Canetons（`game/`）
