@@ -11,7 +11,7 @@ import { cables } from './forme.js';
 import { LIEUX, SOMMETS, COULEUR, CSS_COULEUR, NOM_COULEUR } from './lieux.js';
 import { Particules, Etoiles, posture, mix, doux, clamp, confetti, reveilleSon, son, note as tinte } from '../vacances/effets.js';
 import { pollInput, players, initKeyLabels } from '../js/input.js';
-import { touchState, IS_TOUCH } from '../js/touch.js';
+import { touchState, IS_TOUCH, deuxPouces } from '../js/touch.js';
 import { sfx, settings, saveSettings, unlockAudio } from '../js/audio.js';
 import { repere, pleinEcran } from '../js/repere.js';
 
@@ -78,9 +78,8 @@ const leve = (e) => { doigts.delete(e.pointerId); if (drag && drag.id === e.poin
 cv.addEventListener('wheel', (e) => { e.preventDefault(); cam.zoom = clamp(cam.zoom * (1 + Math.sign(e.deltaY) * 0.1), 0.55, 2.4); }, { passive: false });
 $('bPlein').onclick = () => { $('bPlein').blur(); pleinEcran(); }; $('bMenu').onclick = () => { if (['libre', 'jeu', 'voyage'].includes(etat)) { sfx.click(); menu(); } }; if (!document.documentElement.requestFullscreen) $('bPlein').style.display = 'none';
 for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { unlockAudio(); reveilleSon(); }, { passive: true });
-{ const j = $('joy'), b = $('bouton'); let id = null, cx, cy; const bouge = (x, y) => { let dx = (x - cx) / 46, dy = (y - cy) / 46; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } b.style.transform = `translate(${dx * 42}px,${dy * 42}px)`; const m = Math.hypot(dx, dy) < 0.14; touchState.x = m ? 0 : dx; touchState.y = m ? 0 : dy; };
-  j.addEventListener('pointerdown', (e) => { e.preventDefault(); id = e.pointerId; j.setPointerCapture(id); const r = j.getBoundingClientRect(); cx = clamp(e.clientX, r.left + 62, r.right - 60); cy = clamp(e.clientY, r.top + 60, r.bottom - 66); j.style.setProperty('--jx', cx - r.left - 58 + 'px'); j.style.setProperty('--jy', cy - r.top - 58 + 'px'); bouge(e.clientX, e.clientY); }); j.addEventListener('pointermove', (e) => { if (e.pointerId === id) bouge(e.clientX, e.clientY); });
-  const f = (e) => { if (e.pointerId !== id) return; id = null; touchState.x = touchState.y = 0; b.style.transform = ''; j.style.removeProperty('--jx'); j.style.removeProperty('--jy'); }; j.addEventListener('pointerup', f); j.addEventListener('pointercancel', f);
+{ // les deux pouces : à gauche tourner, à droite avancer et reculer
+  if (IS_TOUCH) deuxPouces($('joy'), { boutons: [$('tA')] });
   $('tA').addEventListener('pointerdown', (e) => { e.preventDefault(); touchState.pressed[act ? 'confirm' : 'jump'] = true; }); document.addEventListener('touchmove', (e) => { if (!e.target.closest?.('.c,.scroll,.li')) e.preventDefault(); }, { passive: false }); document.addEventListener('gesturestart', (e) => e.preventDefault()); }
 const touches = new Set(); addEventListener('keydown', (e) => touches.add(e.code)); addEventListener('keyup', (e) => touches.delete(e.code)); addEventListener('blur', () => touches.clear());
 let sautAv = false; function commandes(dt) { pollInput(dt); const [p, q] = players, P = (n) => !!(p.pressed[n] || q.pressed[n]); I.x = p.x || q.x; I.y = p.y || q.y; const esp = touches.has('Space'); I.saute = P('jump') || (esp && !sautAv); sautAv = esp; I.ok = P('confirm') && !esp; const M = P('back') || p.pressed.start || p.pressed.book, rot = p.rot || q.rot; if (rot) { cam.dec -= rot * dt * 2.1; main = 2.5; } if (p.zoom) cam.zoom = clamp(cam.zoom * (1 + p.zoom * dt), 0.55, 2.4);

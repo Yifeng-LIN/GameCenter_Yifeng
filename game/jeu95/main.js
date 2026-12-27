@@ -5,7 +5,7 @@ import { Particules, Etoiles, posture, mix, doux, ecart, clamp, confetti, reveil
 import { flotte, course, skate, anneau, conv } from './jeux.js';
 import { depart, conduis, remets, choc2, poseKart, assieds, posePatin } from './conduite.js';
 import { pollInput, players, keyLabel, initKeyLabels } from '../js/input.js';
-import { touchState, IS_TOUCH } from '../js/touch.js';
+import { touchState, IS_TOUCH, deuxPouces } from '../js/touch.js';
 import { sfx, settings, saveSettings, unlockAudio } from '../js/audio.js';
 import { makeNPC } from '../js/npc.js';
 import { place } from '../js/gfx/flora.js';
@@ -44,7 +44,7 @@ let pas = 0.016;
 
 // ---------- affichage ----------
 let msgT = 0, fin = false; const J = {
-  G, W, camera: cam, P: new Particules(scene), E: new Etoiles(scene, 120), cible: new V3(0, -99, 0), get tactile() { return IS_TOUCH || souris.mode; }, temps: 0, chrono: false, score: 0, tour: '', place: 0, vus: [], moi: null,
+  G, W, camera: cam, P: new Particules(scene), E: new Etoiles(scene, 120), cible: new V3(0, -99, 0), get tactile() { return IS_TOUCH || souris.mode; }, get souris() { return souris.mode && !IS_TOUCH; }, temps: 0, chrono: false, score: 0, tour: '', place: 0, vus: [], moi: null,
   msg(t, s = 1.6) { $('msg').textContent = t; $('msg').classList.add('on'); msgT = s; },
   gros(t) { const e = $('gros'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); },
   gagne(p) { this.score++; sfx.good(); this.P.boum(p.x, p.y, p.z, 10, { vie: 0.6, taille: 0.4, croit: 0, g: 4, c: [1, 0.8, 0.15], a: 1 }, 6); if (IS_TOUCH && this.score % 5 === 0) this.msg(`⭐ ${this.score}`, 0.8); },
@@ -168,11 +168,9 @@ cv.addEventListener('wheel', (e) => { e.preventDefault(); cam.zoom = clamp(cam.z
 addEventListener('keydown', (e) => { souris.mode = false; if (e.code === 'KeyC' && !e.repeat) change(); if (e.code === 'KeyV' && !e.repeat) cam.dy = cam.dp = 0; if (e.code === 'KeyM' && !e.repeat) (jeu ? grandit : RP.carte)(); });
 $('bPlein').onclick = () => { $('bPlein').blur(); pleinEcran(); }; $('plan').onclick = () => grandit(); $('bRoue').onclick = () => { $('bRoue').blur(); change(); }; $('bMenu').onclick = () => { sfx.click(); menu(); }; if (!document.documentElement.requestFullscreen) $('bPlein').style.display = 'none';
 for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { unlockAudio(); reveilleSon(); }, { passive: true });
-{ // joystick : il apparaît sous le pouce
-  const j = $('joy'), b = $('bouton'); let id = null, cx, cy; const bouge = (x, y) => { let dx = (x - cx) / 46, dy = (y - cy) / 46; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } b.style.transform = `translate(${dx * 42}px,${dy * 42}px)`; const m = Math.hypot(dx, dy) < 0.14; touchState.x = m ? 0 : dx; touchState.y = m ? 0 : dy; };
-  j.addEventListener('pointerdown', (e) => { e.preventDefault(); id = e.pointerId; j.setPointerCapture(id); const r = j.getBoundingClientRect(); cx = clamp(e.clientX, r.left + 62, r.right - 60); cy = clamp(e.clientY, r.top + 60, r.bottom - 66); j.style.setProperty('--jx', cx - r.left - 58 + 'px'); j.style.setProperty('--jy', cy - r.top - 58 + 'px'); bouge(e.clientX, e.clientY); }); j.addEventListener('pointermove', (e) => { if (e.pointerId === id) bouge(e.clientX, e.clientY); });
-  const fin2 = (e) => { if (e.pointerId !== id) return; id = null; touchState.x = touchState.y = 0; b.style.transform = ''; j.style.removeProperty('--jx'); j.style.removeProperty('--jy'); }; j.addEventListener('pointerup', fin2); j.addEventListener('pointercancel', fin2);
-  const a = $('tA'); a.addEventListener('pointerdown', (e) => { e.preventDefault(); a.setPointerCapture(e.pointerId); touchState.pressed.confirm = true; tenuT = true; }); for (const n of ['pointerup', 'pointercancel']) a.addEventListener(n, () => { tenuT = false; });
+{ // les deux pouces : à gauche tourner, à droite avancer et reculer
+  if (IS_TOUCH) deuxPouces($('joy'), { boutons: [$('tA')] });
+  const a = $('tA'); a.addEventListener('pointerdown', (e) => { e.preventDefault(); try { a.setPointerCapture(e.pointerId); } catch (x) { /* toucher sur l’image */ } touchState.pressed.confirm = true; tenuT = true; }); for (const n of ['pointerup', 'pointercancel']) a.addEventListener(n, () => { tenuT = false; });
   document.addEventListener('touchmove', (e) => { if (!e.target.closest?.('.c')) e.preventDefault(); }, { passive: false }); document.addEventListener('gesturestart', (e) => e.preventDefault());
 } var tenuT;
 const touches = new Set(); addEventListener('keydown', (e) => touches.add(e.code)); addEventListener('keyup', (e) => touches.delete(e.code)); addEventListener('blur', () => { touches.clear(); souris.bas = false; });
@@ -197,7 +195,7 @@ let robot = null; // pilote automatique des tests
 function fetes() { try { FO.arrete(); } catch (e) { /* pas encore prêtes */ } }
 function marche(dt) {
   if (FO.actif) { FO.maj(dt, t, I); return; }
-  const gaz = clamp(-I.y, -1, 1), tact = IS_TOUCH && Math.hypot(I.x, I.y) > 0.2, g = tact ? (I.y > 0.55 ? -1 : Math.max(gaz, 0.75)) : gaz, kart = genre === 'kart';
+  const gaz = clamp(-I.y, -1, 1), g = gaz, kart = genre === 'kart';
   if (!kart && (I.saute || I.a && !pres)) { if (!moi.air) { moi.air = true; moi.vol = 0; moi.vy = Math.max(0, moi.vy) + 7.4; sfx.jump(); } else if (!(moi.tour > 0)) moi.tour = 1; }
   F.choc(moi, conduis(W, moi, { main: true, gaz: g, x: I.x, der: I.tenu && kart }, dt)); moi.pousse = mix(moi.pousse ?? 0, g > 0.1 ? 1 : 0, doux(6, dt)); if (I.remet) { remets(W, moi); cam.saute = true; J.P.boum(moi.x, moi.y + 0.6, moi.z, 14, confetti, 3); }
   // Citron roule à côté ; s’il est trop loin, il réapparaît derrière

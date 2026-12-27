@@ -93,7 +93,7 @@ export function auto(J) {
     maj(dt, t, I) {
       T += dt; const a = e.yaw;
       if (phase === 'feu') { const n = Math.floor(T / 0.8); if (n !== this.n) { this.n = n; if (n < 3) { J.gros(3 - n); sfx.move(); } } if (T > 2.4) { phase = 'course'; J.gros('Partez !'); sfx.good(); J.chrono = true; B.quack(); } }
-      const course = phase === 'course', gaz = !course ? (phase === 'fini' ? -0.6 : 0) : J.tactile ? (I.y > 0.6 ? -1 : 1) : clamp(-I.y, -1, 1), x = course ? I.x : 0, hors = avance(e) > 8.2, der = I.tenu && course && e.v > 10 && !e.air;
+      const course = phase === 'course', gaz = !course ? (phase === 'fini' ? -0.6 : 0) : J.souris ? (I.y > 0.6 ? -1 : 1) : clamp(-I.y, -1, 1), x = course ? I.x : 0, hors = avance(e) > 8.2, der = I.tenu && course && e.v > 10 && !e.air;
       // moteur, freins, herbe qui ralentit
       if (vit > 0) vit -= dt; const max = (hors ? 15 : 28) + (vit > 0 ? 7 : 0);
       if (!e.air) { if (gaz > 0) e.v += (e.v < max ? (K.neige ? 13 : 15) * gaz * (1 - e.v / (max + 6)) + 3 : -14) * dt; else if (gaz < 0) e.v += (e.v > 0 ? -26 : -9) * dt; else e.v -= e.v * 0.7 * dt; if (e.v > max) e.v = mix(e.v, max, doux(1.6, dt)); e.v = Math.max(e.v, -8); if (phase === 'fini') e.v = Math.max(0, e.v); }
@@ -109,7 +109,7 @@ export function auto(J) {
       const s = Math.sin(e.yaw), k = Math.cos(e.yaw); tr.forEach((f, i) => { const o = i ? 1.72 : -1.72; f.ajoute(e.x - s * 2.1 + k * o, e.y + 0.06, e.z - k * 2.1 - s * o, k, -s, e.air || !(der || Math.abs(e.dir) > 0.75 || gaz < 0)); f.maj(0); });
       if (J.niv) lampe(v.set(e.x + s * 1.6, e.y + 2.1, e.z + k * 1.6), w.set(s, -0.13 - Math.sin(e.pi), k), 64, 0xffe6b8, J.niv === 2 ? 8 : 2.5, 0.72);
       fumee += dt * (e.air ? 0 : (der ? 42 : 13) * clamp(e.v / 16, 0, 1.3)); while (fumee > 1) { fumee--; const o = Math.random() < 0.5 ? 1.6 : -1.6; J.P.jette(e.x - s * 2.6 + k * o, e.y + 0.4, e.z - k * 2.6 - s * o, (Math.random() - 0.5) * 2, 1 + Math.random(), (Math.random() - 0.5) * 2, POUSSE()); }
-      if (course && Math.abs(e.v) < 2 && (J.tactile || I.y < -0.3)) coince += dt; else coince = 0; if (coince > 1.8 || (e.d > 45 && !e.air) || I.remet) { coince = 0; const p = K.CS[e.k], n = K.CS[(e.k + 2) % NC]; e.x = p.x; e.z = p.z; e.yaw = e.cap = Math.atan2(n.x - p.x, n.z - p.z); e.y = W.y(p.x, p.z); e.v = 6; e.air = false; e.vy = 0; J.camera.saute = true; }
+      if (course && Math.abs(e.v) < 2 && (J.souris || I.y < -0.3)) coince += dt; else coince = 0; if (coince > 1.8 || (e.d > 45 && !e.air) || I.remet) { coince = 0; const p = K.CS[e.k], n = K.CS[(e.k + 2) % NC]; e.x = p.x; e.z = p.z; e.yaw = e.cap = Math.atan2(n.x - p.x, n.z - p.z); e.y = W.y(p.x, p.z); e.v = 6; e.air = false; e.vy = 0; J.camera.saute = true; }
       J.camera.suit(v.set(e.x, e.y + 0.4, e.z), mix(e.yaw, e.cap, 0.6), { dist: 12.5 + e.v * 0.09, haut: 5.4, regard: 2.4, avant: 5, fov: 50 + clamp(e.v, 0, 40) * 0.42, vite: 5 }); son(clamp(e.v / 40, 0, 0.6), 1, clamp(Math.abs(e.v) / 32 + (gaz > 0 ? 0.12 : 0), 0, 1));
       J.E.maj(dt, [v.set(e.x, e.y + 1.6, e.z)], 3.6, (p) => J.gagne(p));
       const tr2 = Math.floor(e.fait / NC) + 1; if (course && tr2 > tours) { tours = tr2; if (tours <= TOURS) { J.gros(tours === TOURS ? 'Dernier tour !' : 'Tour ' + tours); sfx.open(); J.E.L.forEach((p) => { if (p.pris) { p.pris = false; p.k = 0; } }); J.E.total = J.E.L.length * TOURS; } }
@@ -147,7 +147,7 @@ export function bateau(J) {
     arrete() { bancT = 9; banc.visible = false; actif = false; X.gr.visible = false; houle = 1; corde.visible = false; sil.forEach((q) => q.efface()); P.forEach((p) => { p.vu = false; }); }, fin: { x: 0, z: 128, yaw: Math.PI },
     maj(dt, t, I) {
       T += dt; if (phase === 'feu') { const n = Math.floor(T / 0.8); if (n !== this.n) { this.n = n; if (n < 3) { J.gros(3 - n); sfx.move(); } } if (T > 2.4) { phase = 'course'; J.gros('Partez !'); sfx.good(); J.chrono = true; C.quack(); } }
-      const course = phase === 'course', gaz = !course ? 0 : J.tactile ? (I.y > 0.6 ? -1 : 1) : clamp(-I.y, -1, 1); recharge = Math.max(0, recharge - dt); turbo = Math.max(0, turbo - dt); if (I.a && course && !recharge) { turbo = 1.8; recharge = 4.5; sfx.jump(); J.msg('Turbo !', 0.8); }
+      const course = phase === 'course', gaz = !course ? 0 : J.souris ? (I.y > 0.6 ? -1 : 1) : clamp(-I.y, -1, 1); recharge = Math.max(0, recharge - dt); turbo = Math.max(0, turbo - dt); if (I.a && course && !recharge) { turbo = 1.8; recharge = 4.5; sfx.jump(); J.msg('Turbo !', 0.8); }
       const max = turbo > 0 ? 33 : 23; if (gaz > 0) e.v += (e.v < max ? (turbo > 0 ? 24 : 12) * gaz * (1 - e.v / (max + 5)) + 1.5 : 0) * dt; else if (gaz < 0) e.v += (e.v > 0 ? -16 : -6) * dt; e.v -= e.v * (gaz > 0 ? 0.02 : 0.55) * dt; if (e.v > max) e.v = mix(e.v, max, doux(1.2, dt)); e.v = Math.max(-5, e.v);
       e.dir = mix(e.dir, course ? I.x : 0, doux(5, dt)); e.yaw -= e.dir * 1.55 * clamp(Math.abs(e.v) / 9, 0.15, 1) * Math.sign(e.v || 1) * dt; e.cap += ecart(e.yaw - e.cap) * doux(3, dt);
       let nx = e.x + Math.sin(e.cap) * e.v * dt, nz = e.z + Math.cos(e.cap) * e.v * dt; const fond = (x, z) => W.land.at(x, z) > -1.3 || Math.abs(x) < 6 && z < 145; // plage, île, ponton

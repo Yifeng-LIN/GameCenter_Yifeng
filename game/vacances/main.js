@@ -10,7 +10,7 @@ import { train, tampon, roue } from './fete.js';
 import { luge, parapente, boules } from './neige.js';
 import { VILLAGE } from './monde.js';
 import { pollInput, players, keyLabel, initKeyLabels } from '../js/input.js';
-import { touchState, IS_TOUCH } from '../js/touch.js';
+import { touchState, IS_TOUCH, deuxPouces } from '../js/touch.js';
 import { sfx, settings, saveSettings, unlockAudio } from '../js/audio.js';
 import { makeNPC } from '../js/npc.js';
 import { repere, pleinEcran, photoCiel, touche } from '../js/repere.js';
@@ -43,7 +43,7 @@ let pas = 0.016;
 
 // ---------- affichage ----------
 let msgT = 0, fin = false; const J = {
-  G, W, camera: cam, P: new Particules(scene), E: new Etoiles(scene, 90), cible: new V3(0, -99, 0), get tactile() { return IS_TOUCH || souris.mode; }, temps: 0, chrono: false, score: 0, niv: 0, jauge: 0, tour: '', place: 0,
+  G, W, camera: cam, P: new Particules(scene), E: new Etoiles(scene, 90), cible: new V3(0, -99, 0), get tactile() { return IS_TOUCH || souris.mode; }, get souris() { return souris.mode && !IS_TOUCH; }, temps: 0, chrono: false, score: 0, niv: 0, jauge: 0, tour: '', place: 0,
   msg(t, s = 1.6) { $('msg').textContent = t; $('msg').classList.add('on'); msgT = s; },
   gros(t) { const e = $('gros'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); },
   gagne(p) { this.score++; this.suite = t - this.vu < 2.8 ? this.suite + 1 : 1; this.vu = t; air(this.suite); if (this.suite % 10 === 0) { this.bonus(2); this.msg(`${this.suite} étoiles d’affilée ! +2 ⭐`, 1.4); } this.P.boum(p.x, p.y, p.z, 10, { vie: 0.6, taille: 0.4, croit: 0, g: 4, c: [1, 0.8, 0.15], a: 1 }, 6); if (IS_TOUCH && this.score % 5 === 0) this.msg(`⭐ ${this.score}`, 0.8); },
@@ -145,11 +145,9 @@ function vise(x, y) { ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1
 addEventListener('keydown', (e) => { souris.mode = false; if (e.code === 'KeyM' && !e.repeat) RP.carte(); });
 $('bPlein').onclick = () => { $('bPlein').blur(); pleinEcran(); }; $('bMenu').onclick = () => { sfx.click(); menu(); }; if (!document.documentElement.requestFullscreen) $('bPlein').style.display = 'none';
 for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { unlockAudio(); reveilleSon(); }, { passive: true });
-{ // joystick : il apparaît sous le pouce
-  const j = $('joy'), b = $('bouton'); let id = null, cx, cy; const bouge = (x, y) => { let dx = (x - cx) / 46, dy = (y - cy) / 46; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } b.style.transform = `translate(${dx * 42}px,${dy * 42}px)`; const m = Math.hypot(dx, dy) < 0.14; touchState.x = m ? 0 : dx; touchState.y = m ? 0 : dy; };
-  j.addEventListener('pointerdown', (e) => { e.preventDefault(); id = e.pointerId; j.setPointerCapture(id); const r = j.getBoundingClientRect(); cx = clamp(e.clientX, r.left + 62, r.right - 60); cy = clamp(e.clientY, r.top + 60, r.bottom - 66); j.style.setProperty('--jx', cx - r.left - 58 + 'px'); j.style.setProperty('--jy', cy - r.top - 58 + 'px'); bouge(e.clientX, e.clientY); }); j.addEventListener('pointermove', (e) => { if (e.pointerId === id) bouge(e.clientX, e.clientY); });
-  const fin2 = (e) => { if (e.pointerId !== id) return; id = null; touchState.x = touchState.y = 0; b.style.transform = ''; j.style.removeProperty('--jx'); j.style.removeProperty('--jy'); }; j.addEventListener('pointerup', fin2); j.addEventListener('pointercancel', fin2);
-  const a = $('tA'); a.addEventListener('pointerdown', (e) => { e.preventDefault(); a.setPointerCapture(e.pointerId); touchState.pressed.confirm = true; tenuT = true; }); for (const n of ['pointerup', 'pointercancel']) a.addEventListener(n, () => { tenuT = false; });
+{ // les deux pouces : à gauche tourner, à droite avancer et reculer
+  if (IS_TOUCH) deuxPouces($('joy'), { boutons: [$('tA')] });
+  const a = $('tA'); a.addEventListener('pointerdown', (e) => { e.preventDefault(); try { a.setPointerCapture(e.pointerId); } catch (x) { /* toucher sur l’image */ } touchState.pressed.confirm = true; tenuT = true; }); for (const n of ['pointerup', 'pointercancel']) a.addEventListener(n, () => { tenuT = false; });
   document.addEventListener('touchmove', (e) => { if (!e.target.closest?.('.c')) e.preventDefault(); }, { passive: false }); document.addEventListener('gesturestart', (e) => e.preventDefault());
 } var tenuT;
 const touches = new Set(); addEventListener('keydown', (e) => touches.add(e.code)); addEventListener('keyup', (e) => touches.delete(e.code)); addEventListener('blur', () => { touches.clear(); souris.bas = false; });
@@ -187,7 +185,7 @@ function marche(dt) {
 }
 const V = new V3();
 // ---------- flèches au sol, boussole, touches, GPS et pause : les mêmes que dans tous les autres jeux ----------
-const ES = { c: '<kbd>Espace</kbd>', m: '<kbd class="a">A</kbd>', d: '👆' }, GD = { c: `<kbd>←</kbd><kbd>→</kbd>`, m: '<kbd>stick gauche</kbd>', d: '🕹️' }, HB = { c: '<kbd>↑</kbd><kbd>↓</kbd>', m: '<kbd>stick gauche</kbd>', d: '🕹️' };
+const ES = { c: '<kbd>Espace</kbd>', m: '<kbd class="a">A</kbd>', d: '👆' }, GD = { c: `<kbd>←</kbd><kbd>→</kbd>`, m: '<kbd>stick gauche</kbd>', d: '<kbd>◀▶ à gauche</kbd>' }, HB = { c: '<kbd>↑</kbd><kbd>↓</kbd>', m: '<kbd>stick gauche</kbd>', d: '<kbd>▲▼ à droite</kbd>' };
 const suivant = () => LIEUX.find((l) => !sauve.med[l.id]) || LIEUX.find((l) => (sauve.niv[l.id] || []).filter(Boolean).length < 3);
 const marchable = (x, z) => { const h = W.marche(x, z); if (h < -0.85 || Math.abs(x) > 383 || z < -558 || z > 138 || Math.abs(W.marche(x + 1.5, z) - h) > 1.7 || Math.abs(W.marche(x, z + 1.5) - h) > 1.7) return false; return !W.pousse({ x, z }, 1); };
 const RP = repere({ THREE, scene, camera, k: 1, sol: W.marche, libre: marchable, pas: 2, metre: 0.5, touches: [], perso: { agir: { nom: 'commencer' }, sauter: { nom: 'sauter' }, gd: { ...GD, nom: 'tourner' }, hb: { ...HB, nom: 'avancer, freiner' }, action: { ...ES, nom: '' }, piste: { c: '<kbd>R</kbd>', m: '', d: '', nom: 'revenir sur la piste' } },

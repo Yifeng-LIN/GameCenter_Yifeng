@@ -5,7 +5,7 @@ import { monde } from './monde.js';
 import { marche, KE } from './marche.js';
 import { Duck, loadDuck } from '../js/duck.js';
 import { players, pollInput, padSnapshot, keyLabel, initKeyLabels } from '../js/input.js';
-import { IS_TOUCH } from '../js/touch.js';
+import { IS_TOUCH, deuxPouces } from '../js/touch.js';
 import { repere, pleinEcran, photoCiel } from '../js/repere.js';
 import { conduis } from '../js/derriere.js';
 import { settings, saveSettings, sfx, unlockAudio, say, stopSay } from '../js/audio.js';
@@ -48,8 +48,8 @@ V.addEventListener('pointermove', (e) => { const q = doigts.get(e.pointerId); if
 for (const n of ['pointerup', 'pointercancel']) V.addEventListener(n, (e) => { doigts.delete(e.pointerId); pince = 0; });
 V.addEventListener('wheel', (e) => { e.preventDefault(); K.dist = clamp(K.dist * (1 + Math.sign(e.deltaY) * 0.1), 1.6, 11); }, { passive: false }); V.addEventListener('contextmenu', (e) => e.preventDefault());
 
-// ---------- pouce et bouton ----------
-const T = { x: 0, y: 0, a: false }; { const j = $('joy'), b = $('bouton'); let id = null, cx = 0, cy = 0; const bouge = (e) => { let x = (e.clientX - cx) / 52, y = (e.clientY - cy) / 52; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } T.x = l < 0.15 ? 0 : x; T.y = l < 0.15 ? 0 : y; b.style.transform = `translate(${x * 40}px,${y * 40}px)`; }; j.addEventListener('pointerdown', (e) => { e.preventDefault(); id = e.pointerId; j.setPointerCapture(id); const r = j.getBoundingClientRect(); cx = clamp(e.clientX, 62, 9e9); cy = Math.min(e.clientY, r.bottom - 62); j.style.setProperty('--jx', cx - r.left - 58 + 'px'); j.style.setProperty('--jy', cy - r.top - 58 + 'px'); bouge(e); }); j.addEventListener('pointermove', (e) => { if (e.pointerId === id) bouge(e); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) j.addEventListener(n, (e) => { if (e.pointerId === id) { id = null; T.x = T.y = 0; b.style.transform = ''; } }); $('tA').addEventListener('pointerdown', (e) => { e.preventDefault(); T.a = true; }); }
+// ---------- pouces et bouton ----------
+const T = { x: 0, y: 0, a: false }; if (IS_TOUCH) deuxPouces($('joy'), { sortie: T, boutons: [$('tA')] }); { $('tA').addEventListener('pointerdown', (e) => { e.preventDefault(); T.a = true; }); }
 const touches = new Set(); addEventListener('keydown', (e) => { touches.add(e.code); if (!e.repeat && etat === 'jeu') { if (e.code === 'KeyV') K.yaw = B.facing; } }); addEventListener('keyup', (e) => touches.delete(e.code)); addEventListener('blur', () => touches.clear());
 
 // ---------- étoiles, portes ----------
@@ -105,7 +105,7 @@ function but() { // la porte d’abord ; ensuite, l’étoile la plus proche. D�
 
 // ---------- menus ----------
 let etat = 'titre'; const FAIS = {
-  jouer() { ferme(); if (!sv.vu) { sv.vu = 1; msg(IS_TOUCH ? 'Pouce gauche : marcher. Glisse à droite : regarder.' : `Suis l’allée jusqu’à la porte éclairée.`, 5); } score(5); }, reprend() { ferme(); }, gps() { ferme(); setTimeout(() => RP.carte(true), 60); }, plein() { pleinEcran(); ferme(); },
+  jouer() { ferme(); if (!sv.vu) { sv.vu = 1; msg(IS_TOUCH ? 'Pouce droit : avancer. Pouce gauche : tourner.' : `Suis l’allée jusqu’à la porte éclairée.`, 5); } score(5); }, reprend() { ferme(); }, gps() { ferme(); setTimeout(() => RP.carte(true), 60); }, plein() { pleinEcran(); ferme(); },
   debut() { const d = pt(M.lieux.depart); pose(d.x, d.z, 0, 2.45); garde(); FAIS.jouer(); }, encore() { sv.et = []; ETO.forEach((e) => { e.m.visible = true; }); FAIS.debut(); },
   son() { settings.sound = !settings.sound; saveSettings(); menu(); }, accueil() { va('../'); }, menu, entre() { va(choix.url); },
   non() { stopSay(); ferme(); }, qui, moi(i) { const c = classeDe(+i); if (c) dedans(+i, c); else classe(+i); }, classe(i) { classe(+i); }, change() { classe(null); }, fixe(v) { const [i, c] = v.split('|'); sv.cl ||= {}; sv.cl[i] = CLASSES[c][0]; garde(); dedans(+i, CLASSES[c][0]); },

@@ -103,8 +103,9 @@ export function pollInput(dt) {
         else { st.repeatTimer[n] -= dt; if (st.repeatTimer[n] <= 0) { pressed[n] = true; st.repeatTimer[n] = 0.09; } }
       } else st.repeatTimer[n] = undefined;
     }
-    const len = Math.hypot(x, y);
-    if (len > 1) { x /= len; y /= len; }
+    // deux pouces : tourner à fond ne ralentit pas la marche
+    const len = Math.hypot(x, y), pouces = p === 0 && touchState.duo && (touchState.x || touchState.y);
+    if (len > 1 && !pouces) { x /= len; y /= len; }
     st.x = x; st.y = y; st.held = held; st.pressed = pressed; st.rot = rot; st.zoom = zoom;
   }
   pressedKeys.clear();

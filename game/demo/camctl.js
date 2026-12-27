@@ -100,7 +100,7 @@ body.touch #camBtns{bottom:200px}
 export const isTouch = () => document.body.classList.contains('touch') || matchMedia('(pointer: coarse)').matches;
 
 // ── Écran propre sur téléphone et tablette ──
-// Pendant le jeu on ne voit que l’image, le rond pour marcher et un petit ☰.
+// Pendant le jeu on ne voit que l’image, les deux pouces pour marcher et un petit ☰.
 // Le bouton 💬 n’apparaît qu’à côté de quelqu’un ; tout le reste s’ouvre en touchant ☰.
 const CLEAN_CSS = `
 body.clean #turnPhone,body.clean #toast,body.clean #leash,body.clean .tag,body.clean #prompt,body.clean #camBtns,body.clean #back,body.clean #keys,body.clean #hud,body.clean #minimap,body.clean #mapBox,body.clean #chartBox,body.clean #helpTab,body.clean #padinfo,body.clean #tJump,body.clean #tBook,body.clean #tBack{display:none!important}
@@ -134,7 +134,7 @@ export function cleanScreen({ title, items, map } = {}) {
   const m = document.createElement('div'); m.id = 'mnu'; m.className = 'scroll'; document.body.append(btn, m);
   const close = () => m.classList.remove('show');
   const open = () => {
-    m.innerHTML = '<div class="mt"></div><div class="mg"></div><div class="mh">Rond à gauche : avancer et tourner · glisser un doigt : tourner la vue · deux doigts : zoomer · 💬 : parler, quand il apparaît</div><button class="mx" aria-label="Fermer">✕</button>';
+    m.innerHTML = '<div class="mt"></div><div class="mg"></div><div class="mh">Pouce droit : avancer, reculer · pouce gauche : tourner · glisser un doigt : tourner la vue · deux doigts : zoomer · toucher l’image : sauter ou parler</div><button class="mx" aria-label="Fermer">✕</button>';
     m.querySelector('.mt').textContent = clean.title();
     for (const [label, fn, stay] of clean.items()) { const b = document.createElement('button'); b.textContent = label; b.addEventListener('click', () => { fn(); if (stay) open(); else close(); }); m.querySelector('.mg').append(b); }
     const src = clean.map(); if (src && src.width) { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.style.width = '220px'; c.getContext('2d').drawImage(src, 0, 0); m.append(c); }

@@ -173,7 +173,7 @@ export function aventure(J, cfg) {
     },
     _etat: () => ({ e, P, N, phase, c }),
   };
-  function I0(I) { return clamp(-I.y, -1, 1) || (J.tactile ? 0.5 : 0); }
+  function I0(I) { return clamp(-I.y, -1, 1) || (J.souris ? 0.5 : 0); }
   function atterrit(q) {
     e.y = q.y; e.vol = 0; e.wagon = null; const dur = e.vy < -17; if (q.F.ressort) { e.vy = 25 * Math.sqrt(q.F.ressort); e.sol = null; e.dbl = 0; q.ens = 1; q.sale = true; e.i = q.i; sfx.good(); J.P.boum(e.x, e.y + 0.3, e.z, 14, { vie: 0.5, taille: 0.4, croit: 0, g: 5, c: [1, 0.9, 0.5], a: 0.9 }, 5); return; }
     e.sol = q; e.vy = 0; e.i = q.i; q.ens = 0.6; q.sale = true; e.ecr = dur ? 1 : 0.5; if (q.tombe && q.etat === 0) { q.etat = 1; q.t = 0; } if (q.fixe) e.sur = q; if (dur) J.P.boum(e.x, e.y + 0.2, e.z, 10, { ...NEIGE, a: 0.5 }, 4); }
